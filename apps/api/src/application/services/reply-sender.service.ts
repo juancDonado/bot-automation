@@ -1,0 +1,83 @@
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  businessParticipant,
+  type Conversation,
+  MessageDeliveryStatus,
+  MessageDirection,
+  type MessageRepositoryPort,
+  type NormalizedMessage,
+  type OutboundMessage,
+  type TenantChannelContext,
+} from '../../domain';
+import { MESSAGE_REPOSITORY_PORT } from '../ports/injection-tokens';
+import { ChannelAdapterRegistryService } from './channel-adapter-registry.service';
+
+/**
+ * Sends a text to the customer on behalf of the business (bot or human agent)
+ * through the outbox: the message is stored PENDING before it is sent and
+ * flipped to SENT afterwards, so a failed send leaves a record to resend.
+ */
+@Injectable()
+export class ReplySenderService {
+  constructor(
+    private readonly channelAdapterRegistry: ChannelAdapterRegistryService,
+    @Inject(MESSAGE_REPOSITORY_PORT) private readonly messageRepository: MessageRepositoryPort,
+  ) {}
+
+  /**
+   * `inReplyToExternalMessageId` links a bot reply to the inbound message it
+   * answers (that link is what makes inbound job retries idempotent).
+   */
+  async send(
+    tenantContext: TenantChannelContext,
+    conversation: Conversation,
+    text: string,
+    inReplyToExternalMessageId?: string,
+  ): Promise<NormalizedMessage> {
+    const id = randomUUID();
+    const pending: NormalizedMessage = {
+      id,
+      tenantId: tenantContext.tenantId,
+      channel: conversation.channel,
+      externalConversationId: conversation.externalConversationId,
+      // Placeholder until the channel assigns the real id (markSent).
+      externalMessageId: `pending:${id}`,
+      sender: businessParticipant(tenantContext.tenantId),
+      direction: MessageDirection.OUTBOUND,
+      content: { type: 'TEXT', text },
+      timestamp: new Date(),
+      deliveryStatus: MessageDeliveryStatus.PENDING,
+      inReplyToExternalMessageId,
+    };
+
+    await this.messageRepository.save(pending);
+    return this.deliver(tenantContext, conversation, pending);
+  }
+
+  /** Sends a stored PENDING message, marks it SENT and returns it as stored. */
+  async deliver(
+    tenantContext: TenantChannelContext,
+    conversation: Conversation,
+    message: NormalizedMessage,
+  ): Promise<NormalizedMessage> {
+    const adapter = this.channelAdapterRegistry.resolve(conversation.channel);
+    const outbound: OutboundMessage = {
+      tenantId: tenantContext.tenantId,
+      channel: conversation.channel,
+      externalConversationId: conversation.externalConversationId,
+      recipient: conversation.contact,
+      content: message.content,
+      inReplyToExternalMessageId: message.inReplyToExternalMessageId,
+    };
+
+    const result = await adapter.sendOutbound(outbound, tenantContext);
+    await this.messageRepository.markSent(tenantContext.tenantId, message.id, result);
+    return {
+      ...message,
+      externalMessageId: result.externalMessageId,
+      timestamp: result.sentAt,
+      deliveryStatus: MessageDeliveryStatus.SENT,
+    };
+  }
+}

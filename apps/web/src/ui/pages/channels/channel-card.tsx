@@ -1,0 +1,144 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useId, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import {
+  buildChannelSave,
+  CHANNEL_FIELDS,
+  CHANNEL_LABEL,
+  channelState,
+  type ChannelSaveInput,
+  type ChannelState,
+  type ChannelView,
+} from '@/domain/channel';
+import { Field } from '@/ui/components/field';
+import { FormAlert } from '@/ui/components/form-alert';
+import { SecretField } from '@/ui/components/secret-field';
+import { Badge, type BadgeTone } from '@/ui/components/ui/badge';
+import { Button } from '@/ui/components/ui/button';
+import { Card } from '@/ui/components/ui/card';
+import { Input } from '@/ui/components/ui/input';
+import { Switch } from '@/ui/components/ui/switch';
+import { applyApiError } from '@/ui/lib/form-errors';
+import { useServices } from '@/ui/services-context';
+import { WebhookSetup } from './webhook-setup';
+
+const STATE: Readonly<Record<ChannelState, { label: string; tone: BadgeTone }>> = {
+  connected: { label: 'Conectado', tone: 'ok' },
+  inactive: { label: 'Desactivado', tone: 'warn' },
+  unconfigured: { label: 'Sin configurar', tone: 'neutral' },
+};
+
+type FormValues = Record<string, string>;
+
+/** Public fields prefilled; secrets always start empty (they are write-only). */
+function initialValues(view: ChannelView): FormValues {
+  const fields = CHANNEL_FIELDS[view.channel];
+  return {
+    ...Object.fromEntries(fields.public.map((field) => [field.key, view.publicFields[field.key] ?? ''])),
+    ...Object.fromEntries(fields.secret.map((field) => [field.key, ''])),
+  };
+}
+
+export function ChannelCard({ tenantId, view }: { tenantId: string; view: ChannelView }) {
+  const titleId = useId();
+  const { channels } = useServices();
+  const queryClient = useQueryClient();
+  const fields = CHANNEL_FIELDS[view.channel];
+  const state = STATE[channelState(view)];
+  const form = useForm<FormValues>({ defaultValues: initialValues(view) });
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const store = (updated: ChannelView) =>
+    queryClient.setQueryData<ChannelView[]>(['channels', tenantId], (current) =>
+      current?.map((item) => (item.channel === updated.channel ? updated : item)),
+    );
+
+  const save = useMutation({
+    mutationFn: (input: ChannelSaveInput) => channels.save(tenantId, view.channel, input),
+    onSuccess: (updated) => {
+      store(updated);
+      // Whatever secret was typed leaves the screen: only its new mask comes back.
+      form.reset(initialValues(updated));
+      test.reset();
+    },
+    onError: (error) => setFormError(applyApiError(error, form.setError)),
+  });
+  const toggle = useMutation({
+    mutationFn: (isActive: boolean) => channels.setActive(tenantId, view.channel, isActive),
+    onSuccess: store,
+  });
+  const test = useMutation({ mutationFn: () => channels.test(tenantId, view.channel) });
+
+  const submit = form.handleSubmit((values) => {
+    setFormError(null);
+    const result = buildChannelSave(view, values);
+    if (!result.ok) {
+      for (const key of result.missing) form.setError(key, { message: 'Completá este campo' });
+      return;
+    }
+    save.mutate(result.input);
+  });
+
+  return (
+    <Card role="region" aria-labelledby={titleId} className="grid content-start gap-5 p-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h2 id={titleId} className="text-base font-semibold">
+            {CHANNEL_LABEL[view.channel]}
+          </h2>
+          <Badge tone={state.tone}>{state.label}</Badge>
+        </div>
+        {view.isConfigured ? (
+          <Switch
+            label="Canal activo"
+            checked={view.isActive}
+            disabled={toggle.isPending}
+            onCheckedChange={(checked) => toggle.mutate(checked)}
+          />
+        ) : null}
+      </header>
+
+      <form className="grid gap-4" noValidate onSubmit={(event) => void submit(event)}>
+        {formError ? <FormAlert>{formError}</FormAlert> : null}
+        {toggle.isError ? <FormAlert>No se pudo cambiar el estado del canal, probá de nuevo</FormAlert> : null}
+        {fields.public.map((field) => (
+          <Field key={field.key} label={field.label} error={form.formState.errors[field.key]?.message}>
+            <Input autoComplete="off" {...form.register(field.key)} />
+          </Field>
+        ))}
+        {fields.secret.map((field) => (
+          <SecretField
+            key={field.key}
+            label={field.label}
+            masked={view.maskedSecrets[field.key]}
+            error={form.formState.errors[field.key]?.message}
+            {...form.register(field.key)}
+          />
+        ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={save.isPending}>
+            {save.isPending ? 'Guardando…' : view.isConfigured ? 'Guardar' : 'Conectar'}
+          </Button>
+          {view.isConfigured ? (
+            <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
+              {test.isPending ? 'Probando…' : 'Probar conexión'}
+            </Button>
+          ) : null}
+          <span role="status" className="text-sm text-muted">
+            {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
+          </span>
+        </div>
+        {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
+        {test.data ? (
+          test.data.ok ? (
+            <FormAlert tone="info">Conexión correcta</FormAlert>
+          ) : (
+            <FormAlert>Meta respondió: {test.data.reason}</FormAlert>
+          )
+        ) : null}
+      </form>
+
+      {view.webhook ? <WebhookSetup webhook={view.webhook} /> : null}
+    </Card>
+  );
+}

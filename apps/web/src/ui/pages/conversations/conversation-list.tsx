@@ -1,0 +1,76 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { CHANNEL_LABEL } from '@/domain/channel';
+import { contactName, type ConversationFilter } from '@/domain/conversation';
+import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
+import { Badge } from '@/ui/components/ui/badge';
+import { Button } from '@/ui/components/ui/button';
+import { formatDateTime } from '@/ui/lib/format';
+import { useServices } from '@/ui/services-context';
+import { LIVE } from './live';
+
+interface ConversationListProps {
+  tenantId: string;
+  filter: ConversationFilter;
+}
+
+export function ConversationList({ tenantId, filter }: ConversationListProps) {
+  const { conversations } = useServices();
+  // The key carries the company: another company never reuses this cache.
+  const query = useInfiniteQuery({
+    queryKey: ['conversations', tenantId, filter],
+    queryFn: ({ pageParam }) => conversations.list(tenantId, filter, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    ...LIVE,
+  });
+
+  if (query.isPending) return <LoadingState label="Cargando conversaciones…" />;
+  if (query.isError) {
+    return <ErrorState message="No pudimos cargar las conversaciones" onRetry={() => void query.refetch()} />;
+  }
+  const items = query.data.pages.flatMap((page) => page.items);
+  if (items.length === 0) return <EmptyState message="No hay conversaciones que coincidan" />;
+
+  return (
+    <>
+      <ul aria-label="Conversaciones" className="divide-y divide-line">
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link
+              to="/t/$tenantId/conversations/$conversationId"
+              params={{ tenantId, conversationId: item.id }}
+              className="block px-4 py-3 transition-colors hover:bg-line/30"
+              activeProps={{ className: 'bg-line/50' }}
+            >
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="truncate text-sm font-medium">{contactName(item.contact)}</span>
+                <span className="shrink-0 text-xs text-muted">{formatDateTime(item.lastMessageAt)}</span>
+              </span>
+              <span className="mt-0.5 block truncate text-sm text-muted">
+                {item.lastMessagePreview ?? 'Sin mensajes'}
+              </span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <Badge>{CHANNEL_LABEL[item.channel]}</Badge>
+                {item.hasLead ? <Badge tone="accent">Lead</Badge> : null}
+                {item.hasHandoff ? <Badge tone="warn">Derivada</Badge> : null}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {query.hasNextPage ? (
+        <div className="p-3 text-center">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {query.isFetchingNextPage ? 'Cargando…' : 'Cargar más'}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+}

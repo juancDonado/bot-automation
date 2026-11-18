@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal - bocetos</title>
+<style>
+:root{--bg:#070b1f;--panel:#0b1330;--panel2:#0f1a3d;--line:#1c2a55;--text:#e7ebff;--muted:#8a95c2;--pri:#c13cf5;--pri2:#7b3cf5;--cy:#2ec5f2;--ok:#22c58b;--warn:#f5a524;--bad:#f2556b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+.topbar{display:flex;gap:12px;align-items:center;padding:12px 20px;background:#050817;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.topbar b{color:var(--muted);font-weight:500}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--muted);padding:7px 12px;cursor:pointer;font:inherit}
+.seg button.on{background:linear-gradient(90deg,var(--pri),var(--pri2));color:#fff}
+.app{display:flex;min-height:calc(100vh - 54px)}
+.side{width:230px;background:var(--panel);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;margin:0 6px 16px}
+.logo i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--pri),var(--cy))}
+.tenant{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:14px;font-size:13px}
+.tenant small{display:block;color:var(--muted)}
+.nav{padding:9px 10px;border-radius:8px;color:var(--muted);cursor:pointer;display:flex;gap:9px;align-items:center}
+.nav:hover{background:var(--panel2)}.nav.on{background:var(--panel2);color:#fff;box-shadow:inset 3px 0 0 var(--pri)}
+.nav.hidden{display:none}
+.sep{height:1px;background:var(--line);margin:10px 0}
+.me{margin-top:auto;display:flex;gap:9px;align-items:center;padding:8px}
+.av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.me small{display:block;color:var(--muted)}
+main{flex:1;padding:22px 26px;min-width:0}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.btn{background:linear-gradient(90deg,var(--pri),var(--pri2));color:#fff;border:0;border-radius:7px;padding:8px 14px;font:inherit;cursor:pointer}
+.btn.ghost{background:var(--panel2);border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi small{color:var(--muted)}.kpi div{font-size:24px;font-weight:700;margin-top:4px}
+.tag{font-size:11px;padding:2px 7px;border-radius:5px;margin-left:6px;font-weight:600}
+.up{background:#123c2f;color:var(--ok)}.dn{background:#3d1622;color:var(--bad)}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.side{width:190px}}
+.bars{display:flex;align-items:flex-end;gap:7px;height:160px;margin-top:14px}
+.bars span{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--pri),var(--pri2))}
+.bars span.b{background:linear-gradient(180deg,var(--cy),#1f6fe0)}
+.legend{display:flex;gap:14px;color:var(--muted);font-size:12px}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.ring{width:130px;height:130px;border-radius:50%;margin:14px auto;background:conic-gradient(var(--ok) 0 62%,var(--pri) 62% 88%,var(--cy) 88% 100%);display:grid;place-items:center}
+.ring div{width:96px;height:96px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:20px;font-weight:700}
+.row{display:flex;justify-content:space-between;padding:5px 0;color:var(--muted)}.row b{color:var(--text)}
+table{width:100%;border-collapse:collapse}th{color:var(--muted);font-weight:500;text-align:left;font-size:12px;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line)}
+.pill{font-size:11px;padding:3px 8px;border-radius:5px;font-weight:600}
+.p-ok{background:#123c2f;color:var(--ok)}.p-w{background:#3d2e10;color:var(--warn)}.p-off{background:#20284a;color:var(--muted)}.p-pri{background:#3a1752;color:#e09bff}
+.msgs{display:grid;grid-template-columns:320px 1fr;gap:14px;height:calc(100vh - 190px);min-height:420px}
+.list{overflow:auto;padding:8px}
+.conv{padding:12px;border-radius:9px;cursor:pointer;display:flex;gap:10px}
+.conv.on{background:var(--panel2)}.conv small{color:var(--muted)}.conv p{margin:3px 0 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.chat{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.chat header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.bubbles{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.bub{max-width:62%;padding:10px 13px;border-radius:12px;background:var(--panel2)}
+.bub.out{align-self:flex-end;background:#8d7cf6;color:#0b0f2a}
+.bub small{display:block;font-size:11px;opacity:.7;margin-top:4px}
+.sys{align-self:center;font-size:12px;color:var(--warn);background:#2a2110;padding:4px 10px;border-radius:6px}
+.ro{padding:12px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;background:#0a1128}
+.chan{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.chan .card h3{margin:0;display:flex;align-items:center;gap:8px}.ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 4px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:9px 10px;font:inherit}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.lock{border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.view{display:none}.view.on{display:block}
+.who{font-size:12px;color:var(--muted);margin-left:auto}
+.perm{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <b>Ver como:</b>
+  <div class="seg" id="roles">
+    <button data-r="admin" class="on">Administrador (vos)</button>
+    <button data-r="owner">Dueño de empresa</button>
+    <button data-r="agent">Agente</button>
+  </div>
+  <span class="who">Boceto · clic en el menú o en los roles para ver qué cambia</span>
+</div>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><i></i>Bot Portal</div>
+    <div class="tenant" id="tenantBox"><small>Empresa</small><span id="tenantName">Todas las empresas ▾</span></div>
+    <div class="nav on" data-v="dash">▦ Dashboard</div>
+    <div class="nav" data-v="msgs">✉ Conversaciones</div>
+    <div class="nav" data-v="chan" data-need="owner">⚡ Canales</div>
+    <div class="sep" data-need="admin"></div>
+    <div class="nav" data-v="tenants" data-need="admin">🏢 Empresas</div>
+    <div class="nav" data-v="users" data-need="admin">👤 Usuarios</div>
+    <div class="nav" data-v="bot" data-need="admin">🤖 Config. del bot</div>
+    <div class="me"><div class="av" id="meAv">JD</div><div><span id="meName">Juan (admin)</span><small id="meRole">Administrador</small></div></div>
+  </aside>
+  <main>
+    <!-- DASHBOARD -->
+    <section class="view on" id="v-dash">
+      <div class="head"><div><h1>Dashboard</h1><p class="sub" id="dashSub">Casa Nébula · últimos 30 días</p></div>
+        <div style="display:flex;gap:8px"><button class="btn ghost">Últimos 30 días ▾</button></div></div>
+      <div class="kpis">
+        <div class="card kpi"><small>Conversaciones</small><div>1.284 <span class="tag up">+12%</span></div></div>
+        <div class="card kpi"><small>Mensajes recibidos</small><div>6.920 <span class="tag up">+8%</span></div></div>
+        <div class="card kpi"><small>Leads registrados</small><div>143 <span class="tag up">+21%</span></div></div>
+        <div class="card kpi"><small>Derivadas a humano</small><div>37 <span class="tag dn">+4%</span></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="head"><b>Mensajes por día</b><div class="legend"><span><i style="background:var(--pri)"></i>Recibidos</span><span><i style="background:var(--cy)"></i>Respondidos por el bot</span></div></div>
+          <div class="bars" id="bars"></div></div>
+        <div class="card"><b>Cómo terminan las conversaciones</b>
+          <div class="ring"><div>62%</div></div>
+          <div class="row"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok)"></i> Resueltas por el bot</span><b>62%</b></div>
+          <div class="row"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pri)"></i> Terminaron en lead</span><b>26%</b></div>
+          <div class="row"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cy)"></i> Derivadas a humano</span><b>12%</b></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px"><b>Por canal</b>
+        <table><tr><th>Canal</th><th>Conversaciones</th><th>Leads</th><th>Tiempo de respuesta</th></tr>
+        <tr><td>WhatsApp</td><td>1.012</td><td>121</td><td>4 s</td></tr>
+        <tr><td>Instagram</td><td>272</td><td>22</td><td>5 s</td></tr></table></div>
+    </section>
+
+    <!-- CONVERSACIONES -->
+    <section class="view" id="v-msgs">
+      <div class="head"><div><h1>Conversaciones</h1><p class="sub">Lo que el bot habló con tus clientes</p></div>
+        <div style="display:flex;gap:8px"><input placeholder="Buscar por nombre o teléfono…" style="width:240px"><button class="btn ghost">Todas ▾</button></div></div>
+      <div class="msgs">
+        <div class="card list">
+          <div class="conv on"><div class="av">LG</div><div><b>Laura Gómez</b> <span class="pill p-pri">Lead</span><br><small>WhatsApp · hace 5 min</small><p>¡Listo, Laura! He registrado tu solicitud…</p></div></div>
+          <div class="conv"><div class="av">MR</div><div><b>Martín Ruiz</b> <span class="pill p-w">Esperando humano</span><br><small>Instagram · hace 12 min</small><p>Quiero hablar con una persona</p></div></div>
+          <div class="conv"><div class="av">SP</div><div><b>Sofía Paz</b><br><small>WhatsApp · hace 40 min</small><p>¿Tienen envío a Córdoba?</p></div></div>
+          <div class="conv"><div class="av">DC</div><div><b>Diego Castro</b><br><small>WhatsApp · ayer</small><p>Gracias, quedo atento</p></div></div>
+        </div>
+        <div class="card chat">
+          <header><div><b>Laura Gómez</b><br><small style="color:var(--muted)">+52 199 3333 3333 · WhatsApp</small></div><span class="pill p-pri">Lead registrado</span></header>
+          <div class="bubbles">
+            <div class="bub">Hola, soy Laura Gómez. Me interesa el plan pro para mi negocio, ¿me registran para que un asesor me contacte?<small>10:22</small></div>
+            <div class="sys">🤖 El bot registró un lead · interés: plan pro para negocio</div>
+            <div class="bub out">¡Listo, Laura! He registrado tu solicitud y pronto un asesor te contactará para comentarte el plan Pro. ¡Gracias por elegir Casa Nébula!<small>Bot · 10:22</small></div>
+          </div>
+          <div class="ro">👁 Solo lectura. Responder desde el portal queda para una etapa siguiente.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CANALES -->
+    <section class="view" id="v-chan">
+      <h1>Canales</h1><p class="sub">Conectá los canales por donde te escriben tus clientes</p>
+      <div class="chan">
+        <div class="card"><h3><span class="ico" style="background:#25d366">W</span>WhatsApp <span class="pill p-ok" style="margin-left:auto">Conectado</span></h3>
+          <label>ID del número de teléfono</label><input value="1098765432101">
+          <label>Token de acceso</label><input value="••••••••••••••••a91f">
+          <label>App secret</label><input value="••••••••••••3c2e">
+          <div class="note">🔒 Los secretos se guardan cifrados y nunca se vuelven a mostrar completos.</div>
+          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">Guardar</button><button class="btn ghost">Probar conexión</button></div></div>
+        <div class="card"><h3><span class="ico" style="background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af)">I</span>Instagram <span class="pill p-off" style="margin-left:auto">Sin conectar</span></h3>
+          <label>ID de la cuenta de Instagram</label><input placeholder="17841400000000000">
+          <label>Token de acceso</label><input placeholder="Pegá el token de la página">
+          <label>App secret</label><input placeholder="••••">
+          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">Conectar</button></div></div>
+        <div class="card" style="opacity:.6"><h3><span class="ico" style="background:#1877f2">f</span>Facebook Messenger <span class="pill p-off" style="margin-left:auto">Próximamente</span></h3>
+          <p class="note">Canal nuevo en el bot. Usa la misma API de Meta que Instagram.</p></div>
+      </div>
+      <div class="card" style="margin-top:12px"><b>Configurar el webhook en Meta</b>
+        <p class="note">Copiá estos dos valores en la configuración de tu app de Meta.</p>
+        <label>URL de callback</label><input value="https://api.tudominio.com/webhooks/whatsapp/casa-nebula" readonly>
+        <label>Token de verificación</label><input value="••••••••  (Copiar)" readonly></div>
+    </section>
+
+    <!-- EMPRESAS (admin) -->
+    <section class="view" id="v-tenants">
+      <div class="head"><div><h1>Empresas</h1><p class="sub">Clientes de la plataforma</p></div><button class="btn">+ Nueva empresa</button></div>
+      <div class="card"><table>
+        <tr><th>Empresa</th><th>Canales</th><th>Usuarios</th><th>Conversaciones (30 d)</th><th>Estado</th><th></th></tr>
+        <tr><td><b>Casa Nébula</b><br><small style="color:var(--muted)">casa-nebula</small></td><td>WhatsApp · Instagram</td><td>3</td><td>1.284</td><td><span class="pill p-ok">Activa</span></td><td>✎</td></tr>
+        <tr><td><b>Dental Sonrisa</b><br><small style="color:var(--muted)">dental-sonrisa</small></td><td>WhatsApp</td><td>2</td><td>410</td><td><span class="pill p-ok">Activa</span></td><td>✎</td></tr>
+        <tr><td><b>Gym Pulso</b><br><small style="color:var(--muted)">gym-pulso</small></td><td>—</td><td>1</td><td>0</td><td><span class="pill p-w">Configurando</span></td><td>✎</td></tr>
+        <tr><td><b>Ferretería Norte</b><br><small style="color:var(--muted)">ferreteria-norte</small></td><td>WhatsApp</td><td>1</td><td>—</td><td><span class="pill p-off">Desactivada</span></td><td>✎</td></tr>
+      </table></div>
+    </section>
+
+    <!-- USUARIOS (admin) -->
+    <section class="view" id="v-users">
+      <div class="head"><div><h1>Usuarios</h1><p class="sub">Vos los creás; ellos entran con su email y contraseña</p></div><button class="btn">+ Nuevo usuario</button></div>
+      <div class="grid2">
+        <div class="card"><table>
+          <tr><th>Usuario</th><th>Empresa</th><th>Rol</th><th>Estado</th><th></th></tr>
+          <tr><td><b>Ana Torres</b><br><small style="color:var(--muted)">ana@casanebula.com</small></td><td>Casa Nébula</td><td><span class="pill p-pri">Dueño</span></td><td><span class="pill p-ok">Activo</span></td><td>✎</td></tr>
+          <tr><td><b>Pedro Díaz</b><br><small style="color:var(--muted)">pedro@casanebula.com</small></td><td>Casa Nébula</td><td><span class="pill p-off">Agente</span></td><td><span class="pill p-ok">Activo</span></td><td>✎</td></tr>
+          <tr><td><b>Carla Ruiz</b><br><small style="color:var(--muted)">carla@dentalsonrisa.com</small></td><td>Dental Sonrisa</td><td><span class="pill p-pri">Dueño</span></td><td><span class="pill p-w">Invitado</span></td><td>✎</td></tr>
+        </table></div>
+        <div class="card"><b>Nuevo usuario</b>
+          <label>Nombre</label><input placeholder="Nombre y apellido">
+          <label>Email</label><input placeholder="usuario@empresa.com">
+          <label>Empresa</label><select><option>Casa Nébula</option><option>Dental Sonrisa</option></select>
+          <label>Rol</label><select><option>Dueño — configura canales, ve mensajes y métricas</option><option>Agente — ve mensajes y métricas</option></select>
+          <p class="note">Se genera una contraseña temporal que el usuario cambia al primer ingreso.</p>
+          <button class="btn" style="margin-top:6px">Crear usuario</button></div>
+      </div>
+    </section>
+
+    <!-- CONFIG BOT (admin) -->
+    <section class="view" id="v-bot">
+      <h1>Configuración del bot</h1><p class="sub">Casa Nébula · solo el administrador</p>
+      <div class="grid2">
+        <div class="card"><b>Prompt del negocio</b><textarea style="width:100%;height:220px;margin-top:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:10px;font:inherit">Sos el asistente de Casa Nébula, tienda de decoración…</textarea></div>
+        <div class="card"><b>Tools (n8n u otro)</b>
+          <div class="row"><span>registrar_lead</span><span class="pill p-ok">Activa</span></div>
+          <div class="row"><span>consultar_pedido</span><span class="pill p-ok">Activa</span></div>
+          <button class="btn ghost" style="margin-top:10px">+ Agregar tool</button>
+          <div class="sep"></div><b>Derivación a humano</b>
+          <label>Webhook de aviso</label><input value="https://n8n.tudominio.com/webhook/handoff"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const P={admin:{name:"Juan (admin)",av:"JD",role:"Administrador",tenant:"Todas las empresas ▾",views:["dash","msgs","chan","tenants","users","bot"]},
+owner:{name:"Ana Torres",av:"AT",role:"Dueño · Casa Nébula",tenant:"Casa Nébula",views:["dash","msgs","chan"]},
+agent:{name:"Pedro Díaz",av:"PD",role:"Agente · Casa Nébula",tenant:"Casa Nébula",views:["dash","msgs"]}};
+let role="admin";
+const bars=document.getElementById("bars");
+[40,55,48,70,62,85,78,60,92,88,74,95,80,99].forEach((h,i)=>{const a=document.createElement("span");a.style.height=h+"%";const b=document.createElement("span");b.className="b";b.style.height=(h*.9)+"%";bars.append(a,b)});
+function show(v){document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.v===v))}
+function setRole(r){role=r;const p=P[r];
+ document.querySelectorAll("#roles button").forEach(b=>b.classList.toggle("on",b.dataset.r===r));
+ document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("hidden",!p.views.includes(n.dataset.v)));
+ document.querySelectorAll(".sep[data-need]").forEach(s=>s.style.display=r==="admin"?"":"none");
+ meName.textContent=p.name;meAv.textContent=p.av;meRole.textContent=p.role;tenantName.textContent=p.tenant;
+ const cur=document.querySelector(".nav.on");if(!cur||!p.views.includes(cur.dataset.v))show("dash");
+ if(window.brainstorm&&brainstorm.send)try{brainstorm.send({type:"click",choice:"role-"+r,text:r})}catch(e){}}
+document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>show(n.dataset.v));
+document.querySelectorAll("#roles button").forEach(b=>b.onclick=()=>setRole(b.dataset.r));
+</script>
+</body>
+</html>

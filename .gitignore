@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.local
+# Per-plan scratch of the executing skills (ledgers, briefs).
+.superpowers/

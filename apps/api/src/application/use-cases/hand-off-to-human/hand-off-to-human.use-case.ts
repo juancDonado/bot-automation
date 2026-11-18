@@ -1,0 +1,59 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  ConversationStatus,
+  type ConversationHandoffRepositoryPort,
+  type ConversationRepositoryPort,
+  type HandoffNotifierPort,
+} from '../../../domain';
+import {
+  CONVERSATION_HANDOFF_REPOSITORY_PORT,
+  CONVERSATION_REPOSITORY_PORT,
+  HANDOFF_NOTIFIER_PORT,
+} from '../../ports/injection-tokens';
+
+export type HandOffToHumanResult =
+  | { readonly outcome: 'HANDED_OFF' }
+  | { readonly outcome: 'ALREADY_WITH_HUMAN' }
+  | { readonly outcome: 'NOT_FOUND' }
+  | { readonly outcome: 'NOT_ALLOWED'; readonly status: ConversationStatus };
+
+/**
+ * The single way a conversation reaches WAITING_HUMAN (escalate_to_human
+ * tool, tool-loop overflow): moves it and notifies the business once.
+ * Never throws for a state that forbids it: an exception inside the inbound
+ * worker would make BullMQ retry the whole AI loop and its tools.
+ */
+@Injectable()
+export class HandOffToHumanUseCase {
+  constructor(
+    @Inject(CONVERSATION_REPOSITORY_PORT) private readonly conversationRepository: ConversationRepositoryPort,
+    @Inject(HANDOFF_NOTIFIER_PORT) private readonly handoffNotifier: HandoffNotifierPort,
+    @Inject(CONVERSATION_HANDOFF_REPOSITORY_PORT) private readonly handoffs: ConversationHandoffRepositoryPort,
+  ) {}
+
+  async execute(conversationId: string, reason: string): Promise<HandOffToHumanResult> {
+    // Fresh read: a tool may have handed it off earlier in the same job.
+    const conversation = await this.conversationRepository.findById(conversationId);
+    if (!conversation) {
+      return { outcome: 'NOT_FOUND' };
+    }
+    if (conversation.isAwaitingHuman) {
+      return { outcome: 'ALREADY_WITH_HUMAN' };
+    }
+    if (!conversation.canTransitionTo(ConversationStatus.WAITING_HUMAN)) {
+      return { outcome: 'NOT_ALLOWED', status: conversation.status };
+    }
+
+    await this.conversationRepository.save(conversation.transitionTo(ConversationStatus.WAITING_HUMAN));
+    await this.handoffs.record({ tenantId: conversation.tenantId, conversationId: conversation.id });
+    await this.handoffNotifier.notify({
+      type: 'conversation.escalated',
+      tenantId: conversation.tenantId,
+      conversationId: conversation.id,
+      channel: conversation.channel,
+      contact: conversation.contact,
+      reason,
+    });
+    return { outcome: 'HANDED_OFF' };
+  }
+}

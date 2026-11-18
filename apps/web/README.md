@@ -1,0 +1,82 @@
+# Bot Portal (frontend)
+
+SPA del portal de administración de `bot-automation-boilerplate`: las empresas conectan sus
+canales y ven sus conversaciones y métricas; el administrador de la plataforma gestiona
+empresas, usuarios, planes y la configuración de cada bot.
+
+Consume la API `/portal/*` del backend (`apps/api`). El contrato (endpoints, roles, errores) está
+en la sección **"Admin portal API"** de `apps/api/README.md`. Cómo levantar todo junto: el
+`README.md` de la raíz del monorepo.
+
+## Pantallas
+
+| Pantalla | Quién la ve |
+|---|---|
+| Login y cambio de contraseña (obligatorio con la contraseña temporal) | todos |
+| Dashboard: KPIs con variación, mensajes por día, cómo terminan, por canal | Administrador, Dueño, Agente |
+| Conversaciones: lista con filtros y detalle tipo chat (solo lectura) | Administrador, Dueño, Agente |
+| Canales: credenciales enmascaradas, probar conexión, webhook de Meta | Administrador, Dueño |
+| Configuración del bot: prompt, tools, webhook de derivación | Administrador |
+| Empresas, suscripción y pagos; Usuarios; Planes | Administrador |
+| Banner de vencimiento de la suscripción | Dueño |
+
+El Administrador elige la empresa en el selector del menú. El menú y las rutas se filtran por
+rol con `can(user, action)` (`src/domain/permissions.ts`); la seguridad real la aplica el backend.
+
+## Stack
+
+React 18 + Vite 6 + TypeScript strict, pnpm, TanStack Router y Query, Tailwind + componentes
+estilo shadcn/ui, Recharts, react-hook-form + Zod, Vitest + Testing Library + MSW,
+ESLint + Prettier.
+
+## Requisitos
+
+- Node 24 y pnpm 11.
+- El backend corriendo (por defecto en `http://localhost:3010`) con al menos un administrador
+  (`pnpm admin:create` en `apps/api`).
+
+## Cómo correrlo
+
+```bash
+pnpm install          # desde la raíz del monorepo
+pnpm dev:web          # desde la raíz; o `pnpm dev` dentro de apps/web → http://localhost:5173
+```
+
+Entrá con un usuario del backend (el primer administrador se crea con `pnpm admin:create` en el
+`apps/api`; el resto, desde la pantalla Usuarios).
+
+El navegador solo llama a `/portal/*` en el mismo origen: en desarrollo Vite hace de proxy hacia
+el backend (`VITE_API_PROXY_TARGET`, ver `.env.example`), así la cookie de sesión funciona y no
+hay CORS.
+
+## Scripts
+
+| Script | Qué hace |
+|---|---|
+| `pnpm dev` | Servidor de desarrollo con proxy a la API. |
+| `pnpm build` | Type-check y build de producción en `dist/`. |
+| `pnpm preview` | Sirve `dist/` localmente. |
+| `pnpm typecheck` | `tsc --noEmit`. |
+| `pnpm lint` / `lint:fix` | ESLint (reglas con tipos + reglas de capas). |
+| `pnpm format` / `format:check` | Prettier sobre `src/`. |
+| `pnpm test` / `test:watch` | Vitest. |
+
+Validación completa: `.claude/scripts/check.sh web ci` (desde la raíz).
+
+## Estructura
+
+```
+src/
+  domain/          tipos, roles, permisos y reglas puras
+  application/     puertos y contenedor de servicios
+  infrastructure/  cliente HTTP y esquemas Zod de la API
+  ui/              rutas, layout, páginas y componentes
+  test/            utilidades de test
+```
+
+Las reglas de capas y convenciones están en `.claude/knowledge/arquitectura.md`.
+
+## Despliegue
+
+`pnpm build` genera estáticos en `dist/`. En producción Caddy sirve `dist/` y hace proxy de
+`/portal/*` a la API en el mismo host.

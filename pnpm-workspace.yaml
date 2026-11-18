@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+
+# Packages whose install scripts pnpm is allowed to run.
+# apps/api:
+# - prisma / @prisma/engines / @prisma/client: download the query engine and generate the client
+# - @nestjs/core: postinstall (opencollective notice, harmless)
+# - msgpackr-extract: native msgpack bindings used by BullMQ (falls back to pure JS if it fails)
+# - argon2: denied, ships prebuilt binaries (its script only compiles from source as a fallback)
+# - @parcel/watcher: denied, optional native watcher for jest --watch
+# apps/web:
+# - esbuild, msw: denied, Vite and Vitest work without their install scripts
+allowBuilds:
+  '@nestjs/core': true
+  '@parcel/watcher': false
+  '@prisma/client': true
+  '@prisma/engines': true
+  argon2: false
+  esbuild: false
+  msgpackr-extract: true
+  msw: false
+  prisma: true

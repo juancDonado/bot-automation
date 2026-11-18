@@ -1,0 +1,67 @@
+import { http, HttpResponse } from 'msw';
+import { server } from './msw-server';
+
+/** Users as the API returns them. */
+export const OWNER = {
+  id: 'user_owner',
+  email: 'ana@casanebula.com',
+  name: 'Ana Torres',
+  role: 'TENANT_OWNER',
+  tenantId: 'tenant_1',
+  mustChangePassword: false,
+};
+export const AGENT = {
+  ...OWNER,
+  id: 'user_agent',
+  email: 'pedro@casanebula.com',
+  name: 'Pedro Díaz',
+  role: 'TENANT_AGENT',
+};
+export const ADMIN = {
+  id: 'user_admin',
+  email: 'admin@botportal.test',
+  name: 'Juan Admin',
+  role: 'PLATFORM_ADMIN',
+  tenantId: null,
+  mustChangePassword: false,
+};
+
+export const TENANTS = [
+  {
+    id: 'tenant_1',
+    name: 'Casa Nébula',
+    isActive: true,
+    channels: ['WHATSAPP'],
+    userCount: 2,
+    conversationsLast30Days: 44,
+    subscription: null,
+  },
+  {
+    id: 'tenant_2',
+    name: 'Dental Sonrisa',
+    isActive: true,
+    channels: [],
+    userCount: 1,
+    conversationsLast30Days: 0,
+    subscription: null,
+  },
+];
+
+export const unauthorized = () => HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
+
+/**
+ * Who `GET /portal/auth/me` says is signed in (null = nobody). An owner also gets
+ * their company without subscription (the layout asks for it, for the expiry banner);
+ * a test can answer it differently with its own handler.
+ */
+export function signedInAs(user: (Record<string, unknown> & { tenantId?: string | null }) | null): void {
+  server.use(http.get('/portal/auth/me', () => (user ? HttpResponse.json({ user }) : unauthorized())));
+  if (user?.tenantId) {
+    const view = { id: user.tenantId, name: 'Casa Nébula', isActive: true, channels: ['WHATSAPP'], subscription: null };
+    server.use(http.get(`/portal/tenants/${user.tenantId}`, () => HttpResponse.json(view)));
+  }
+}
+
+export function tenantsAre(tenants: readonly object[] = TENANTS): void {
+  server.use(http.get('/portal/tenants', () => HttpResponse.json({ tenants })));
+}

@@ -1,0 +1,121 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { CHANNEL_LABEL } from '@/domain/channel';
+import { formatUtcDay } from '@/domain/dates';
+import { SubscriptionStatus } from '@/domain/subscription';
+import { matchesTenantFilter, type TenantListFilter } from '@/domain/tenant';
+import { PageHeader } from '@/ui/components/page-header';
+import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
+import { ActiveBadge, SubscriptionBadge } from '@/ui/components/subscription-badge';
+import { Button } from '@/ui/components/ui/button';
+import { Card } from '@/ui/components/ui/card';
+import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
+import { formatNumber } from '@/ui/lib/format';
+import { TENANTS_KEY } from '@/ui/query-keys';
+import { useServices } from '@/ui/services-context';
+import { CompanyFormDialog } from './company-form-dialog';
+
+const FILTERS: readonly { value: TenantListFilter; label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: SubscriptionStatus.EXPIRING, label: 'Por vencer' },
+  { value: SubscriptionStatus.GRACE, label: 'En gracia' },
+  { value: SubscriptionStatus.EXPIRED, label: 'Vencidas' },
+];
+
+export function CompaniesPage() {
+  const { tenants } = useServices();
+  const query = useQuery({ queryKey: TENANTS_KEY, queryFn: () => tenants.list() });
+  const [filter, setFilter] = useState<TenantListFilter>('all');
+  const [creating, setCreating] = useState(false);
+
+  const filters = (
+    <div role="group" aria-label="Filtrar por suscripción" className="flex flex-wrap rounded-lg border p-0.5">
+      {FILTERS.map((option) => (
+        <Button
+          key={option.value}
+          size="sm"
+          variant={option.value === filter ? 'outline' : 'ghost'}
+          aria-pressed={option.value === filter}
+          onClick={() => setFilter(option.value)}
+        >
+          {option.label}
+        </Button>
+      ))}
+    </div>
+  );
+
+  const rows = query.data?.filter((tenant) => matchesTenantFilter(tenant, filter)) ?? [];
+  return (
+    <>
+      <PageHeader
+        title="Empresas"
+        description="Clientes de la plataforma"
+        actions={
+          <>
+            {filters}
+            <Button onClick={() => setCreating(true)}>+ Nueva empresa</Button>
+          </>
+        }
+      />
+      <Card>
+        {query.isPending ? (
+          <LoadingState label="Cargando empresas…" />
+        ) : query.isError ? (
+          <ErrorState message="No pudimos cargar las empresas" onRetry={() => void query.refetch()} />
+        ) : rows.length === 0 ? (
+          <EmptyState message={filter === 'all' ? 'Todavía no hay empresas' : 'Ninguna empresa en este estado'} />
+        ) : (
+          <Table aria-label="Empresas">
+            <thead>
+              <Tr>
+                <Th>Nombre</Th>
+                <Th>Canales</Th>
+                <Th className="text-right">Usuarios</Th>
+                <Th className="text-right">Conversaciones (30 d)</Th>
+                <Th>Vencimiento</Th>
+                <Th>Estado</Th>
+              </Tr>
+            </thead>
+            <tbody>
+              {rows.map((tenant) => (
+                <Tr key={tenant.id}>
+                  <Td>
+                    <Link
+                      to="/companies/$tenantId"
+                      params={{ tenantId: tenant.id }}
+                      className="font-medium hover:text-cy hover:underline"
+                    >
+                      {tenant.name}
+                    </Link>
+                  </Td>
+                  <Td className="text-muted">
+                    {tenant.channels.length === 0
+                      ? '—'
+                      : tenant.channels.map((channel) => CHANNEL_LABEL[channel]).join(', ')}
+                  </Td>
+                  <Td className="text-right tabular-nums">{formatNumber(tenant.userCount)}</Td>
+                  <Td className="text-right tabular-nums">{formatNumber(tenant.conversationsLast30Days)}</Td>
+                  <Td>
+                    {tenant.subscription ? (
+                      <span className="flex items-center gap-2">
+                        <SubscriptionBadge status={tenant.subscription.status} />
+                        <span className="tabular-nums text-muted">{formatUtcDay(tenant.subscription.expiresAt)}</span>
+                      </span>
+                    ) : (
+                      <span className="text-muted">Sin suscripción</span>
+                    )}
+                  </Td>
+                  <Td>
+                    <ActiveBadge isActive={tenant.isActive} />
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
+      <CompanyFormDialog open={creating} onOpenChange={setCreating} />
+    </>
+  );
+}

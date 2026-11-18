@@ -1,0 +1,260 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { ADMIN, signedInAs, tenantsAre } from '@/test/api-mocks';
+import { server } from '@/test/msw-server';
+import { renderApp } from '@/test/render';
+import { ADMIN_VIEW } from '@/test/subscription-mocks';
+
+const BASE = '/portal/tenants/tenant_1';
+const LEAD_TOOL = {
+  id: 'tool_1',
+  name: 'registrar_lead',
+  description: 'Registra un lead',
+  parametersSchema: { type: 'object', properties: { nombre: { type: 'string' } }, required: ['nombre'] },
+  webhookUrl: 'http://n8n:5678/webhook/registrar-lead',
+  webhookSecretMasked: '••••cret',
+  timeoutMs: 10000,
+  isActive: true,
+  countsAsLead: true,
+};
+
+function botIs(view: object = ADMIN_VIEW, tools: object[] = [LEAD_TOOL]) {
+  server.use(
+    http.get(BASE, () => HttpResponse.json(view)),
+    http.get(`${BASE}/tools`, () => HttpResponse.json({ tools })),
+  );
+}
+
+/** Answers PATCH of the company with `response` and records the bodies. */
+function companyPatches(response: object) {
+  const bodies: unknown[] = [];
+  server.use(
+    http.patch(BASE, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json(response);
+    }),
+  );
+  return bodies;
+}
+
+const region = async (name: string) => within(await screen.findByRole('region', { name }));
+
+describe('bot settings', () => {
+  beforeEach(() => {
+    signedInAs(ADMIN);
+    tenantsAre();
+  });
+
+  it('edits the prompt of the company', async () => {
+    botIs();
+    const bodies = companyPatches({ ...ADMIN_VIEW, aiSystemPrompt: 'Sos el asistente. Respondé corto.' });
+    const app = renderApp('/t/tenant_1/bot');
+    const prompt = await region('Prompt del bot');
+
+    expect(prompt.getByLabelText('Prompt')).toHaveValue('Sos el asistente de Casa Nébula.');
+    await app.user.clear(prompt.getByLabelText('Prompt'));
+    await app.user.type(prompt.getByLabelText('Prompt'), 'Sos el asistente. Respondé corto.');
+    await app.user.click(prompt.getByRole('button', { name: 'Guardar prompt' }));
+
+    expect(await prompt.findByText('Guardado')).toBeInTheDocument();
+    expect(bodies).toEqual([{ aiSystemPrompt: 'Sos el asistente. Respondé corto.' }]);
+  });
+
+  it('does not let save a prompt over 20000 characters', async () => {
+    botIs();
+    renderApp('/t/tenant_1/bot');
+    const prompt = await region('Prompt del bot');
+
+    fireEvent.change(prompt.getByLabelText('Prompt'), { target: { value: 'x'.repeat(20_001) } });
+
+    expect(await prompt.findByText('20.001 / 20.000')).toBeInTheDocument();
+    expect(prompt.getByRole('button', { name: 'Guardar prompt' })).toBeDisabled();
+  });
+
+  it('keeps the hand-off secret when it is left empty, and removes the webhook when the URL is cleared', async () => {
+    botIs({
+      ...ADMIN_VIEW,
+      handoffWebhookUrl: 'http://n8n:5678/webhook/handoff',
+      handoffWebhookSecretMasked: '••••cret',
+    });
+    const bodies = companyPatches({ ...ADMIN_VIEW, handoffWebhookUrl: 'https://n8n.example.com/hook' });
+    const app = renderApp('/t/tenant_1/bot');
+    const handoff = await region('Derivación a humano');
+
+    expect(handoff.getByLabelText('Secreto del webhook')).toHaveAttribute('placeholder', '••••cret');
+    await app.user.clear(handoff.getByLabelText('URL del webhook'));
+    await app.user.type(handoff.getByLabelText('URL del webhook'), 'https://n8n.example.com/hook');
+    await app.user.click(handoff.getByRole('button', { name: 'Guardar derivación' }));
+    await waitFor(() => expect(bodies).toEqual([{ handoffWebhookUrl: 'https://n8n.example.com/hook' }]));
+
+    await app.user.clear(handoff.getByLabelText('URL del webhook'));
+    await app.user.click(handoff.getByRole('button', { name: 'Guardar derivación' }));
+    await waitFor(() => expect(bodies[1]).toEqual({ handoffWebhookUrl: null }));
+  });
+
+  it('after rotating only the hand-off secret, shows the new mask and nothing typed', async () => {
+    botIs({
+      ...ADMIN_VIEW,
+      handoffWebhookUrl: 'http://n8n:5678/webhook/handoff',
+      handoffWebhookSecretMasked: '••••cret',
+    });
+    const bodies = companyPatches({
+      ...ADMIN_VIEW,
+      handoffWebhookUrl: 'http://n8n:5678/webhook/handoff',
+      handoffWebhookSecretMasked: '••••9876',
+    });
+    const app = renderApp('/t/tenant_1/bot');
+    const handoff = await region('Derivación a humano');
+
+    await app.user.type(handoff.getByLabelText('Secreto del webhook'), 'new-secret-9876');
+    await app.user.click(handoff.getByRole('button', { name: 'Guardar derivación' }));
+
+    expect(await handoff.findByText('Guardado')).toBeInTheDocument();
+    expect(handoff.getByLabelText('Secreto del webhook')).toHaveValue('');
+    expect(handoff.getByLabelText('Secreto del webhook')).toHaveAttribute('placeholder', '••••9876');
+    expect(bodies).toEqual([
+      { handoffWebhookUrl: 'http://n8n:5678/webhook/handoff', handoffWebhookSecret: 'new-secret-9876' },
+    ]);
+  });
+
+  it('rejects a plain-http hand-off webhook on a public host before calling the API', async () => {
+    botIs();
+    const bodies = companyPatches(ADMIN_VIEW);
+    const app = renderApp('/t/tenant_1/bot');
+    const handoff = await region('Derivación a humano');
+
+    await app.user.type(handoff.getByLabelText('URL del webhook'), 'http://n8n.example.com/hook');
+    await app.user.click(handoff.getByRole('button', { name: 'Guardar derivación' }));
+
+    expect(
+      await handoff.findByText('Usá https:// (http:// solo para localhost o un host interno)'),
+    ).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+  });
+
+  it('lists the tools of the company', async () => {
+    botIs();
+    renderApp('/t/tenant_1/bot');
+
+    const tool = within((await screen.findByRole('cell', { name: 'registrar_lead' })).closest('tr') as HTMLElement);
+    expect(tool.getByText('Registra un lead')).toBeInTheDocument();
+    expect(tool.getByText('Lead')).toBeInTheDocument();
+    expect(tool.getByText('Activa')).toBeInTheDocument();
+  });
+
+  it('checks the parameters are a JSON Schema object before creating a tool', async () => {
+    botIs();
+    const app = renderApp('/t/tenant_1/bot');
+
+    await app.user.click(await screen.findByRole('button', { name: '+ Agregar tool' }));
+    const form = within(screen.getByRole('dialog', { name: 'Nueva tool' }));
+    await app.user.type(form.getByLabelText('Nombre'), 'consultar_stock');
+    await app.user.type(form.getByLabelText('Descripción'), 'Consulta el stock');
+    await app.user.type(form.getByLabelText('URL del webhook'), 'http://n8n:5678/webhook/stock');
+    await app.user.type(form.getByLabelText('Secreto del webhook'), 'stock-secret');
+    fireEvent.change(form.getByLabelText('Parámetros (JSON Schema)'), { target: { value: '{"type": "array"' } });
+    await app.user.click(form.getByRole('button', { name: 'Crear tool' }));
+    expect(await form.findByText('No es un JSON válido')).toBeInTheDocument();
+
+    fireEvent.change(form.getByLabelText('Parámetros (JSON Schema)'), { target: { value: '{"type": "array"}' } });
+    await app.user.click(form.getByRole('button', { name: 'Crear tool' }));
+    expect(await form.findByText('Tiene que ser un objeto: {"type": "object", ...}')).toBeInTheDocument();
+  });
+
+  it('creates a tool', async () => {
+    botIs();
+    let body: unknown;
+    server.use(
+      http.post(`${BASE}/tools`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...LEAD_TOOL, id: 'tool_2', name: 'consultar_stock', countsAsLead: false });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+
+    await app.user.click(await screen.findByRole('button', { name: '+ Agregar tool' }));
+    const form = within(screen.getByRole('dialog', { name: 'Nueva tool' }));
+    await app.user.type(form.getByLabelText('Nombre'), 'consultar_stock');
+    await app.user.type(form.getByLabelText('Descripción'), 'Consulta el stock');
+    await app.user.type(form.getByLabelText('URL del webhook'), 'http://n8n:5678/webhook/stock');
+    await app.user.type(form.getByLabelText('Secreto del webhook'), 'stock-secret');
+    await app.user.click(form.getByRole('button', { name: 'Crear tool' }));
+
+    expect(await screen.findByRole('cell', { name: 'consultar_stock' })).toBeInTheDocument();
+    expect(body).toEqual({
+      name: 'consultar_stock',
+      description: 'Consulta el stock',
+      parametersSchema: { type: 'object', properties: {} },
+      webhookUrl: 'http://n8n:5678/webhook/stock',
+      webhookSecret: 'stock-secret',
+      timeoutMs: 10000,
+      isActive: true,
+      countsAsLead: false,
+    });
+  });
+
+  it('edits a tool without sending the secret when it is left empty', async () => {
+    botIs();
+    let body: unknown;
+    server.use(
+      http.patch(`${BASE}/tools/tool_1`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...LEAD_TOOL, timeoutMs: 5000 });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+
+    const row = within((await screen.findByRole('cell', { name: 'registrar_lead' })).closest('tr') as HTMLElement);
+    await app.user.click(row.getByRole('button', { name: 'Editar registrar_lead' }));
+    const form = within(screen.getByRole('dialog', { name: 'Editar tool' }));
+    expect(form.getByLabelText('Secreto del webhook')).toHaveAttribute('placeholder', '••••cret');
+    await app.user.clear(form.getByLabelText('Tiempo máximo (ms)'));
+    await app.user.type(form.getByLabelText('Tiempo máximo (ms)'), '5000');
+    await app.user.click(form.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(body).toBeDefined());
+    expect(body).not.toHaveProperty('webhookSecret');
+    expect(body).toMatchObject({ timeoutMs: 5000, name: 'registrar_lead' });
+  });
+
+  it('deletes a tool after confirming', async () => {
+    botIs();
+    let deleted = false;
+    server.use(
+      http.delete(`${BASE}/tools/tool_1`, () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+
+    const row = within((await screen.findByRole('cell', { name: 'registrar_lead' })).closest('tr') as HTMLElement);
+    await app.user.click(row.getByRole('button', { name: 'Eliminar registrar_lead' }));
+    await app.user.click(
+      within(screen.getByRole('dialog', { name: 'Eliminar registrar_lead' })).getByRole('button', { name: 'Eliminar' }),
+    );
+
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'registrar_lead' })).not.toBeInTheDocument());
+    expect(deleted).toBe(true);
+  });
+
+  it('explains a repeated or reserved tool name', async () => {
+    botIs();
+    server.use(
+      http.post(`${BASE}/tools`, () =>
+        HttpResponse.json({ message: 'The company already has a tool named "registrar_lead".' }, { status: 409 }),
+      ),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+
+    await app.user.click(await screen.findByRole('button', { name: '+ Agregar tool' }));
+    const form = within(screen.getByRole('dialog', { name: 'Nueva tool' }));
+    await app.user.type(form.getByLabelText('Nombre'), 'registrar_lead');
+    await app.user.type(form.getByLabelText('Descripción'), 'x');
+    await app.user.type(form.getByLabelText('URL del webhook'), 'https://n8n.example.com/x');
+    await app.user.type(form.getByLabelText('Secreto del webhook'), 's');
+    await app.user.click(form.getByRole('button', { name: 'Crear tool' }));
+
+    expect(await form.findByRole('alert')).toHaveTextContent('Esta empresa ya tiene una tool con ese nombre');
+  });
+});

@@ -1,0 +1,204 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type {
+  ConversationDetail,
+  ConversationListFilter,
+  ConversationPage,
+  ConversationSummary,
+  ConversationTimelineItem,
+  MessageContent,
+  PortalConversationQueryPort,
+} from '../../domain';
+import { messagePreview } from '../../domain';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  toDomainChannelType,
+  toDomainConversationStatus,
+  toDomainMessageDeliveryStatus,
+  toDomainMessageDirection,
+  toPrismaChannelType,
+  toPrismaConversationStatus,
+} from './mappers/enum.mapper';
+
+/** Upper bound of timeline messages loaded for one conversation detail. */
+/** A conversation's detail shows at most its newest N messages (and no event older than them). */
+export const MAX_TIMELINE_MESSAGES = 500;
+
+interface CursorPosition {
+  readonly lastMessageAt: Date;
+  readonly id: string;
+}
+
+export function encodeConversationCursor(position: CursorPosition): string {
+  return Buffer.from(`${position.lastMessageAt.toISOString()}|${position.id}`, 'utf8').toString('base64url');
+}
+
+export function decodeConversationCursor(cursor: string): CursorPosition | null {
+  const [iso, id] = Buffer.from(cursor, 'base64url').toString('utf8').split('|');
+  const lastMessageAt = new Date(iso ?? '');
+  return id && !Number.isNaN(lastMessageAt.getTime()) ? { lastMessageAt, id } : null;
+}
+
+type ConversationRow = Prisma.ConversationGetPayload<{
+  include: { messages: { select: { content: true } } };
+}>;
+
+@Injectable()
+export class PrismaPortalConversationQuery implements PortalConversationQueryPort {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(tenantId: string, filter: ConversationListFilter): Promise<ConversationPage> {
+    const where: Prisma.ConversationWhereInput[] = [{ tenantId }];
+    if (filter.status) where.push({ status: toPrismaConversationStatus(filter.status) });
+    if (filter.channel) where.push({ channel: toPrismaChannelType(filter.channel) });
+    if (filter.search?.trim()) {
+      const search = filter.search.trim();
+      where.push({
+        OR: [
+          { contactDisplayName: { contains: search, mode: 'insensitive' } },
+          { contactExternalId: { contains: search } },
+        ],
+      });
+    }
+    if (filter.onlyLeads) {
+      where.push({ id: { in: await this.leadConversationIds(tenantId) } });
+    }
+    const cursor = filter.cursor ? decodeConversationCursor(filter.cursor) : null;
+    if (cursor) {
+      where.push({
+        OR: [
+          { lastMessageAt: { lt: cursor.lastMessageAt } },
+          { lastMessageAt: cursor.lastMessageAt, id: { lt: cursor.id } },
+        ],
+      });
+    }
+
+    const rows = await this.prisma.conversation.findMany({
+      where: { AND: where },
+      orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+      take: filter.limit + 1,
+      include: { messages: { select: { content: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
+    });
+    const page = rows.slice(0, filter.limit);
+    const flags = await this.flagsFor(
+      tenantId,
+      page.map((row) => row.id),
+    );
+    const last = page[page.length - 1];
+    return {
+      items: page.map((row) => this.toSummary(row, flags)),
+      nextCursor:
+        rows.length > filter.limit && last
+          ? encodeConversationCursor({ lastMessageAt: last.lastMessageAt, id: last.id })
+          : null,
+    };
+  }
+
+  async detail(tenantId: string, conversationId: string): Promise<ConversationDetail | null> {
+    const row = await this.prisma.conversation.findFirst({
+      where: { id: conversationId, tenantId },
+      include: { messages: { select: { content: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
+    });
+    if (!row) {
+      return null;
+    }
+
+    const [newestMessages, tools, handoffs] = await Promise.all([
+      this.prisma.message.findMany({
+        where: { conversationId, tenantId },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_TIMELINE_MESSAGES,
+        select: { id: true, direction: true, content: true, deliveryStatus: true, createdAt: true },
+      }),
+      this.prisma.aiToolExecutionLog.findMany({
+        where: { conversationId, tenantId },
+        select: { toolName: true, succeeded: true, countedAsLead: true, createdAt: true },
+      }),
+      this.prisma.conversationHandoff.findMany({
+        where: { conversationId, tenantId },
+        select: { createdAt: true },
+      }),
+    ]);
+
+    const messages = [...newestMessages].reverse();
+    // When the message history was cut, events older than the first shown message are cut too.
+    const shownFrom =
+      newestMessages.length === MAX_TIMELINE_MESSAGES ? (messages[0]?.createdAt ?? new Date(0)) : new Date(0);
+    const shown = (event: { createdAt: Date }): boolean => event.createdAt >= shownFrom;
+
+    const timeline: ConversationTimelineItem[] = [
+      ...messages.map((message): ConversationTimelineItem => ({
+        kind: 'message',
+        id: message.id,
+        direction: toDomainMessageDirection(message.direction),
+        content: message.content as unknown as MessageContent,
+        deliveryStatus: toDomainMessageDeliveryStatus(message.deliveryStatus),
+        at: message.createdAt,
+      })),
+      ...tools.filter(shown).map((tool): ConversationTimelineItem => ({
+        kind: 'tool',
+        toolName: tool.toolName,
+        succeeded: tool.succeeded,
+        countedAsLead: tool.countedAsLead,
+        at: tool.createdAt,
+      })),
+      ...handoffs
+        .filter(shown)
+        .map((handoff): ConversationTimelineItem => ({ kind: 'handoff', at: handoff.createdAt })),
+    ].sort((a, b) => a.at.getTime() - b.at.getTime());
+
+    const flags = {
+      leads: new Set(tools.some((tool) => tool.countedAsLead) ? [conversationId] : []),
+      handoffs: new Set(handoffs.length > 0 ? [conversationId] : []),
+    };
+    return { summary: this.toSummary(row, flags), timeline };
+  }
+
+  private async leadConversationIds(tenantId: string): Promise<string[]> {
+    const rows = await this.prisma.aiToolExecutionLog.findMany({
+      where: { tenantId, countedAsLead: true },
+      distinct: ['conversationId'],
+      select: { conversationId: true },
+    });
+    return rows.map((row) => row.conversationId);
+  }
+
+  private async flagsFor(
+    tenantId: string,
+    conversationIds: string[],
+  ): Promise<{ leads: Set<string>; handoffs: Set<string> }> {
+    if (conversationIds.length === 0) {
+      return { leads: new Set(), handoffs: new Set() };
+    }
+    const [leads, handoffs] = await Promise.all([
+      this.prisma.aiToolExecutionLog.findMany({
+        where: { tenantId, countedAsLead: true, conversationId: { in: conversationIds } },
+        distinct: ['conversationId'],
+        select: { conversationId: true },
+      }),
+      this.prisma.conversationHandoff.findMany({
+        where: { tenantId, conversationId: { in: conversationIds } },
+        distinct: ['conversationId'],
+        select: { conversationId: true },
+      }),
+    ]);
+    return {
+      leads: new Set(leads.map((row) => row.conversationId)),
+      handoffs: new Set(handoffs.map((row) => row.conversationId)),
+    };
+  }
+
+  private toSummary(row: ConversationRow, flags: { leads: Set<string>; handoffs: Set<string> }): ConversationSummary {
+    const last = row.messages[0];
+    return {
+      id: row.id,
+      channel: toDomainChannelType(row.channel),
+      contact: { externalId: row.contactExternalId, displayName: row.contactDisplayName },
+      status: toDomainConversationStatus(row.status),
+      lastMessageAt: row.lastMessageAt,
+      lastMessagePreview: last ? messagePreview(last.content as unknown as MessageContent) : null,
+      hasLead: flags.leads.has(row.id),
+      hasHandoff: flags.handoffs.has(row.id),
+    };
+  }
+}

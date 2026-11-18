@@ -1,0 +1,104 @@
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  CHANNEL_CONNECTION_TESTER_PORT,
+  ChangePasswordUseCase,
+  CreateTenantUseCase,
+  CreateFirstAdminUseCase,
+  CreateUserUseCase,
+  DeactivateExpiredTenantsUseCase,
+  DeleteToolUseCase,
+  GetPortalConversationUseCase,
+  GetPortalMetricsUseCase,
+  GetTenantUseCase,
+  ListChannelsUseCase,
+  ListPortalConversationsUseCase,
+  ListTenantsUseCase,
+  ListToolsUseCase,
+  ListUsersUseCase,
+  LoginUseCase,
+  ListPaymentsUseCase,
+  ManagePlansUseCase,
+  PUBLIC_API_BASE_URL,
+  RecordPaymentUseCase,
+  ResetPasswordUseCase,
+  ResolveSessionUserUseCase,
+  SaveChannelUseCase,
+  SaveToolUseCase,
+  SetChannelActiveUseCase,
+  SetSubscriptionUseCase,
+  SUBSCRIPTION_GRACE_DAYS,
+  SubscriptionSummarizer,
+  TestChannelConnectionUseCase,
+  UpdateTenantUseCase,
+  UpdateUserUseCase,
+} from '../../application';
+import { DEFAULT_SUBSCRIPTION_GRACE_DAYS } from '../../domain';
+import { AuthModule } from '../auth/auth.module';
+import { CoreModule } from './core.module';
+import { GraphApiConnectionTester } from '../channels/shared/graph-api-connection-tester';
+import { PersistenceModule } from '../persistence/persistence.module';
+
+const PORTAL_USE_CASES = [
+  CreateFirstAdminUseCase,
+  LoginUseCase,
+  ResolveSessionUserUseCase,
+  ChangePasswordUseCase,
+  ListPortalConversationsUseCase,
+  GetPortalConversationUseCase,
+  GetPortalMetricsUseCase,
+  ListChannelsUseCase,
+  SaveChannelUseCase,
+  SetChannelActiveUseCase,
+  TestChannelConnectionUseCase,
+  ListTenantsUseCase,
+  CreateTenantUseCase,
+  GetTenantUseCase,
+  UpdateTenantUseCase,
+  ListUsersUseCase,
+  CreateUserUseCase,
+  UpdateUserUseCase,
+  ResetPasswordUseCase,
+  ListToolsUseCase,
+  SaveToolUseCase,
+  DeleteToolUseCase,
+  ManagePlansUseCase,
+  SetSubscriptionUseCase,
+  RecordPaymentUseCase,
+  ListPaymentsUseCase,
+  DeactivateExpiredTenantsUseCase,
+];
+
+/**
+ * Composition root of the admin portal use cases: same role as CoreModule
+ * (binds application classes to infrastructure adapters) but kept apart so
+ * the bot's composition root does not grow with every portal screen.
+ */
+@Module({
+  imports: [PersistenceModule, AuthModule, CoreModule],
+  providers: [
+    ...PORTAL_USE_CASES,
+    SubscriptionSummarizer,
+    {
+      // Days a company keeps working after its subscription expires (spec §4.7).
+      provide: SUBSCRIPTION_GRACE_DAYS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): number => {
+        const raw = config.get<string>('SUBSCRIPTION_GRACE_DAYS');
+        const days = raw === undefined || raw === '' ? DEFAULT_SUBSCRIPTION_GRACE_DAYS : Number(raw);
+        if (!Number.isInteger(days) || days < 0)
+          throw new Error('SUBSCRIPTION_GRACE_DAYS must be a whole number of days.');
+        return days;
+      },
+    },
+    { provide: CHANNEL_CONNECTION_TESTER_PORT, useClass: GraphApiConnectionTester },
+    {
+      // Public base URL Meta reaches the webhooks at (shown in the portal as the callback URL).
+      provide: PUBLIC_API_BASE_URL,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): string => config.getOrThrow<string>('PUBLIC_API_BASE_URL'),
+    },
+  ],
+  exports: [...PORTAL_USE_CASES, SubscriptionSummarizer, SUBSCRIPTION_GRACE_DAYS],
+})
+export class PortalCoreModule {}

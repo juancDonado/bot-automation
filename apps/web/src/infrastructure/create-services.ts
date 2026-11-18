@@ -1,0 +1,26 @@
+import type { Services } from '@/application/services';
+import { createApiClient } from './http/api-client';
+import { createAuthApi } from './http/auth.api';
+import { createChannelsApi } from './http/channels.api';
+import { createConversationsApi } from './http/conversations.api';
+import { createMetricsApi } from './http/metrics.api';
+import { createPlansApi, createSubscriptionsApi } from './http/subscriptions.api';
+import { createTenantsApi } from './http/tenants.api';
+import { createToolsApi } from './http/tools.api';
+import { createUsersApi } from './http/users.api';
+
+/** Composition root: binds every application port to its HTTP implementation. */
+export function createServices(onUnauthorized: () => void): Services {
+  const client = createApiClient(onUnauthorized);
+  return {
+    auth: createAuthApi(client),
+    tenants: createTenantsApi(client),
+    metrics: createMetricsApi(client),
+    conversations: createConversationsApi(client),
+    channels: createChannelsApi(client),
+    subscriptions: createSubscriptionsApi(client),
+    plans: createPlansApi(client),
+    users: createUsersApi(client),
+    tools: createToolsApi(client),
+  };
+}

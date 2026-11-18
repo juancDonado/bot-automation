@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+prisma/migrations/
+.claude/
+*.tsbuildinfo
+pnpm-lock.yaml

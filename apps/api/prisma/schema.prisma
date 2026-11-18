@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ChannelType {
+  WHATSAPP
+  INSTAGRAM
+}
+
+enum ConversationStatus {
+  OPEN
+  WAITING_AI
+  WAITING_HUMAN
+  CLOSED
+  ARCHIVED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+/// Outbox state of a message. Bot replies are stored PENDING before being sent
+/// and flipped to SENT afterwards, so a retried job resends instead of asking
+/// the AI (and running its tools) again. Inbound messages are always SENT.
+enum MessageDeliveryStatus {
+  PENDING
+  SENT
+}
+
+/// Admin portal roles. PLATFORM_ADMIN has no tenant; the others have exactly one.
+enum UserRole {
+  PLATFORM_ADMIN
+  TENANT_OWNER
+  TENANT_AGENT
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+/// Root of tenant isolation. Every other table hangs off tenantId.
+model Tenant {
+  id                   String   @id @default(cuid())
+  name                 String
+  isActive             Boolean  @default(true)
+  /// The business knowledge + conduct rules of the tenant's bot, shared by
+  /// every channel. Edited only by the platform admin.
+  aiSystemPrompt       String   @default("")
+  /// Optional: where to notify the business when a conversation is handed to
+  /// a human (and when the customer writes while waiting). POSTed with
+  /// `handoffWebhookSecret` in the X-Webhook-Secret header. Null = no notice.
+  handoffWebhookUrl    String?
+  handoffWebhookSecret String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  channelConfigs       TenantChannelConfig[]
+  conversations        Conversation[]
+  aiToolExecutionLogs  AiToolExecutionLog[]
+  orders               Order[]
+  workflowTools        TenantWorkflowTool[]
+  users                User[]
+  subscription         TenantSubscription?
+  subscriptionPayments SubscriptionPayment[]
+
+  @@map("tenants")
+}
+
+/// Person who signs in to the admin portal. Created by a platform admin
+/// (or `pnpm admin:create` for the first one); never self-registered.
+model User {
+  id                 String    @id @default(cuid())
+  /// Stored normalized (trimmed, lowercase).
+  email              String    @unique
+  name               String
+  /// argon2id hash.
+  passwordHash       String
+  role               UserRole
+  /// Null only for PLATFORM_ADMIN.
+  tenantId           String?
+  tenant             Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  /// Bumped to invalidate every session issued before it.
+  sessionVersion     Int       @default(0)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+/// Per-tenant AI tool backed by an external workflow (n8n, Make, Zapier...)
+/// reachable through an HTTP webhook. `name`, `description` and
+/// `parametersSchema` are what the LLM sees; the bot POSTs the call to
+/// `webhookUrl` with `webhookSecret` in the X-Webhook-Secret header.
+model TenantWorkflowTool {
+  id               String   @id @default(cuid())
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Tool name exposed to the LLM: [a-zA-Z0-9_-]{1,64}, unique per tenant.
+  name             String
+  description      String
+  /// JSON Schema (type: object) of the arguments the LLM must provide.
+  parametersSchema Json
+  webhookUrl       String
+  webhookSecret    String
+  timeoutMs        Int      @default(10000)
+  isActive         Boolean  @default(true)
+  /// Successful runs of this tool count as a lead in the portal metrics.
+  countsAsLead     Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@map("tenant_workflow_tools")
+}
+
+/// Per-tenant, per-channel credentials. Kept out of env vars on purpose: each
+/// client manages its own Meta app / access token. Values are encrypted
+/// (`enc:v1:`, see SecretCipher); the AI prompt lives on Tenant.
+model TenantChannelConfig {
+  id          String      @id @default(cuid())
+  tenantId    String
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  channel     ChannelType
+  credentials Json
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, channel])
+  @@map("tenant_channel_configs")
+}
+
+model Conversation {
+  id                     String             @id @default(cuid())
+  tenantId               String
+  tenant                 Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  channel                ChannelType
+  externalConversationId String
+  contactExternalId      String
+  contactDisplayName     String?
+  status                 ConversationStatus @default(OPEN)
+  lastMessageAt          DateTime           @default(now())
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  messages Message[]
+
+  @@unique([tenantId, channel, externalConversationId])
+  @@index([tenantId, status])
+  @@map("conversations")
+}
+
+model Message {
+  id                         String                @id @default(cuid())
+  tenantId                   String
+  conversationId             String
+  conversation               Conversation          @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  externalMessageId          String
+  direction                  MessageDirection
+  contentType                String
+  content                    Json
+  rawMetadata                Json?
+  deliveryStatus             MessageDeliveryStatus @default(SENT)
+  /// For bot replies: the externalMessageId of the inbound message being answered.
+  inReplyToExternalMessageId String?
+  createdAt                  DateTime              @default(now())
+
+  @@unique([tenantId, externalMessageId])
+  @@index([conversationId, createdAt])
+  @@index([tenantId, inReplyToExternalMessageId])
+  @@map("messages")
+}
+
+/// Minimal order record backing the get_order_status AI tool. Looked up by
+/// (tenantId, orderCode) — the code the customer quotes to the bot.
+model Order {
+  id           String      @id @default(cuid())
+  tenantId     String
+  tenant       Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderCode    String
+  status       OrderStatus @default(PENDING)
+  customerName String?
+  total        Decimal?    @db.Decimal(10, 2)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([tenantId, orderCode])
+  @@map("orders")
+}
+
+/// Audit trail of every function call the AI core executed, per tenant.
+/// Required for traceability (AI-driven decisions must stay explainable).
+model AiToolExecutionLog {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversationId String
+  toolName       String
+  arguments      Json
+  result         Json?
+  succeeded      Boolean
+  /// Snapshot of the tool's countsAsLead at run time (succeeded runs only),
+  /// so renaming or unflagging a tool never rewrites past lead counts.
+  countedAsLead  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, conversationId])
+  @@index([tenantId, createdAt])
+  @@map("ai_tool_execution_logs")
+}
+
+/// One row each time a conversation is handed to a human (written by
+/// HandOffToHumanUseCase). Feeds the "handed off" portal metric; the
+/// conversation's current status alone cannot count hand-offs over time.
+model ConversationHandoff {
+  id             String   @id @default(cuid())
+  tenantId       String
+  conversationId String
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([conversationId])
+  @@map("conversation_handoffs")
+}
+
+/// Plan offered to companies. Prices are informative: billing happens outside
+/// the platform (transfer, payment link) and payments are recorded by hand.
+model Plan {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  monthlyPrice Decimal  @db.Decimal(10, 2)
+  currency     String   @default("USD")
+  description  String   @default("")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  subscriptions TenantSubscription[]
+
+  @@map("plans")
+}
+
+/// A company's current subscription (at most one). A company without one
+/// never expires (internal or test companies).
+model TenantSubscription {
+  id        String   @id @default(cuid())
+  tenantId  String   @unique
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  planId    String
+  plan      Plan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  startsAt  DateTime
+  /// Moved to the payment's periodTo each time a payment is recorded.
+  expiresAt DateTime
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+  @@map("tenant_subscriptions")
+}
+
+/// Payment history, recorded by the platform admin. recordedByUserId is kept
+/// as a plain id so the history survives the user being deleted.
+model SubscriptionPayment {
+  id               String   @id @default(cuid())
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  amount           Decimal  @db.Decimal(10, 2)
+  currency         String
+  paidAt           DateTime
+  periodFrom       DateTime
+  periodTo         DateTime
+  note             String   @default("")
+  recordedByUserId String
+  createdAt        DateTime @default(now())
+
+  @@index([tenantId, paidAt])
+  @@map("subscription_payments")
+}
