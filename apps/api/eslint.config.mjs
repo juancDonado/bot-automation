@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 const VENDOR_PACKAGES = ['@nestjs/*', '@prisma/*', 'bullmq', 'ioredis', 'openai', 'express', 'rxjs'];
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', 'node_modules/', 'prisma/migrations/', '.claude/', '*.config.*'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', 'prisma/migrations/', '.claude/', '*.config.*', 'scripts/dev/'] }, // scripts/dev: plain Node helpers, not part of the TS project
 
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
