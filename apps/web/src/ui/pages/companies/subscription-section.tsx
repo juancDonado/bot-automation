@@ -83,9 +83,9 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
 
   return (
     <>
-      <Card role="region" aria-labelledby={titleId} className="grid gap-5 p-5">
+      <Card role="region" aria-labelledby={titleId} className="grid gap-5 p-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id={titleId} className="text-base font-semibold">
+          <h2 id={titleId} className="text-sm font-bold">
             Suscripción
           </h2>
           {details ? <Button onClick={() => setPaying(true)}>Registrar pago</Button> : null}
@@ -129,7 +129,10 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
               {formError ? <FormAlert>{formError}</FormAlert> : null}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Plan" error={error('planId')}>
-                  <select className="h-10 w-full rounded-lg border bg-bg px-2 text-sm" {...form.register('planId')}>
+                  <select
+                    className="h-10 w-full rounded-[7px] border bg-bg px-2.5 text-sm"
+                    {...form.register('planId')}
+                  >
                     <option value="">{planList.isPending ? 'Cargando…' : 'Elegí un plan'}</option>
                     {selectablePlans.map((plan) => (
                       <option key={plan.id} value={plan.id}>

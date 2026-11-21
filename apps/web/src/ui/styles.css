@@ -6,19 +6,30 @@
 :root {
   --bg: 7 11 31; /* #070b1f */
   --panel: 11 19 48; /* #0b1330 */
+  --panel2: 15 26 61; /* #0f1a3d: raised surface (active nav, inputs boxes, selected rows) */
   --line: 28 42 85; /* #1c2a55 */
   --text: 231 235 255; /* #e7ebff */
   --muted: 138 149 194; /* #8a95c2 */
   --pri: 193 60 245; /* #c13cf5 */
+  --pri2: 123 60 245; /* #7b3cf5: end of the brand gradient */
   --cy: 46 197 242; /* #2ec5f2 */
+  --bot: 141 124 246; /* #8d7cf6: bot message bubble (dark text on it) */
   --ok: 34 197 139; /* #22c58b */
   --warn: 245 165 36; /* #f5a524 */
   --bad: 242 85 107; /* #f2556b */
 
-  /* Chart series, fixed order. Darker steps of the brand hues, validated on --panel. */
-  --chart-1: 20 154 198; /* #149ac6 */
-  --chart-2: 193 60 245; /* #c13cf5 */
-  --chart-3: 207 122 56; /* #cf7a38 */
+  /* Channel brand marks (icon tiles only). */
+  --whatsapp: 37 211 102; /* #25d366 */
+  --messenger: 24 119 242; /* #1877f2 */
+
+  /* Chart series, fixed order: the mockup's violet / cyan / green, in steps validated on --panel
+     (lightness band, CVD and normal-vision separation, contrast; all pairs). */
+  --chart-1: 193 60 245; /* #c13cf5 */
+  --chart-2: 20 154 198; /* #149ac6 */
+  --chart-3: 47 163 90; /* #2fa35a */
+  /* Bottom stop of the bar gradients (the top stop is the validated series color). */
+  --chart-1-end: 123 60 245; /* #7b3cf5 */
+  --chart-2-end: 31 111 224; /* #1f6fe0 */
 }
 
 @layer base {
@@ -31,6 +42,8 @@
   }
   * {
     @apply border-line;
+    scrollbar-color: rgb(var(--line)) transparent;
+    scrollbar-width: thin;
   }
   :focus-visible {
     @apply outline-none ring-2 ring-cy/70;

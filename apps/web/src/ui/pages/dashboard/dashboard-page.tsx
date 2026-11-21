@@ -1,22 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { can } from '@/domain/permissions';
 import { browserTimeZone, lastDays } from '@/domain/period';
 import { PageHeader } from '@/ui/components/page-header';
+import { Segmented } from '@/ui/components/segmented';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
-import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { useServices } from '@/ui/services-context';
+import { useSession } from '@/ui/session';
 import { useTenantId } from '@/ui/tenant';
+import { AiEngineWarning } from './ai-engine-warning';
 import { ChannelTable } from './channel-table';
 import { KpiCard } from './kpi-card';
 import { MessagesChart } from './messages-chart';
 import { OutcomesChart } from './outcomes-chart';
 
-const PERIODS = [7, 30, 90] as const;
-type PeriodDays = (typeof PERIODS)[number];
+const PERIODS = [
+  { value: 7, label: '7 días' },
+  { value: 30, label: '30 días' },
+  { value: 90, label: '90 días' },
+] as const;
+type PeriodDays = (typeof PERIODS)[number]['value'];
 
 export function DashboardPage() {
   const tenantId = useTenantId();
+  const canManageBot = can(useSession(), 'bot.manage');
   const { metrics } = useServices();
   const [days, setDays] = useState<PeriodDays>(30);
   // Whole days in the zone of whoever is looking, so "today" means their today.
@@ -26,33 +34,24 @@ export function DashboardPage() {
     queryFn: () => metrics.get(tenantId, period),
   });
 
-  const periodPicker = (
-    <div role="group" aria-label="Período" className="flex rounded-lg border p-0.5">
-      {PERIODS.map((option) => (
-        <Button
-          key={option}
-          size="sm"
-          variant={option === days ? 'outline' : 'ghost'}
-          aria-pressed={option === days}
-          onClick={() => setDays(option)}
-        >
-          {option} días
-        </Button>
-      ))}
-    </div>
-  );
+  const periodPicker = <Segmented label="Período" options={PERIODS} value={days} onChange={setDays} />;
 
   const data = query.data;
   return (
     <>
       <PageHeader title="Dashboard" description={`Últimos ${days} días`} actions={periodPicker} />
+      {canManageBot ? (
+        <div className="mb-3">
+          <AiEngineWarning tenantId={tenantId} />
+        </div>
+      ) : null}
       {query.isPending ? (
         <LoadingState label="Cargando métricas…" />
       ) : query.isError || !data ? (
         <ErrorState message="No pudimos cargar las métricas" onRetry={() => void query.refetch()} />
       ) : (
-        <div className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               label="Conversaciones"
               value={data.totals.conversations}
@@ -64,7 +63,12 @@ export function DashboardPage() {
               previous={data.previousTotals.inboundMessages}
             />
             <KpiCard label="Leads registrados" value={data.totals.leads} previous={data.previousTotals.leads} />
-            <KpiCard label="Derivadas a humano" value={data.totals.handoffs} previous={data.previousTotals.handoffs} />
+            <KpiCard
+              label="Derivadas a humano"
+              value={data.totals.handoffs}
+              previous={data.previousTotals.handoffs}
+              higherIsBetter={false}
+            />
           </div>
           {data.totals.conversations === 0 && data.totals.inboundMessages === 0 ? (
             <Card>
@@ -72,18 +76,16 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <div className="grid gap-4 xl:grid-cols-5">
-                <Card className="p-5 xl:col-span-3">
-                  <h2 className="mb-4 text-sm font-medium">Mensajes por día</h2>
+              <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
+                <Card className="p-4">
                   <MessagesChart days={data.messagesPerDay} />
                 </Card>
-                <Card className="p-5 xl:col-span-2">
-                  <h2 className="mb-4 text-sm font-medium">Cómo terminan las conversaciones</h2>
+                <Card className="p-4">
                   <OutcomesChart outcomes={data.outcomes} />
                 </Card>
               </div>
-              <Card className="p-5">
-                <h2 className="mb-2 text-sm font-medium">Por canal</h2>
+              <Card className="p-4">
+                <h2 className="mb-1 text-sm font-bold">Por canal</h2>
                 <ChannelTable channels={data.perChannel} />
               </Card>
             </>

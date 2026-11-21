@@ -7,8 +7,8 @@ import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
 
 export function PaymentsTable({ payments }: { payments: readonly Payment[] }) {
   return (
-    <Card className="p-5">
-      <h2 className="mb-2 text-base font-semibold">Pagos</h2>
+    <Card className="p-4">
+      <h2 className="mb-2 text-sm font-bold">Pagos</h2>
       {payments.length === 0 ? (
         <EmptyState message="Todavía no hay pagos registrados" />
       ) : (

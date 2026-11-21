@@ -6,16 +6,18 @@ import { Card } from '@/ui/components/ui/card';
 import { useServices } from '@/ui/services-context';
 import { useTenantId } from '@/ui/tenant';
 import { ChannelCard } from './channel-card';
+import { ChannelIcon } from './channel-icon';
 
 /** Announced, not available yet: shown so owners know it is coming. */
 function ComingSoonCard({ name }: { name: string }) {
   return (
-    <Card role="region" aria-label={name} className="grid content-start gap-3 p-5 opacity-80">
-      <div className="flex items-center gap-3">
-        <h2 className="text-base font-semibold">{name}</h2>
-        <Badge tone="info">Próximamente</Badge>
+    <Card role="region" aria-label={name} className="grid content-start gap-3 p-4 opacity-60">
+      <div className="flex items-center gap-2">
+        <ChannelIcon channel="MESSENGER" />
+        <h2 className="text-base font-bold">{name}</h2>
+        <Badge className="ml-auto">Próximamente</Badge>
       </div>
-      <p className="text-sm text-muted">Vas a poder conectarlo desde acá cuando esté disponible.</p>
+      <p className="text-xs text-muted">Canal nuevo en el bot. Usa la misma API de Meta que Instagram.</p>
     </Card>
   );
 }
@@ -33,7 +35,7 @@ export function ChannelsPage() {
       ) : query.isError ? (
         <ErrorState message="No pudimos cargar los canales" onRetry={() => void query.refetch()} />
       ) : (
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
           {query.data.map((view) => (
             // Keyed by company too: a form never carries what was typed for another one.
             <ChannelCard key={`${tenantId}-${view.channel}`} tenantId={tenantId} view={view} />

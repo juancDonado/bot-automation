@@ -3,6 +3,7 @@ import { PageHeader } from '@/ui/components/page-header';
 import { ErrorState, LoadingState } from '@/ui/components/query-states';
 import { useServices } from '@/ui/services-context';
 import { useTenantId } from '@/ui/tenant';
+import { AiEngineForm } from './ai-engine-form';
 import { HandoffWebhookForm } from './handoff-webhook-form';
 import { PromptEditor } from './prompt-editor';
 import { ToolsTable } from './tools-table';
@@ -24,11 +25,16 @@ export function BotPage() {
       ) : query.isError || !query.data.bot ? (
         <ErrorState message="No pudimos cargar la configuración del bot" onRetry={() => void query.refetch()} />
       ) : (
-        <div className="grid gap-4">
-          {/* Keyed by company: switching company never keeps another one's text. */}
-          <PromptEditor key={tenantId} tenantId={tenantId} prompt={query.data.bot.aiSystemPrompt} />
+        <div className="grid gap-3">
+          <div className="grid items-start gap-3 lg:grid-cols-[2fr_1fr]">
+            {/* Keyed by company: switching company never keeps another one's text. */}
+            <PromptEditor key={tenantId} tenantId={tenantId} prompt={query.data.bot.aiSystemPrompt} />
+            <div className="grid gap-3">
+              <AiEngineForm key={`engine-${tenantId}`} tenantId={tenantId} />
+              <HandoffWebhookForm key={`handoff-${tenantId}`} tenantId={tenantId} settings={query.data.bot} />
+            </div>
+          </div>
           <ToolsTable key={`tools-${tenantId}`} tenantId={tenantId} />
-          <HandoffWebhookForm key={`handoff-${tenantId}`} tenantId={tenantId} settings={query.data.bot} />
         </div>
       )}
     </>

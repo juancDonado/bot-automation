@@ -47,7 +47,9 @@ describe('conversations', () => {
     expect(laura.getByText('Gracias, quedo atento')).toBeInTheDocument();
     expect(laura.getByText('Lead')).toBeInTheDocument();
     expect(within(screen.getByRole('link', { name: /Pedro Díaz/ })).getByText('Derivada')).toBeInTheDocument();
-    expect(screen.getByText('Vista de solo lectura: las respuestas las maneja el bot')).toBeInTheDocument();
+    expect(
+      screen.getByText('Solo lectura. Responder desde el portal queda para una etapa siguiente.'),
+    ).toBeInTheDocument();
   });
 
   it('filters by leads, status, channel and search', async () => {

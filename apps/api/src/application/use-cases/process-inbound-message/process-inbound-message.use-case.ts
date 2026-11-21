@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AIDecisionResult,
-  type AIEnginePort,
   type AIToolDefinition,
   type AIToolExecutionContext,
   type ConversationRepositoryPort,
@@ -17,10 +16,10 @@ import {
 } from '../../../domain';
 import { toConversationTurn } from '../../mappers/message-to-conversation-turn.mapper';
 import { toolResultsToTurns } from '../../mappers/tool-result-to-conversation-turn.mapper';
+import { AiEngineResolver } from '../../services/ai-engine-resolver.service';
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
 import { ReplySenderService } from '../../services/reply-sender.service';
 import {
-  AI_ENGINE_PORT,
   CONVERSATION_REPOSITORY_PORT,
   HANDOFF_NOTIFIER_PORT,
   MESSAGE_REPOSITORY_PORT,
@@ -57,7 +56,7 @@ export class ProcessInboundMessageUseCase {
     private readonly conversationRepository: ConversationRepositoryPort,
     @Inject(MESSAGE_REPOSITORY_PORT)
     private readonly messageRepository: MessageRepositoryPort,
-    @Inject(AI_ENGINE_PORT) private readonly aiEngine: AIEnginePort,
+    private readonly aiEngineResolver: AiEngineResolver,
     @Inject(HANDOFF_NOTIFIER_PORT) private readonly handoffNotifier: HandoffNotifierPort,
   ) {}
 
@@ -177,7 +176,8 @@ export class ProcessInboundMessageUseCase {
     incomingMessage: NormalizedMessage,
     availableTools: readonly AIToolDefinition[],
   ): Promise<AIDecisionResult> {
-    return this.aiEngine.decide({
+    const aiEngine = await this.aiEngineResolver.resolve(tenantContext.tenantId);
+    return aiEngine.decide({
       tenantId: tenantContext.tenantId,
       conversationId,
       systemPrompt: tenantContext.aiSystemPrompt,

@@ -10,6 +10,7 @@ import {
 import { BaseExceptionFilter } from '@nestjs/core';
 import {
   AdminAlreadyExistsError,
+  AiEngineConfigInvalidError,
   ChannelNotConfiguredError,
   ConversationNotFoundError,
   EmailAlreadyInUseError,
@@ -52,6 +53,13 @@ function isOneOf(error: unknown, types: readonly (abstract new (...args: never[]
 
 /** Maps portal application/domain errors to HTTP statuses; anything else passes through. */
 export function toPortalHttpError(error: unknown): unknown {
+  if (error instanceof AiEngineConfigInvalidError) {
+    // Same body as parseInput's 400, so the portal paints it on the field.
+    return new BadRequestException({
+      message: 'Invalid input.',
+      errors: [{ field: error.field, message: error.reason }],
+    });
+  }
   if (isOneOf(error, NOT_FOUND)) return new NotFoundException(error.message);
   if (isOneOf(error, CONFLICT)) return new ConflictException(error.message);
   if (isOneOf(error, UNAUTHORIZED)) return new UnauthorizedException(error.message);

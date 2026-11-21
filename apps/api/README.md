@@ -18,7 +18,7 @@ A single deployment serves many tenants. Each tenant configures its own channel 
 - [Environment variables](#environment-variables)
 - [Database](#database)
 - [Multi-tenancy: configuring a tenant and a channel](#multi-tenancy-configuring-a-tenant-and-a-channel)
-- [AI engine: mock vs. OpenAI](#ai-engine-mock-vs-openai)
+- [AI engine: platform and per tenant](#ai-engine-platform-and-per-tenant)
 - [Business knowledge (tenant prompt)](#business-knowledge-tenant-prompt)
 - [Per-tenant workflow tools (n8n)](#per-tenant-workflow-tools-n8n)
 - [Webhooks](#webhooks)
@@ -56,14 +56,14 @@ domain/          (entities, value objects, ports — no framework/vendor depende
 
 ## Tech stack
 
-| Concern              | Choice                                   |
-|-----------------------|-------------------------------------------|
-| Framework              | NestJS 10                                 |
-| Language               | TypeScript 5 (strict mode)                |
-| Database                | PostgreSQL via Prisma 5                   |
-| Queue / async processing | BullMQ 5 (Redis)                        |
-| AI / LLM                | OpenAI SDK (function calling), with a mock adapter for local dev |
-| Channels                | WhatsApp Cloud API, Instagram Messaging (Meta Graph API) |
+| Concern                  | Choice                                                           |
+| ------------------------ | ---------------------------------------------------------------- |
+| Framework                | NestJS 10                                                        |
+| Language                 | TypeScript 5 (strict mode)                                       |
+| Database                 | PostgreSQL via Prisma 5                                          |
+| Queue / async processing | BullMQ 5 (Redis)                                                 |
+| AI / LLM                 | OpenAI SDK (function calling), with a mock adapter for local dev |
+| Channels                 | WhatsApp Cloud API, Instagram Messaging (Meta Graph API)         |
 
 ## Project structure
 
@@ -93,7 +93,7 @@ src/
 - pnpm 11 (`corepack enable` picks up the version pinned in `package.json` → `packageManager`). The repo uses pnpm only: do not commit a `package-lock.json`.
 - A reachable PostgreSQL instance (local, Docker, or managed).
 - A reachable Redis instance.
-- An OpenAI API key — optional while using the mock AI engine (see [AI engine](#ai-engine-mock-vs-openai)).
+- An OpenAI API key — optional while using the mock AI engine (see [AI engine](#ai-engine-platform-and-per-tenant)).
 
 ## Getting started
 
@@ -108,20 +108,21 @@ pnpm start               # or: node dist/main.js
 
 ## Environment variables
 
-| Variable            | Required | Description                                                                 |
-|----------------------|----------|-------------------------------------------------------------------------------|
-| `DATABASE_URL`        | yes      | PostgreSQL connection string, e.g. `postgresql://user:pass@localhost:5432/bot_automation?schema=public`. |
-| `REDIS_URL`            | yes      | Redis connection string used by BullMQ. Append a database index (`/1`, `/2`, ...) to isolate this project's queues when sharing a Redis instance with other local projects, e.g. `redis://localhost:6379/1`. |
-| `PORT`                  | yes      | HTTP port for the NestJS app. Pick a free one — Docker containers from other local projects often already bind `3000`. |
-| `CHANNEL_OUTBOUND_MODE`  | no       | `"live"` (default, real Meta Graph API) or `"mock"`: replies are only logged (`[MOCK SEND] ...`) and get a `mock.<uuid>` id. Webhook signature checks and payload normalization stay real. Use `mock` for local development without Meta credentials. |
-| `AI_ENGINE_PROVIDER`     | yes      | `"mock"` or `"openai"`. See [AI engine](#ai-engine-mock-vs-openai). |
-| `OPENAI_API_KEY`          | when `AI_ENGINE_PROVIDER=openai` | Your OpenAI API key. Safe to leave empty while using the mock engine. |
-| `OPENAI_MODEL`             | no       | Defaults to `gpt-4o-mini`. |
-| `ADMIN_API_KEY`            | no       | Shared key for the [human hand-off admin API](#human-hand-off), sent in the `X-Admin-Api-Key` header. Empty = admin API disabled (`503`). |
-| `PORTAL_JWT_SECRET`        | yes      | Signs the [admin portal](#admin-portal-api) session cookie. Long random string; changing it signs everyone out. |
-| `CREDENTIALS_ENCRYPTION_KEY` | yes    | 32 random bytes, base64. Encrypts secrets at rest (channel credentials, webhook secrets) with AES-256-GCM. Losing it makes the stored secrets unreadable. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. |
-| `PUBLIC_API_BASE_URL`      | yes      | Public base URL Meta reaches this API at (no trailing slash). The portal shows `${PUBLIC_API_BASE_URL}/webhooks/<channel>/<tenantId>` as the callback URL to paste in Meta. |
-| `SUBSCRIPTION_GRACE_DAYS`  | no       | Days a company keeps working after its subscription expires (default `10`); then the daily job deactivates it. |
+| Variable                     | Required                         | Description                                                                                                                                                                                                                                           |
+| ---------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`               | yes                              | PostgreSQL connection string, e.g. `postgresql://user:pass@localhost:5432/bot_automation?schema=public`.                                                                                                                                              |
+| `REDIS_URL`                  | yes                              | Redis connection string used by BullMQ. Append a database index (`/1`, `/2`, ...) to isolate this project's queues when sharing a Redis instance with other local projects, e.g. `redis://localhost:6379/1`.                                          |
+| `PORT`                       | yes                              | HTTP port for the NestJS app. Pick a free one — Docker containers from other local projects often already bind `3000`.                                                                                                                                |
+| `CHANNEL_OUTBOUND_MODE`      | no                               | `"live"` (default, real Meta Graph API) or `"mock"`: replies are only logged (`[MOCK SEND] ...`) and get a `mock.<uuid>` id. Webhook signature checks and payload normalization stay real. Use `mock` for local development without Meta credentials. |
+| `AI_ENGINE_PROVIDER`         | yes                              | `"mock"` or `"openai"`. See [AI engine](#ai-engine-platform-and-per-tenant).                                                                                                                                                                          |
+| `OPENAI_API_KEY`             | when `AI_ENGINE_PROVIDER=openai` | Your OpenAI API key. Safe to leave empty while using the mock engine.                                                                                                                                                                                 |
+| `OPENAI_MODEL`               | no                               | Defaults to `gpt-4o-mini`.                                                                                                                                                                                                                            |
+| `AI_ALLOW_PRIVATE_BASE_URLS` | no                               | `true` lets a tenant's own AI engine use `http://localhost` or internal hosts. **Development only**; leave unset in production.                                                                                                                       |
+| `ADMIN_API_KEY`              | no                               | Shared key for the [human hand-off admin API](#human-hand-off), sent in the `X-Admin-Api-Key` header. Empty = admin API disabled (`503`).                                                                                                             |
+| `PORTAL_JWT_SECRET`          | yes                              | Signs the [admin portal](#admin-portal-api) session cookie. Long random string; changing it signs everyone out.                                                                                                                                       |
+| `CREDENTIALS_ENCRYPTION_KEY` | yes                              | 32 random bytes, base64. Encrypts secrets at rest (channel credentials, webhook secrets) with AES-256-GCM. Losing it makes the stored secrets unreadable. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.    |
+| `PUBLIC_API_BASE_URL`        | yes                              | Public base URL Meta reaches this API at (no trailing slash). The portal shows `${PUBLIC_API_BASE_URL}/webhooks/<channel>/<tenantId>` as the callback URL to paste in Meta.                                                                           |
+| `SUBSCRIPTION_GRACE_DAYS`    | no                               | Days a company keeps working after its subscription expires (default `10`); then the daily job deactivates it.                                                                                                                                        |
 
 Per-tenant channel credentials (WhatsApp/Instagram access tokens, app secrets, webhook verify tokens) are **not** environment variables — they live in `TenantChannelConfig.credentials` (JSON) in the database, scoped per tenant per channel, **encrypted** (`enc:v1:...`, see `CREDENTIALS_ENCRYPTION_KEY`). Owners enter them from the [admin portal](#admin-portal-api). Rows written before encryption existed are encrypted in place with `pnpm secrets:encrypt` (idempotent).
 
@@ -180,12 +181,12 @@ Required keys inside `credentials` per channel:
 
 The usual way is the [admin portal](#admin-portal-api): the platform admin creates the company, the owner enters the channel credentials (`verifyToken` is generated). The `psql` example above is for a fully manual setup.
 
-## AI engine: mock vs. OpenAI
+## AI engine: platform and per tenant
 
-`AIEnginePort` has two implementations, both always registered; `AiModule` picks one at startup via `AI_ENGINE_PROVIDER`:
+The **platform engine** answers every tenant without its own configuration; `AiModule` builds it at startup from `AI_ENGINE_PROVIDER`:
 
 - **`mock`** (`src/infrastructure/ai/mock/mock-ai-engine.adapter.ts`) — returns a canned `MESSAGE` decision echoing the incoming text, without calling any external API. Useful for exercising the full pipeline (webhook → queue → persistence → AI decision → outbound dispatch) before an OpenAI key is available.
-- **`openai`** (`src/infrastructure/ai/openai/openai-ai-engine.adapter.ts`) — real function-calling integration: injects the tenant's `aiSystemPrompt`, maps conversation history and available tools, and parses the model's response back into a `TOOL_CALL`, `MESSAGE`, or `NO_ACTION` decision.
+- **`openai`** (`src/infrastructure/ai/openai/openai-compatible.engine.ts`) — real function-calling integration against OpenAI or any OpenAI-compatible server (`OPENAI_BASE_URL`): injects the tenant's `aiSystemPrompt`, maps conversation history and available tools, and parses the model's response back into a `TOOL_CALL`, `MESSAGE`, or `NO_ACTION` decision.
 
 Switching providers is a `.env` change plus a restart — no code changes:
 
@@ -193,6 +194,18 @@ Switching providers is a `.env` change plus a restart — no code changes:
 AI_ENGINE_PROVIDER="openai"
 OPENAI_API_KEY="sk-..."
 ```
+
+**Per-tenant engine.** A tenant can use its own provider and key instead (table `tenant_ai_configs`, set by the platform admin from the portal — see [Admin portal API](#admin-portal-api)). `AiEngineResolver` picks the engine for every message in the worker, so the key never travels in a queued job; with no row the tenant uses the platform engine. Providers:
+
+| Provider                         | How the bot talks to it             | Base URL                                  |
+| -------------------------------- | ----------------------------------- | ----------------------------------------- |
+| OpenAI, Gemini, Groq, OpenRouter | OpenAI-compatible engine            | fixed (`src/domain/ai/ai-provider.ts`)    |
+| Claude (Anthropic)               | native engine (`@anthropic-ai/sdk`) | the SDK's                                 |
+| Ollama, other OpenAI-compatible  | OpenAI-compatible engine            | the tenant's, `https://` on a public host |
+
+- The key is encrypted at rest (`CREDENTIALS_ENCRYPTION_KEY`) and only shown masked.
+- A tenant-supplied base URL is checked on save and before every request: `https://` only, and its host must not resolve to a private, loopback, link-local or cloud-metadata address. A tenant's own Ollama therefore has to be published over HTTPS (reverse proxy or tunnel). `AI_ALLOW_PRIVATE_BASE_URLS=true` lifts the check for local development.
+- A non-retryable failure of a tenant's engine (rejected key, unknown model, no credit, unsafe URL) is stored as its `lastError` and shown in the portal. There is **no fallback** to the platform engine: the customer gets no reply until the configuration is fixed.
 
 ## Business knowledge (tenant prompt)
 
@@ -202,9 +215,9 @@ The demo tenant (`tenant_test_1`, a fictitious online store called "Casa Nébula
 
 **Model choice matters more than anything else.** Acceptance test used for the pilot (6 questions: shipping cost, returns, product not in catalog, payment discount, corporate quote that needs the customer's name first, order status):
 
-| Model | Result |
-|---|---|
-| `openai/gpt-oss-120b` (Groq, hosted) | 6/6 — correct facts, tools only when needed, asks before registering a lead |
+| Model                                             | Result                                                                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openai/gpt-oss-120b` (Groq, hosted)              | 6/6 — correct facts, tools only when needed, asks before registering a lead                                                                       |
 | `llama3.1:8b`, `qwen2.5-coder:7b` (Ollama, local) | Correct facts when they answer, but call tools on every message, invent order codes, escalate when they shouldn't, or reply with a fake tool call |
 
 Local Ollama models also need a big enough context window (`num_ctx`, e.g. 16–32k): with Ollama's small default the system prompt gets silently truncated.
@@ -213,13 +226,13 @@ Local Ollama models also need a big enough context window (`num_ctx`, e.g. 16–
 
 Besides the built-in tools (`get_order_status`, `escalate_to_human`), each tenant can have its own AI tools backed by an external workflow (n8n, Make, Zapier — anything with an HTTP webhook). They are rows in `tenant_workflow_tools`; no code change or redeploy is needed to add one.
 
-| Column | Meaning |
-|---|---|
-| `name` | Tool name the LLM calls. `[a-zA-Z0-9_-]{1,64}`, unique per tenant. A name that clashes with a built-in tool is ignored (logged). |
-| `description` | When the LLM should use it. This is the main lever on how well the AI picks the tool. |
-| `parametersSchema` | JSON Schema (`"type": "object"`) of the arguments the LLM must provide. |
-| `webhookUrl` / `webhookSecret` | Where the bot POSTs the call; the secret goes in the `X-Webhook-Secret` header. |
-| `timeoutMs` | Max wait for the workflow (default 10000). |
+| Column                         | Meaning                                                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                         | Tool name the LLM calls. `[a-zA-Z0-9_-]{1,64}`, unique per tenant. A name that clashes with a built-in tool is ignored (logged). |
+| `description`                  | When the LLM should use it. This is the main lever on how well the AI picks the tool.                                            |
+| `parametersSchema`             | JSON Schema (`"type": "object"`) of the arguments the LLM must provide.                                                          |
+| `webhookUrl` / `webhookSecret` | Where the bot POSTs the call; the secret goes in the `X-Webhook-Secret` header.                                                  |
+| `timeoutMs`                    | Max wait for the workflow (default 10000).                                                                                       |
 
 **Request the workflow receives** (`POST webhookUrl`, headers `X-Webhook-Secret` and `Idempotency-Key`):
 
@@ -247,7 +260,7 @@ Besides the built-in tools (`get_order_status`, `escalate_to_human`), each tenan
 **Local setup (lead capture example, seeded as `registrar_lead` for `tenant_test_1`):**
 
 1. Run n8n: `docker run -it --rm -p 5678:5678 -v n8n_data:/home/node/.n8n n8nio/n8n` → http://localhost:5678.
-2. Create a Data Table `bot_leads` (*Overview → Data tables*) with string columns `leadKey`, `tenantId`, `phone`, `name`, `interest`, `email`, `notes`, `conversationId`, `lastIdempotencyKey`. Import `n8n/registrar-lead.workflow.json` and set the Webhook node's *Header Auth* credential (name `X-Webhook-Secret`, value `local_dev_n8n_secret`). The workflow upserts one row per customer (`leadKey` = `tenantId:phone`): a retried call or a second registration of the same customer updates that row instead of adding a new one. It answers `{ "saved": true, "leadId": "<row id>" }`. Swap the Data Table node for Google Sheets / a CRM later if needed.
+2. Create a Data Table `bot_leads` (_Overview → Data tables_) with string columns `leadKey`, `tenantId`, `phone`, `name`, `interest`, `email`, `notes`, `conversationId`, `lastIdempotencyKey`. Import `n8n/registrar-lead.workflow.json` and set the Webhook node's _Header Auth_ credential (name `X-Webhook-Secret`, value `local_dev_n8n_secret`). The workflow upserts one row per customer (`leadKey` = `tenantId:phone`): a retried call or a second registration of the same customer updates that row instead of adding a new one. It answers `{ "saved": true, "leadId": "<row id>" }`. Swap the Data Table node for Google Sheets / a CRM later if needed.
 3. Activate the workflow (the seeded URL is the production one, `/webhook/registrar-lead`; to use the editor's `/webhook-test/...` URL, re-seed with `N8N_LEAD_WEBHOOK_URL`).
 4. `pnpm seed`, set `AI_ENGINE_PROVIDER="openai"` + `OPENAI_API_KEY`, restart the app, and send a message like "Hola, me interesa el plan pro, soy Jane" — the AI should call `registrar_lead` and the execution shows up in n8n.
 
@@ -259,8 +272,10 @@ The mock AI engine only triggers the built-in tools; use OpenAI (or an OpenAI-co
 
 Single controller, one route pattern per channel per tenant: `/webhooks/:channel/:tenantId`, where `:channel` is `whatsapp` or `instagram`.
 
-- **`GET /webhooks/:channel/:tenantId`** — Meta's subscription handshake. Responds with `hub.challenge` when `hub.verify_token` matches the tenant's configured `verifyToken`.
+- **`GET /webhooks/:channel/:tenantId`** — Meta's subscription handshake. Responds with `hub.challenge` when `hub.verify_token` matches the tenant's configured `verifyToken`; `403` for a wrong token or a deactivated company/channel.
 - **`POST /webhooks/:channel/:tenantId`** — receives the actual event. Verifies the `x-hub-signature-256` header (HMAC-SHA256 of the raw body, keyed by the tenant's `appSecret`), normalizes the payload into `NormalizedMessage[]`, and enqueues it via `InboundMessageQueuePort` — it never waits on tenant lookup, AI decisions, or outbound sends, so Meta's webhook timeout is never at risk.
+- **Deactivated company or channel** (by hand or by the [subscription expiry job](#admin-portal-api)) — `POST` answers `2xx EVENT_RECEIVED` (Nest's default `201`, like any accepted event) and drops the event (a `Dropped a … webhook event` warning is logged; the signature is not checked because nothing is processed). Meta stops retrying, and the messages are not processed later if the company is reactivated.
+- **Unknown company or channel never configured** — `404` on both routes.
 
 Processing (AI decision, tool calls, outbound reply) happens asynchronously in the BullMQ worker (`InboundMessageProcessor`).
 
@@ -274,23 +289,23 @@ Every hand-off goes through `HandOffToHumanUseCase` (from the `escalate_to_human
 
 **Notices.** If the tenant has `handoffWebhookUrl` set (`tenants` table; `pnpm seed` points the demo tenant at `http://localhost:5678/webhook/handoff`, override with `N8N_HANDOFF_WEBHOOK_URL`), the bot POSTs JSON there with `handoffWebhookSecret` in `X-Webhook-Secret` — typically an n8n workflow that pings the team on Telegram/Slack/email:
 
-| `type` | When | Extra fields |
-|---|---|---|
-| `conversation.escalated` | The conversation was just handed to a human. | `reason` |
+| `type`                          | When                                          | Extra fields                   |
+| ------------------------------- | --------------------------------------------- | ------------------------------ |
+| `conversation.escalated`        | The conversation was just handed to a human.  | `reason`                       |
 | `conversation.message_received` | The customer wrote while waiting for a human. | `externalMessageId`, `content` |
 
-Local n8n: import `n8n/handoff-notify.workflow.json` (*Workflows → Import from File*) and activate it. It listens on `/webhook/handoff`, rejects requests whose `X-Webhook-Secret` is not the seed's local secret, and logs a one-line notice (`aviso`) in the execution — swap that node for Telegram/Slack/email when the team channel is chosen.
+Local n8n: import `n8n/handoff-notify.workflow.json` (_Workflows → Import from File_) and activate it. It listens on `/webhook/handoff`, rejects requests whose `X-Webhook-Secret` is not the seed's local secret, and logs a one-line notice (`aviso`) in the execution — swap that node for Telegram/Slack/email when the team channel is chosen.
 
 All events carry `tenantId`, `conversationId`, `channel`, `contact` and `occurredAt`. Notices are best effort (5 s timeout, failures only logged, never retried): a notice failure must not make the inbound job re-run the AI. The admin API below always lists what is waiting.
 
 **Admin API** (header `X-Admin-Api-Key: <ADMIN_API_KEY>`; disabled while `ADMIN_API_KEY` is empty):
 
-| Method and path | Does |
-|---|---|
-| `GET /admin/tenants/:tenantId/conversations/waiting-human` | Conversations in `WAITING_HUMAN`, most recently active first (max 50). |
-| `GET /admin/tenants/:tenantId/conversations/:conversationId/messages` | Last 50 messages, oldest first. |
+| Method and path                                                        | Does                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/tenants/:tenantId/conversations/waiting-human`             | Conversations in `WAITING_HUMAN`, most recently active first (max 50).                                                                                                                                                               |
+| `GET /admin/tenants/:tenantId/conversations/:conversationId/messages`  | Last 50 messages, oldest first.                                                                                                                                                                                                      |
 | `POST /admin/tenants/:tenantId/conversations/:conversationId/messages` | Body `{"text": "..."}` (max 4096 chars): sends it to the customer as the business, through the same outbox as bot replies. Only in `WAITING_HUMAN` (`409` otherwise); `502` if the channel rejects it (the message stays `PENDING`). |
-| `POST /admin/tenants/:tenantId/conversations/:conversationId/release` | `WAITING_HUMAN` → `OPEN`: the bot answers the customer's next message again. |
+| `POST /admin/tenants/:tenantId/conversations/:conversationId/release`  | `WAITING_HUMAN` → `OPEN`: the bot answers the customer's next message again.                                                                                                                                                         |
 
 A conversation of another tenant answers `404`. The key is operator-wide (not per tenant): keep it to the team that runs the bot.
 
@@ -300,12 +315,12 @@ JSON API behind the admin portal (frontend in a separate repo, `bot-automation-b
 
 **Roles** (`src/domain/users/portal-permissions.ts` is the single source of truth):
 
-| Action | Platform admin | Owner (`TENANT_OWNER`) | Agent (`TENANT_AGENT`) |
-|---|---|---|---|
-| See conversations and metrics of their company | ✓ (any company) | ✓ | ✓ |
-| Connect channels (credentials) | ✓ | ✓ | — |
-| See the subscription status | ✓ | ✓ | — |
-| Companies, bot prompt, tools, users, plans, subscriptions | ✓ | — | — |
+| Action                                                    | Platform admin  | Owner (`TENANT_OWNER`) | Agent (`TENANT_AGENT`) |
+| --------------------------------------------------------- | --------------- | ---------------------- | ---------------------- |
+| See conversations and metrics of their company            | ✓ (any company) | ✓                      | ✓                      |
+| Connect channels (credentials)                            | ✓               | ✓                      | —                      |
+| See the subscription status                               | ✓               | ✓                      | —                      |
+| Companies, bot prompt, tools, users, plans, subscriptions | ✓               | —                      | —                      |
 
 **Session.** `POST /portal/auth/login` sets an httpOnly cookie `portal_session` (JWT, `SameSite=Strict`, `Path=/portal`, 8 h, `Secure` in production). Users are created by the platform admin with a temporary password and must change it before anything else (`PASSWORD_CHANGE_REQUIRED`). Deactivating a user or their company, a password reset or a role change ends their sessions on the next request. Login is throttled: 10 attempts / 15 min per IP and 5 / 15 min per email. The first admin is created with `pnpm admin:create`.
 
@@ -313,34 +328,37 @@ JSON API behind the admin portal (frontend in a separate repo, `bot-automation-b
 
 **Secrets** (channel tokens, webhook secrets) are write-only: responses carry them masked (`••••` + last 4 characters). On update, an empty or absent secret keeps the stored one.
 
-| Endpoint | Who | Request → Response |
-|---|---|---|
-| `POST /portal/auth/login` | public | `{ email, password }` → `{ user }` + cookie |
-| `POST /portal/auth/logout` | public | → `204`, cookie cleared |
-| `GET /portal/auth/me` | signed in | → `{ user: { id, email, name, role, tenantId, mustChangePassword } }` |
-| `POST /portal/auth/change-password` | signed in | `{ currentPassword, newPassword }` (≥ 12 chars) → `{ user }` + new cookie |
-| `GET /portal/tenants` | admin | → `{ tenants: [{ id, name, isActive, channels, userCount, conversationsLast30Days, subscription }] }` |
-| `POST /portal/tenants` | admin | `{ name }` → company (admin view) |
-| `GET /portal/tenants/:tenantId` | member | admin: `{ id, name, isActive, aiSystemPrompt, handoffWebhookUrl, handoffWebhookSecretMasked, channels, subscription }`; owner/agent: `{ id, name, isActive, channels, subscription }` (`null` for agents) |
-| `PATCH /portal/tenants/:tenantId` | admin | any of `{ name, isActive, aiSystemPrompt (≤ 20000), handoffWebhookUrl, handoffWebhookSecret }` → admin view. `isActive: false` turns off both the bot and the company's portal access |
-| `GET /portal/tenants/:tenantId/conversations` | member | query `search, status, channel, onlyLeads, cursor, limit (≤ 50)` → `{ conversations, nextCursor }` |
-| `GET /portal/tenants/:tenantId/conversations/:id` | member | → `{ conversation, timeline }` (messages, tool runs, hand-offs) |
-| `GET /portal/tenants/:tenantId/metrics` | member | query `from, to (YYYY-MM-DD, ≤ 366 days), tz (IANA)` → `{ period, totals, previousTotals, messagesPerDay, outcomes, perChannel }` |
-| `GET /portal/tenants/:tenantId/channels` | owner, admin | → `{ channels: [{ channel, isConfigured, isActive, publicFields, maskedSecrets, webhook: { callbackUrl, verifyToken } \| null }] }` (always WhatsApp and Instagram) |
-| `PUT /portal/tenants/:tenantId/channels/:channel` | owner, admin | `{ publicFields, secrets }` — WhatsApp: `phoneNumberId` + `accessToken`, `appSecret`; Instagram: `accessToken`, `appSecret` → channel. `verifyToken` is generated |
-| `PATCH /portal/tenants/:tenantId/channels/:channel` | owner, admin | `{ isActive }` → channel |
-| `POST /portal/tenants/:tenantId/channels/:channel/test` | owner, admin | → `{ ok: true }` or `{ ok: false, reason }` (asks Meta's Graph API) |
-| `GET /portal/tenants/:tenantId/tools` | admin | → `{ tools: [{ id, name, description, parametersSchema, webhookUrl, webhookSecretMasked, timeoutMs, isActive, countsAsLead }] }` |
-| `POST /portal/tenants/:tenantId/tools` | admin | `{ name, description, parametersSchema, webhookUrl, webhookSecret, timeoutMs?, isActive?, countsAsLead? }` → tool |
-| `PATCH` / `DELETE /portal/tenants/:tenantId/tools/:toolId` | admin | partial tool → tool / `204` |
-| `GET /portal/users?tenantId=` | admin | → `{ users: [{ id, email, name, role, tenantId, tenantName, isActive, mustChangePassword, lastLoginAt }] }` |
-| `POST /portal/users` | admin | `{ email, name, role, tenantId }` → `{ user, temporaryPassword }` (shown once) |
-| `PATCH /portal/users/:userId` | admin | any of `{ name, role, tenantId, isActive }` → `{ user }` |
-| `POST /portal/users/:userId/reset-password` | admin | → `{ temporaryPassword }` |
-| `GET` / `POST /portal/plans`, `PATCH /portal/plans/:planId` | admin | `{ name, monthlyPrice, currency?, description?, isActive? }` → plan (`monthlyPrice` as a decimal string, e.g. `"49.90"`) |
-| `PUT /portal/tenants/:tenantId/subscription` | admin | `{ planId, startsAt, expiresAt, notes? }` (ISO 8601) → `{ planId, planName, startsAt, expiresAt, notes, subscription }` |
-| `GET /portal/tenants/:tenantId/subscription/payments` | admin | → `{ subscription, payments }` (newest first) |
-| `POST /portal/tenants/:tenantId/subscription/payments` | admin | `{ amount, currency, paidAt, periodFrom, periodTo, note? }` → subscription + `payment`. Moves `expiresAt` to `periodTo`; never reactivates a deactivated company |
+| Endpoint                                                    | Who          | Request → Response                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /portal/auth/login`                                   | public       | `{ email, password }` → `{ user }` + cookie                                                                                                                                                                                                                                                                                                                        |
+| `POST /portal/auth/logout`                                  | public       | → `204`, cookie cleared                                                                                                                                                                                                                                                                                                                                            |
+| `GET /portal/auth/me`                                       | signed in    | → `{ user: { id, email, name, role, tenantId, mustChangePassword } }`                                                                                                                                                                                                                                                                                              |
+| `POST /portal/auth/change-password`                         | signed in    | `{ currentPassword, newPassword }` (≥ 12 chars) → `{ user }` + new cookie                                                                                                                                                                                                                                                                                          |
+| `GET /portal/tenants`                                       | admin        | → `{ tenants: [{ id, name, isActive, channels, userCount, conversationsLast30Days, subscription }] }`                                                                                                                                                                                                                                                              |
+| `POST /portal/tenants`                                      | admin        | `{ name }` → company (admin view)                                                                                                                                                                                                                                                                                                                                  |
+| `GET /portal/tenants/:tenantId`                             | member       | admin: `{ id, name, isActive, aiSystemPrompt, handoffWebhookUrl, handoffWebhookSecretMasked, channels, subscription }`; owner/agent: `{ id, name, isActive, channels, subscription }` (`null` for agents)                                                                                                                                                          |
+| `PATCH /portal/tenants/:tenantId`                           | admin        | any of `{ name, isActive, aiSystemPrompt (≤ 20000), handoffWebhookUrl, handoffWebhookSecret }` → admin view. `isActive: false` turns off both the bot and the company's portal access                                                                                                                                                                              |
+| `GET /portal/tenants/:tenantId/conversations`               | member       | query `search, status, channel, onlyLeads, cursor, limit (≤ 50)` → `{ conversations, nextCursor }`                                                                                                                                                                                                                                                                 |
+| `GET /portal/tenants/:tenantId/conversations/:id`           | member       | → `{ conversation, timeline }` (messages, tool runs, hand-offs)                                                                                                                                                                                                                                                                                                    |
+| `GET /portal/tenants/:tenantId/metrics`                     | member       | query `from, to (YYYY-MM-DD, ≤ 366 days), tz (IANA)` → `{ period, totals, previousTotals, messagesPerDay, outcomes, perChannel }`                                                                                                                                                                                                                                  |
+| `GET /portal/tenants/:tenantId/channels`                    | owner, admin | → `{ channels: [{ channel, isConfigured, isActive, publicFields, maskedSecrets, webhook: { callbackUrl, verifyToken } \| null }] }` (always WhatsApp and Instagram)                                                                                                                                                                                                |
+| `PUT /portal/tenants/:tenantId/channels/:channel`           | owner, admin | `{ publicFields, secrets }` — WhatsApp: `phoneNumberId` + `accessToken`, `appSecret`; Instagram: `accessToken`, `appSecret` → channel. `verifyToken` is generated                                                                                                                                                                                                  |
+| `PATCH /portal/tenants/:tenantId/channels/:channel`         | owner, admin | `{ isActive }` → channel                                                                                                                                                                                                                                                                                                                                           |
+| `POST /portal/tenants/:tenantId/channels/:channel/test`     | owner, admin | → `{ ok: true }` or `{ ok: false, reason }` (asks Meta's Graph API)                                                                                                                                                                                                                                                                                                |
+| `GET /portal/tenants/:tenantId/ai-engine`                   | admin        | → `{ provider: "PLATFORM" \| "OPENAI" \| "ANTHROPIC" \| "GEMINI" \| "GROQ" \| "OPENROUTER" \| "OLLAMA" \| "OPENAI_COMPATIBLE", model, baseUrl, apiKeyMasked, lastError: { at, message } \| null }`. With `PLATFORM`, `model` is the platform engine's (read-only).                                                                                                 |
+| `PUT /portal/tenants/:tenantId/ai-engine`                   | admin        | `{ provider: "PLATFORM" }` (removes the tenant's engine) or `{ provider, model, baseUrl?, apiKey? }` → same view. `baseUrl` only for `OLLAMA`/`OPENAI_COMPATIBLE`; `apiKey` required for hosted providers the first time and whenever the provider changes; empty keeps the stored one. Field errors → 400 `{ errors: [{ field, message }] }`. Clears `lastError`. |
+| `POST /portal/tenants/:tenantId/ai-engine/test`             | admin        | Tries the saved engine with a `ping` tool → `{ ok: true, supportsTools, latencyMs }` or `{ ok: false, reason }`. `supportsTools: false` means the model cannot register leads or hand off.                                                                                                                                                                         |
+| `GET /portal/tenants/:tenantId/tools`                       | admin        | → `{ tools: [{ id, name, description, parametersSchema, webhookUrl, webhookSecretMasked, timeoutMs, isActive, countsAsLead }] }`                                                                                                                                                                                                                                   |
+| `POST /portal/tenants/:tenantId/tools`                      | admin        | `{ name, description, parametersSchema, webhookUrl, webhookSecret, timeoutMs?, isActive?, countsAsLead? }` → tool                                                                                                                                                                                                                                                  |
+| `PATCH` / `DELETE /portal/tenants/:tenantId/tools/:toolId`  | admin        | partial tool → tool / `204`                                                                                                                                                                                                                                                                                                                                        |
+| `GET /portal/users?tenantId=`                               | admin        | → `{ users: [{ id, email, name, role, tenantId, tenantName, isActive, mustChangePassword, lastLoginAt }] }`                                                                                                                                                                                                                                                        |
+| `POST /portal/users`                                        | admin        | `{ email, name, role, tenantId }` → `{ user, temporaryPassword }` (shown once)                                                                                                                                                                                                                                                                                     |
+| `PATCH /portal/users/:userId`                               | admin        | any of `{ name, role, tenantId, isActive }` → `{ user }`                                                                                                                                                                                                                                                                                                           |
+| `POST /portal/users/:userId/reset-password`                 | admin        | → `{ temporaryPassword }`                                                                                                                                                                                                                                                                                                                                          |
+| `GET` / `POST /portal/plans`, `PATCH /portal/plans/:planId` | admin        | `{ name, monthlyPrice, currency?, description?, isActive? }` → plan (`monthlyPrice` as a decimal string, e.g. `"49.90"`)                                                                                                                                                                                                                                           |
+| `PUT /portal/tenants/:tenantId/subscription`                | admin        | `{ planId, startsAt, expiresAt, notes? }` (ISO 8601) → `{ planId, planName, startsAt, expiresAt, notes, subscription }`                                                                                                                                                                                                                                            |
+| `GET /portal/tenants/:tenantId/subscription/payments`       | admin        | → `{ subscription, payments }` (newest first)                                                                                                                                                                                                                                                                                                                      |
+| `POST /portal/tenants/:tenantId/subscription/payments`      | admin        | `{ amount, currency, paidAt, periodFrom, periodTo, note? }` → subscription + `payment`. Moves `expiresAt` to `periodTo`; never reactivates a deactivated company                                                                                                                                                                                                   |
 
 Webhook URLs (tools, hand-off) must be `https://`, or `http://` to `localhost`, `127.0.0.1` or an internal single-label host such as a Docker service (`http://n8n:5678/...`).
 
@@ -395,21 +413,21 @@ Expected response: `201 {"status":"EVENT_RECEIVED"}`. With `AI_ENGINE_PROVIDER=m
 
 ## Scripts
 
-| Script                     | What it does                                    |
-|------------------------------|----------------------------------------------------|
-| `pnpm build`                | Compiles to `dist/` (`tsconfig.build.json`).        |
-| `pnpm start`                     | Runs the compiled app (`node dist/main.js`).        |
-| `pnpm start:dev`              | `tsc --watch` — recompiles on change (does **not** restart the running process; re-run `pnpm start` after a change, or use your own process manager). |
-| `pnpm typecheck`               | `tsc --noEmit` — type-checks without emitting.      |
-| `pnpm prisma:validate`          | Validates `prisma/schema.prisma`.                  |
-| `pnpm prisma:generate`           | Regenerates the Prisma Client.                     |
-| `pnpm seed`                       | Runs `prisma/seed.ts` — creates a local dev tenant, WhatsApp channel config, and sample order. Safe to re-run. |
-| `pnpm admin:create`               | Creates the first platform admin for the portal from `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (refuses if one exists; more admins are created from the portal). |
-| `pnpm secrets:encrypt`            | Encrypts secrets stored before encryption existed. Idempotent; prints counts only. |
-| `pnpm lint` / `lint:fix`           | ESLint (`eslint.config.mjs`, type-checked rules + layer dependency rules). `lint:fix` applies autofixes. |
-| `pnpm format` / `format:check`     | Prettier over `src/` and `prisma/*.ts` (`.prettierrc.json`). |
-| `pnpm test`                             | Jest unit tests (`src/**/*.spec.ts`, colocated with the code they test). |
-| `pnpm test:watch` / `test:cov`      | Jest in watch mode / with coverage report (`coverage/`). |
+| Script                         | What it does                                                                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`                   | Compiles to `dist/` (`tsconfig.build.json`).                                                                                                                         |
+| `pnpm start`                   | Runs the compiled app (`node dist/main.js`).                                                                                                                         |
+| `pnpm start:dev`               | `tsc --watch` — recompiles on change (does **not** restart the running process; re-run `pnpm start` after a change, or use your own process manager).                |
+| `pnpm typecheck`               | `tsc --noEmit` — type-checks without emitting.                                                                                                                       |
+| `pnpm prisma:validate`         | Validates `prisma/schema.prisma`.                                                                                                                                    |
+| `pnpm prisma:generate`         | Regenerates the Prisma Client.                                                                                                                                       |
+| `pnpm seed`                    | Runs `prisma/seed.ts` — creates a local dev tenant, WhatsApp channel config, and sample order. Safe to re-run.                                                       |
+| `pnpm admin:create`            | Creates the first platform admin for the portal from `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (refuses if one exists; more admins are created from the portal). |
+| `pnpm secrets:encrypt`         | Encrypts secrets stored before encryption existed. Idempotent; prints counts only.                                                                                   |
+| `pnpm lint` / `lint:fix`       | ESLint (`eslint.config.mjs`, type-checked rules + layer dependency rules). `lint:fix` applies autofixes.                                                             |
+| `pnpm format` / `format:check` | Prettier over `src/` and `prisma/*.ts` (`.prettierrc.json`).                                                                                                         |
+| `pnpm test`                    | Jest unit tests (`src/**/*.spec.ts`, colocated with the code they test).                                                                                             |
+| `pnpm test:watch` / `test:cov` | Jest in watch mode / with coverage report (`coverage/`).                                                                                                             |
 
 ## Code quality
 
@@ -434,5 +452,4 @@ Expected response: `201 {"status":"EVENT_RECEIVED"}`. With `AI_ENGINE_PROVIDER=m
 - Unit tests cover all application use cases, the conversation entity, the Meta signature check and the `escalate_to_human` tool. Still missing: channel payload mappers (WhatsApp/Instagram → `NormalizedMessage`), `message-to-conversation-turn.mapper`, `get_order_status`, and e2e tests.
 - The hand-off admin API still uses one operator-wide `ADMIN_API_KEY`; the [admin portal](#admin-portal-api) has per-user sessions and roles.
 - Subscriptions are manual (payments recorded by hand); automated billing is planned after the portal frontend.
-- The webhook answers `500` for a deactivated company (`TenantInactiveError`); Meta retries non-2xx deliveries, so a long-deactivated company should also be unsubscribed in Meta.
 - `pnpm start:dev` only recompiles on change; it does not hot-restart the process.

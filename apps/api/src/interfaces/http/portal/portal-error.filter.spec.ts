@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import {
   AdminAlreadyExistsError,
+  AiEngineConfigInvalidError,
   ConversationNotFoundError,
   EmailAlreadyInUseError,
   InvalidCredentialsError,
@@ -28,5 +29,15 @@ describe('toPortalHttpError', () => {
   it('leaves unknown errors untouched', () => {
     const error = new Error('boom');
     expect(toPortalHttpError(error)).toBe(error);
+  });
+
+  it('reports an invalid AI engine configuration on its field, like any other invalid input', () => {
+    const error = toPortalHttpError(new AiEngineConfigInvalidError('apiKey', 'Completá este campo'));
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect((error as BadRequestException).getResponse()).toEqual({
+      message: 'Invalid input.',
+      errors: [{ field: 'apiKey', message: 'Completá este campo' }],
+    });
   });
 });

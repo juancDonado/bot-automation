@@ -30,48 +30,52 @@ export function ConversationsPage() {
     [filter, debouncedSearch],
   );
 
+  const refresh = (
+    <Button
+      variant="outline"
+      disabled={refreshing}
+      onClick={() =>
+        void queryClient
+          .invalidateQueries({ queryKey: ['conversation', tenantId] })
+          .then(() => queryClient.invalidateQueries({ queryKey: ['conversations', tenantId] }))
+      }
+    >
+      <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+      Actualizar
+    </Button>
+  );
+
   return (
     <>
       <PageHeader
         title="Conversaciones"
         description="Lo que el bot habló con tus clientes"
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={refreshing}
-            onClick={() =>
-              void queryClient
-                .invalidateQueries({ queryKey: ['conversation', tenantId] })
-                .then(() => queryClient.invalidateQueries({ queryKey: ['conversations', tenantId] }))
-            }
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-            Actualizar
-          </Button>
-        }
-      />
-      <p className="mb-4 flex items-center gap-2 rounded-lg border border-cy/30 bg-cy/5 px-3 py-2 text-xs text-muted">
-        <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        Vista de solo lectura: las respuestas las maneja el bot
-      </p>
-      <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-        <Card className={cn('overflow-hidden', conversationId !== undefined && 'hidden lg:block')}>
-          <div className="border-b p-3">
+          <>
             <ConversationFilters
               search={search}
               onSearchChange={setSearch}
               filter={filter}
               onFilterChange={setFilter}
             />
-          </div>
-          <div className="max-h-[65vh] overflow-y-auto">
-            <ConversationList tenantId={tenantId} filter={effectiveFilter} />
-          </div>
+            {refresh}
+          </>
+        }
+      />
+      <div className="grid gap-3.5 lg:h-[calc(100vh-190px)] lg:min-h-[420px] lg:grid-cols-[320px_1fr]">
+        <Card className={cn('overflow-y-auto', conversationId !== undefined && 'hidden lg:block')}>
+          <ConversationList tenantId={tenantId} filter={effectiveFilter} />
         </Card>
-        <Card className={cn('min-h-[50vh] overflow-hidden', conversationId === undefined && 'hidden lg:block')}>
+        <Card
+          className={cn(
+            'flex min-h-[50vh] flex-col overflow-hidden lg:min-h-0',
+            conversationId === undefined && 'hidden lg:flex',
+          )}
+        >
           {conversationId === undefined ? (
-            <EmptyState message="Elegí una conversación para ver los mensajes" />
+            <div className="grid flex-1 place-items-center">
+              <EmptyState message="Elegí una conversación para ver los mensajes" />
+            </div>
           ) : (
             <>
               <Link
@@ -85,6 +89,10 @@ export function ConversationsPage() {
               <ConversationDetail key={conversationId} tenantId={tenantId} conversationId={conversationId} />
             </>
           )}
+          <p className="flex items-center gap-2 border-t bg-panel2/50 px-[18px] py-3 text-[13px] text-muted">
+            <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            Solo lectura. Responder desde el portal queda para una etapa siguiente.
+          </p>
         </Card>
       </div>
     </>

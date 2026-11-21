@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -20,6 +21,7 @@ import { Input } from '@/ui/components/ui/input';
 import { Switch } from '@/ui/components/ui/switch';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
+import { ChannelIcon } from './channel-icon';
 import { WebhookSetup } from './webhook-setup';
 
 const STATE: Readonly<Record<ChannelState, { label: string; tone: BadgeTone }>> = {
@@ -80,25 +82,35 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="grid content-start gap-5 p-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 id={titleId} className="text-base font-semibold">
+    <Card
+      role="region"
+      aria-labelledby={titleId}
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 p-4"
+    >
+      <header className="grid gap-3">
+        <div className="flex items-center gap-2">
+          <ChannelIcon channel={view.channel} />
+          <h2 id={titleId} className="text-base font-bold">
             {CHANNEL_LABEL[view.channel]}
           </h2>
-          <Badge tone={state.tone}>{state.label}</Badge>
+          <Badge tone={state.tone} className="ml-auto">
+            {state.label}
+          </Badge>
         </div>
         {view.isConfigured ? (
-          <Switch
-            label="Canal activo"
-            checked={view.isActive}
-            disabled={toggle.isPending}
-            onCheckedChange={(checked) => toggle.mutate(checked)}
-          />
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <Switch
+              label="Canal activo"
+              checked={view.isActive}
+              disabled={toggle.isPending}
+              onCheckedChange={(checked) => toggle.mutate(checked)}
+            />
+            <span aria-hidden>{view.isActive ? 'Recibiendo mensajes' : 'Pausado: el bot no responde'}</span>
+          </div>
         ) : null}
       </header>
 
-      <form className="grid gap-4" noValidate onSubmit={(event) => void submit(event)}>
+      <form className="grid gap-3" noValidate onSubmit={(event) => void submit(event)}>
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         {toggle.isError ? <FormAlert>No se pudo cambiar el estado del canal, probá de nuevo</FormAlert> : null}
         {fields.public.map((field) => (
@@ -115,7 +127,11 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
             {...form.register(field.key)}
           />
         ))}
-        <div className="flex flex-wrap items-center gap-3">
+        <p className="flex items-center gap-1.5 text-xs text-muted">
+          <Lock className="h-3 w-3" aria-hidden />
+          Los secretos se guardan cifrados y nunca se vuelven a mostrar completos.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={save.isPending}>
             {save.isPending ? 'Guardando…' : view.isConfigured ? 'Guardar' : 'Conectar'}
           </Button>

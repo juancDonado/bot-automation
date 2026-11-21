@@ -28,20 +28,20 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
   const name = contactName(conversation.contact);
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-[18px] py-3.5">
         <div>
-          <h2 className="text-sm font-semibold">{name}</h2>
+          <h2 className="text-sm font-bold">{name}</h2>
           <p className="text-xs text-muted">
             {conversation.contact.externalId} · {CHANNEL_LABEL[conversation.channel]}
           </p>
         </div>
-        <Badge tone="info">{CONVERSATION_STATUS_LABEL[conversation.status]}</Badge>
+        <Badge tone="accent">{CONVERSATION_STATUS_LABEL[conversation.status]}</Badge>
       </header>
       {timeline.length === 0 ? (
         <EmptyState message="Esta conversación todavía no tiene mensajes" />
       ) : (
-        <ol role="log" aria-label={`Conversación con ${name}`} className="flex-1 space-y-2 overflow-y-auto p-4">
+        <ol role="log" aria-label={`Conversación con ${name}`} className="flex-1 space-y-2.5 overflow-y-auto p-[18px]">
           {timeline.map((item, index) => (
             <TimelineEntry key={item.kind === 'message' ? item.id : `${item.kind}-${index}`} item={item} />
           ))}

@@ -1,6 +1,7 @@
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { useId } from 'react';
 import { percentChange } from '@/domain/metrics';
+import { Badge, type BadgeTone } from '@/ui/components/ui/badge';
 import { Card } from '@/ui/components/ui/card';
 import { formatNumber } from '@/ui/lib/format';
 
@@ -9,26 +10,32 @@ interface KpiCardProps {
   value: number;
   /** Same number in the period right before. */
   previous: number;
+  /** False when growing is bad news (hand-offs): the pill turns red on a rise. */
+  higherIsBetter?: boolean;
 }
 
-/** One headline number with its variation. The trend is an icon + text, never color alone. */
-export function KpiCard({ label, value, previous }: KpiCardProps) {
+/** One headline number with its variation as a pill. The trend is an icon + text, never color alone. */
+export function KpiCard({ label, value, previous, higherIsBetter = true }: KpiCardProps) {
   const labelId = useId();
   const change = percentChange(value, previous);
   const Icon = change === null || change === 0 ? Minus : change > 0 ? TrendingUp : TrendingDown;
   const text =
     change === null ? 'Sin datos previos' : change > 0 ? `+${change}%` : change < 0 ? `−${Math.abs(change)}%` : '0%';
+  const good = change !== null && change !== 0 && change > 0 === higherIsBetter;
+  const tone: BadgeTone = change === null || change === 0 ? 'neutral' : good ? 'ok' : 'bad';
 
   return (
-    <Card role="group" aria-labelledby={labelId} className="p-5">
-      <p id={labelId} className="text-sm text-muted">
+    <Card role="group" aria-labelledby={labelId} className="p-4">
+      <p id={labelId} className="text-xs text-muted">
         {label}
       </p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums">{formatNumber(value)}</p>
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-        <Icon className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium text-text">{text}</span>
-        {change !== null ? <span>vs. período anterior</span> : null}
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-2xl font-bold tabular-nums">{formatNumber(value)}</span>
+        <Badge tone={tone} title={change === null ? undefined : 'vs. período anterior'} className="gap-1">
+          <Icon className="h-3 w-3" aria-hidden />
+          {text}
+          {change !== null ? <span className="sr-only"> vs. período anterior</span> : null}
+        </Badge>
       </p>
     </Card>
   );

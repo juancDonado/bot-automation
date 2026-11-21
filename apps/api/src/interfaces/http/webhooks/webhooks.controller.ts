@@ -3,6 +3,8 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Logger,
+  NotFoundException,
   Param,
   Post,
   Query,
@@ -15,7 +17,12 @@ import {
   ChannelAdapterRegistryService,
   EnqueueInboundMessagesUseCase,
   ResolveTenantContextUseCase,
+  TenantChannelInactiveError,
+  TenantChannelNotConfiguredError,
+  TenantInactiveError,
+  TenantNotFoundError,
 } from '../../../application';
+import type { ChannelType, TenantChannelContext } from '../../../domain';
 import { parseChannelParam } from './channel-param.util';
 
 const META_SIGNATURE_HEADER = 'x-hub-signature-256';
@@ -28,6 +35,8 @@ export class WebhooksController {
     private readonly enqueueInboundMessages: EnqueueInboundMessagesUseCase,
   ) {}
 
+  private readonly logger = new Logger(WebhooksController.name);
+
   /** Meta's one-time subscription handshake: echo back hub.challenge once hub.verify_token matches. */
   @Get()
   async verify(
@@ -38,7 +47,10 @@ export class WebhooksController {
     @Query('hub.challenge') challenge: string,
   ): Promise<string> {
     const channel = parseChannelParam(channelParam);
-    const context = await this.resolveTenantContext.execute(tenantId, channel);
+    const context = await this.resolveContext(tenantId, channel).catch((error: unknown) => {
+      // An inactive company or channel must not be (re)subscribed.
+      throw isInactive(error) ? new ForbiddenException(error.message) : error;
+    });
 
     if (mode !== 'subscribe' || verifyToken !== context.credentials.verifyToken) {
       throw new ForbiddenException('Webhook verification failed.');
@@ -63,7 +75,15 @@ export class WebhooksController {
       throw new BadRequestException('Missing raw request body.');
     }
 
-    const context = await this.resolveTenantContext.execute(tenantId, channel);
+    let context: TenantChannelContext;
+    try {
+      context = await this.resolveContext(tenantId, channel);
+    } catch (error) {
+      if (!isInactive(error)) throw error;
+      // Normal after an automatic shutdown: acknowledge so Meta stops retrying for days, and drop it.
+      this.logger.warn(`Dropped a ${channel} webhook event: ${error.message}`);
+      return { status: 'EVENT_RECEIVED' };
+    }
     const adapter = this.channelAdapterRegistry.resolve(channel);
 
     if (!adapter.verifyWebhookSignature(request.rawBody.toString('utf8'), signature, context)) {
@@ -75,4 +95,20 @@ export class WebhooksController {
 
     return { status: 'EVENT_RECEIVED' };
   }
+
+  /** The channel context, with "it does not exist" turned into a 404 (inactive errors pass through). */
+  private async resolveContext(tenantId: string, channel: ChannelType): Promise<TenantChannelContext> {
+    try {
+      return await this.resolveTenantContext.execute(tenantId, channel);
+    } catch (error) {
+      if (error instanceof TenantNotFoundError || error instanceof TenantChannelNotConfiguredError) {
+        throw new NotFoundException(error.message);
+      }
+      throw error;
+    }
+  }
+}
+
+function isInactive(error: unknown): error is TenantInactiveError | TenantChannelInactiveError {
+  return error instanceof TenantInactiveError || error instanceof TenantChannelInactiveError;
 }

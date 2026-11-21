@@ -14,7 +14,7 @@ import { applyApiError } from '@/ui/lib/form-errors';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
-const SELECT = 'h-10 w-full rounded-lg border bg-bg px-2 text-sm text-text disabled:opacity-50';
+const SELECT = 'h-10 w-full rounded-[7px] border bg-bg px-2.5 text-sm text-text disabled:opacity-50';
 /** Owners first: the usual case when onboarding a company. */
 const ROLES = [Role.TENANT_OWNER, Role.TENANT_AGENT, Role.PLATFORM_ADMIN] as const;
 

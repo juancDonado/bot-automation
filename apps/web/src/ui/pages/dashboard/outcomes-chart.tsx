@@ -5,28 +5,36 @@ import { formatNumber } from '@/ui/lib/format';
 
 const TITLE = 'Cómo terminan las conversaciones';
 
-/** Fixed order and color per outcome: the color follows the outcome, not its size. */
+/** Fixed order and color per outcome (as in the mockup): the color follows the outcome, not its size. */
 const OUTCOMES = [
-  { key: 'resolvedByBot', label: 'Resueltas por el bot', color: SERIES[0] },
-  { key: 'lead', label: 'Terminaron en lead', color: SERIES[1] },
-  { key: 'handedOff', label: 'Derivadas a humano', color: SERIES[2] },
+  { key: 'resolvedByBot', label: 'Resueltas por el bot', color: SERIES[2] },
+  { key: 'lead', label: 'Terminaron en lead', color: SERIES[0] },
+  { key: 'handedOff', label: 'Derivadas a humano', color: SERIES[1] },
 ] as const satisfies readonly { key: keyof MetricsOutcomes; label: string; color: string }[];
 
-/** Share of each ending. The list beside the ring carries the numbers, so nothing is color-only. */
+function share(value: number, total: number): number {
+  return total === 0 ? 0 : Math.round((value / total) * 100);
+}
+
+/**
+ * Card content: title, the ring with the share solved by the bot in its center, and the list
+ * below it with every number, so nothing is color-only.
+ */
 export function OutcomesChart({ outcomes }: { outcomes: MetricsOutcomes }) {
   const total = OUTCOMES.reduce((sum, outcome) => sum + outcomes[outcome.key], 0);
   const data = OUTCOMES.map((outcome) => ({ ...outcome, value: outcomes[outcome.key] }));
 
   return (
-    <div className="flex flex-wrap items-center gap-6">
-      <div className="h-44 w-44 shrink-0" aria-hidden>
+    <>
+      <h2 className="text-sm font-bold">{TITLE}</h2>
+      <div className="relative mx-auto my-3.5 h-[130px] w-[130px]" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={data}
               dataKey="value"
               nameKey="label"
-              innerRadius="62%"
+              innerRadius="74%"
               outerRadius="100%"
               startAngle={90}
               endAngle={-270}
@@ -40,20 +48,23 @@ export function OutcomesChart({ outcomes }: { outcomes: MetricsOutcomes }) {
             </Pie>
           </PieChart>
         </ResponsiveContainer>
+        <span className="absolute inset-0 grid place-items-center text-xl font-bold tabular-nums">
+          {share(outcomes.resolvedByBot, total)}%
+        </span>
       </div>
-      <ul aria-label={TITLE} className="grid min-w-48 flex-1 gap-3 text-sm">
+      <ul aria-label={TITLE} className="grid text-sm">
         {data.map((outcome) => (
-          <li key={outcome.key} className="flex items-center justify-between gap-3">
+          <li key={outcome.key} className="flex items-center justify-between gap-3 py-[5px]">
             <span className="flex items-center gap-2 text-muted">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: outcome.color }} aria-hidden />
+              <span className="h-2 w-2 rounded-full" style={{ background: outcome.color }} aria-hidden />
               {outcome.label}
             </span>
-            <span className="font-medium tabular-nums">
-              {formatNumber(outcome.value)} · {total === 0 ? 0 : Math.round((outcome.value / total) * 100)}%
+            <span className="font-bold tabular-nums">
+              {formatNumber(outcome.value)} · {share(outcome.value, total)}%
             </span>
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }

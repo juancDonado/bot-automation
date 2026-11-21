@@ -34,15 +34,17 @@ export function ToolsTable({ tenantId }: { tenantId: string }) {
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="p-5">
+    <Card role="region" aria-labelledby={titleId} className="p-4">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id={titleId} className="text-base font-semibold">
-            Tools
+          <h2 id={titleId} className="text-sm font-bold">
+            Tools (n8n u otro)
           </h2>
-          <p className="text-sm text-muted">Acciones que el bot puede ejecutar con workflows externos.</p>
+          <p className="mt-0.5 text-xs text-muted">Acciones que el bot puede ejecutar con workflows externos.</p>
         </div>
-        <Button onClick={() => setEditing(null)}>+ Agregar tool</Button>
+        <Button variant="outline" onClick={() => setEditing(null)}>
+          + Agregar tool
+        </Button>
       </header>
       {query.isPending ? (
         <LoadingState label="Cargando tools…" />

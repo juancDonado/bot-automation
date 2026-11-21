@@ -1,32 +1,47 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Logger } from '@nestjs/common';
 import OpenAI from 'openai';
-import type { AIDecisionInput, AIDecisionResult, AIEnginePort } from '../../../domain';
+import type { AIDecisionInput, AIDecisionResult, AIEnginePort, AiEngineConnection } from '../../../domain';
+import { AI_PROVIDER_BASE_URL } from '../../../domain';
 import { toOpenAIMessages, toOpenAITools } from './openai-message.mapper';
 import { toAIEngineError } from './openai-error.util';
 import { parseTextToolCall } from './text-tool-call.util';
 
-@Injectable()
-export class OpenAiAiEngineAdapter implements AIEnginePort {
-  private readonly logger = new Logger(OpenAiAiEngineAdapter.name);
+/**
+ * The SDK follows redirects: a public server could answer 307 to an internal address after
+ * the base URL check passed. With `redirect: 'manual'` a 3xx is just a failed request (a
+ * non-retryable engine error). `fetchWithTimeout` is the SDK's single exit for requests.
+ */
+export class NoRedirectOpenAI extends OpenAI {
+  override fetchWithTimeout(
+    ...[url, init, ms, controller]: Parameters<OpenAI['fetchWithTimeout']>
+  ): ReturnType<OpenAI['fetchWithTimeout']> {
+    return super.fetchWithTimeout(url, { ...init, redirect: 'manual' }, ms, controller);
+  }
+}
+
+/** The OpenAI SDK requires a key; self-hosted servers (Ollama) ignore it. */
+const PLACEHOLDER_API_KEY = 'not-needed';
+
+/**
+ * Any server that speaks OpenAI's /chat/completions (tool_calls included): OpenAI itself,
+ * Gemini, Groq, OpenRouter, Ollama, or the platform engine from the environment.
+ */
+export class OpenAiCompatibleEngine implements AIEnginePort {
+  private readonly logger = new Logger(OpenAiCompatibleEngine.name);
   private readonly client: OpenAI;
   private readonly model: string;
 
-  constructor(config: ConfigService) {
-    // Always instantiated (even under AI_ENGINE_PROVIDER=mock) since AiModule
-    // wires both adapters and picks one at request time, so this must not
-    // throw just because the key isn't configured yet.
-    //
-    // OPENAI_BASE_URL lets this same adapter target any OpenAI-compatible
-    // endpoint — e.g. a local Ollama server (http://localhost:11434/v1) —
-    // instead of api.openai.com, with no code change: Ollama implements the
-    // same /chat/completions request/response shape, tool_calls included.
-    this.client = new OpenAI({
-      apiKey: config.get<string>('OPENAI_API_KEY', ''),
-      baseURL: config.get<string>('OPENAI_BASE_URL') || undefined,
+  constructor(
+    connection: AiEngineConnection,
+    /** Runs before every request (the SSRF guard for tenant-supplied URLs). */
+    private readonly beforeRequest: () => Promise<void> = () => Promise.resolve(),
+  ) {
+    this.client = new NoRedirectOpenAI({
+      apiKey: connection.apiKey ?? PLACEHOLDER_API_KEY,
+      baseURL: connection.baseUrl ?? AI_PROVIDER_BASE_URL[connection.provider],
     });
-    this.model = config.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
+    this.model = connection.model;
   }
 
   async decide(input: AIDecisionInput): Promise<AIDecisionResult> {
@@ -58,6 +73,7 @@ export class OpenAiAiEngineAdapter implements AIEnginePort {
   /** Provider failures surface as AIEngineError, classified as retryable or not. */
   private async requestCompletion(input: AIDecisionInput): Promise<OpenAI.Chat.Completions.ChatCompletion> {
     try {
+      await this.beforeRequest();
       return await this.client.chat.completions.create({
         model: this.model,
         messages: toOpenAIMessages(input.systemPrompt, input.history),

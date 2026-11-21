@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { CHANNEL_LABEL } from '@/domain/channel';
 import { contactName, type ConversationFilter } from '@/domain/conversation';
+import { Avatar } from '@/ui/components/avatar';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
 import { Badge } from '@/ui/components/ui/badge';
 import { Button } from '@/ui/components/ui/button';
@@ -34,30 +35,35 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
 
   return (
     <>
-      <ul aria-label="Conversaciones" className="divide-y divide-line">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Link
-              to="/t/$tenantId/conversations/$conversationId"
-              params={{ tenantId, conversationId: item.id }}
-              className="block px-4 py-3 transition-colors hover:bg-line/30"
-              activeProps={{ className: 'bg-line/50' }}
-            >
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-sm font-medium">{contactName(item.contact)}</span>
-                <span className="shrink-0 text-xs text-muted">{formatDateTime(item.lastMessageAt)}</span>
-              </span>
-              <span className="mt-0.5 block truncate text-sm text-muted">
-                {item.lastMessagePreview ?? 'Sin mensajes'}
-              </span>
-              <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <Badge>{CHANNEL_LABEL[item.channel]}</Badge>
-                {item.hasLead ? <Badge tone="accent">Lead</Badge> : null}
-                {item.hasHandoff ? <Badge tone="warn">Derivada</Badge> : null}
-              </span>
-            </Link>
-          </li>
-        ))}
+      <ul aria-label="Conversaciones" className="space-y-0.5 p-2">
+        {items.map((item) => {
+          const name = contactName(item.contact);
+          return (
+            <li key={item.id}>
+              <Link
+                to="/t/$tenantId/conversations/$conversationId"
+                params={{ tenantId, conversationId: item.id }}
+                className="flex gap-2.5 rounded-[9px] p-3 transition-colors hover:bg-panel2/60"
+                activeProps={{ className: 'bg-panel2' }}
+              >
+                <Avatar name={name} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-sm font-bold">{name}</span>
+                    {item.hasLead ? <Badge tone="accent">Lead</Badge> : null}
+                    {item.hasHandoff ? <Badge tone="warn">Derivada</Badge> : null}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {CHANNEL_LABEL[item.channel]} · {formatDateTime(item.lastMessageAt)}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[13px] text-muted">
+                    {item.lastMessagePreview ?? 'Sin mensajes'}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {query.hasNextPage ? (
         <div className="p-3 text-center">

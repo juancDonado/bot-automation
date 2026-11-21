@@ -1,3 +1,4 @@
+import type { AiEnginePort } from './ports/ai-engine.port';
 import type { AuthPort } from './ports/auth.port';
 import type { ChannelsPort } from './ports/channels.port';
 import type { ConversationsPort } from './ports/conversations.port';
@@ -19,4 +20,5 @@ export interface Services {
   readonly plans: PlansPort;
   readonly users: UsersPort;
   readonly tools: ToolsPort;
+  readonly aiEngine: AiEnginePort;
 }

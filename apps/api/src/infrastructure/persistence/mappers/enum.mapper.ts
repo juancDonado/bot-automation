@@ -1,4 +1,5 @@
 import type {
+  AiProvider as PrismaAiProvider,
   ChannelType as PrismaChannelType,
   ConversationStatus as PrismaConversationStatus,
   MessageDeliveryStatus as PrismaMessageDeliveryStatus,
@@ -6,6 +7,7 @@ import type {
   OrderStatus as PrismaOrderStatus,
 } from '@prisma/client';
 import type {
+  AiProvider,
   ChannelType,
   ConversationStatus,
   MessageDeliveryStatus,
@@ -52,4 +54,12 @@ export function toDomainMessageDeliveryStatus(status: PrismaMessageDeliveryStatu
 
 export function toDomainOrderStatus(status: PrismaOrderStatus): OrderStatus {
   return status as unknown as OrderStatus;
+}
+
+export function toPrismaAiProvider(provider: AiProvider): PrismaAiProvider {
+  return provider;
+}
+
+export function toDomainAiProvider(provider: PrismaAiProvider): AiProvider {
+  return provider as unknown as AiProvider;
 }

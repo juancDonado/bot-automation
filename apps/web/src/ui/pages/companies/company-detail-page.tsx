@@ -42,8 +42,8 @@ function CompanyData({ company, onSave }: { company: TenantView; onSave: (patch:
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="p-5">
-      <h2 id={titleId} className="mb-4 text-base font-semibold">
+    <Card role="region" aria-labelledby={titleId} className="p-4">
+      <h2 id={titleId} className="mb-4 text-sm font-bold">
         Datos de la empresa
       </h2>
       <form

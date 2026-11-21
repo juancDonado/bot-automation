@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import {
   AI_TOOL_EXECUTION_LOG_REPOSITORY_PORT,
   CHANNEL_CONFIG_REPOSITORY_PORT,
+  TENANT_AI_CONFIG_REPOSITORY_PORT,
   CONVERSATION_HANDOFF_REPOSITORY_PORT,
   CONVERSATION_REPOSITORY_PORT,
   MESSAGE_REPOSITORY_PORT,
@@ -19,6 +20,7 @@ import {
 import { PrismaModule } from '../prisma/prisma.module';
 import { SecretsModule } from '../shared/secrets.module';
 import { PrismaChannelConfigRepository } from './prisma-channel-config.repository';
+import { PrismaTenantAiConfigRepository } from './prisma-tenant-ai-config.repository';
 import { PrismaAiToolExecutionLogRepository } from './prisma-ai-tool-execution-log.repository';
 import { PrismaConversationHandoffRepository } from './prisma-conversation-handoff.repository';
 import { PrismaConversationRepository } from './prisma-conversation.repository';
@@ -48,6 +50,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     { provide: PORTAL_CONVERSATION_QUERY_PORT, useClass: PrismaPortalConversationQuery },
     { provide: PORTAL_METRICS_QUERY_PORT, useClass: PrismaPortalMetricsQuery },
     { provide: CHANNEL_CONFIG_REPOSITORY_PORT, useClass: PrismaChannelConfigRepository },
+    { provide: TENANT_AI_CONFIG_REPOSITORY_PORT, useClass: PrismaTenantAiConfigRepository },
     { provide: TENANT_ADMIN_REPOSITORY_PORT, useClass: PrismaTenantAdminRepository },
     { provide: WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT, useClass: PrismaWorkflowToolAdminRepository },
     { provide: PLAN_REPOSITORY_PORT, useClass: PrismaPlanRepository },
@@ -65,6 +68,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     PORTAL_CONVERSATION_QUERY_PORT,
     PORTAL_METRICS_QUERY_PORT,
     CHANNEL_CONFIG_REPOSITORY_PORT,
+    TENANT_AI_CONFIG_REPOSITORY_PORT,
     TENANT_ADMIN_REPOSITORY_PORT,
     WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT,
     PLAN_REPOSITORY_PORT,
