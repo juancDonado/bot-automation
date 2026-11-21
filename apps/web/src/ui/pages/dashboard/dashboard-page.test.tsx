@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { browserTimeZone, lastDays } from '@/domain/period';
-import { OWNER, signedInAs } from '@/test/api-mocks';
+import { ADMIN, aiEngineIs, OWNER, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
 
@@ -116,5 +116,36 @@ describe('dashboard', () => {
     await app.user.click(screen.getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByRole('group', { name: 'Conversaciones' })).toBeInTheDocument();
+  });
+});
+
+describe('dashboard of the platform admin', () => {
+  beforeEach(() => {
+    signedInAs(ADMIN);
+    tenantsAre();
+    metricsAre(METRICS);
+  });
+
+  it("warns that the company's own AI engine is failing, with a link to fix it", async () => {
+    aiEngineIs({
+      provider: 'ANTHROPIC',
+      model: 'claude-haiku-5-5',
+      baseUrl: null,
+      apiKeyMasked: '••••4321',
+      lastError: { at: '2026-11-18T10:00:00.000Z', message: 'HTTP 401 — invalid x-api-key' },
+    });
+    renderApp('/t/tenant_1/dashboard');
+
+    const alert = await screen.findByText(/El motor de IA de esta empresa está fallando/);
+    expect(alert).toHaveTextContent('HTTP 401 — invalid x-api-key');
+    expect(screen.getByRole('link', { name: 'Revisar el motor de IA' })).toHaveAttribute('href', '/t/tenant_1/bot');
+  });
+
+  it('says nothing while the engine works', async () => {
+    aiEngineIs();
+    renderApp('/t/tenant_1/dashboard');
+
+    expect(await screen.findByRole('group', { name: 'Conversaciones' })).toBeInTheDocument();
+    expect(screen.queryByText(/El motor de IA de esta empresa está fallando/)).not.toBeInTheDocument();
   });
 });

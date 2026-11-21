@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Pencil, Power, PowerOff } from 'lucide-react';
 import { useState } from 'react';
-import { ROLE_LABEL, type PortalUser } from '@/domain/user';
+import { Role, ROLE_LABEL, type PortalUser } from '@/domain/user';
 import { FormAlert } from '@/ui/components/form-alert';
 import { PageHeader } from '@/ui/components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
@@ -59,7 +59,7 @@ export function UsersPage() {
   const companyFilter = (
     <select
       aria-label="Filtrar por empresa"
-      className="h-10 rounded-lg border bg-bg px-2 text-sm text-text"
+      className="h-9 cursor-pointer rounded-[7px] border bg-panel2 px-2.5 text-sm text-text"
       value={tenantId}
       onChange={(event) => setTenantId(event.target.value)}
     >
@@ -100,8 +100,7 @@ export function UsersPage() {
           <Table aria-label="Usuarios">
             <thead>
               <Tr>
-                <Th>Nombre</Th>
-                <Th>Email</Th>
+                <Th>Usuario</Th>
                 <Th>Empresa</Th>
                 <Th>Rol</Th>
                 <Th>Último ingreso</Th>
@@ -116,10 +115,16 @@ export function UsersPage() {
                 const isSelf = user.id === me.id;
                 return (
                   <Tr key={user.id}>
-                    <Td className="font-medium">{user.name}</Td>
-                    <Td className="text-muted">{user.email}</Td>
+                    <Td>
+                      <span className="font-bold">{user.name}</span>
+                      <span className="block text-xs text-muted">{user.email}</span>
+                    </Td>
                     <Td>{user.tenantName ?? '—'}</Td>
-                    <Td>{ROLE_LABEL[user.role]}</Td>
+                    <Td>
+                      <Badge tone={user.role === Role.TENANT_AGENT ? 'neutral' : 'accent'}>
+                        {ROLE_LABEL[user.role]}
+                      </Badge>
+                    </Td>
                     <Td className="tabular-nums text-muted">
                       {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Nunca'}
                     </Td>

@@ -39,7 +39,13 @@ function usersAre(users: object[] = [ME, ANA]) {
   return queries;
 }
 
-const row = async (name: string) => within((await screen.findByRole('cell', { name })).closest('tr') as HTMLElement);
+/** The row of a user, found by the name in its first cell (the email is under it). */
+const row = async (name: string) =>
+  within(
+    (await within(await screen.findByRole('table', { name: 'Usuarios' })).findByText(name)).closest(
+      'tr',
+    ) as HTMLElement,
+  );
 
 async function openCreate(app: ReturnType<typeof renderApp>) {
   await app.user.click(await screen.findByRole('button', { name: '+ Nuevo usuario' }));
@@ -67,7 +73,7 @@ describe('users', () => {
   it('filters by company', async () => {
     const queries = usersAre();
     const app = renderApp('/users');
-    await screen.findByRole('cell', { name: 'Ana Torres' });
+    await screen.findByText('Ana Torres');
 
     const filter = screen.getByLabelText('Filtrar por empresa');
     await within(filter).findByRole('option', { name: 'Dental Sonrisa' });
@@ -113,7 +119,7 @@ describe('users', () => {
 
     await app.user.click(secret.getByRole('button', { name: 'Listo' }));
     await waitFor(() => expect(screen.queryByText('Tmp0123456789abc')).not.toBeInTheDocument());
-    expect(await screen.findByRole('cell', { name: 'Carla Ruiz' })).toBeInTheDocument();
+    expect(await screen.findByText('Carla Ruiz')).toBeInTheDocument();
   });
 
   it('keeps the form open and explains a repeated email', async () => {

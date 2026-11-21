@@ -20,6 +20,7 @@ import {
   Tenant,
 } from '../../../domain';
 import { TenantNotFoundError } from '../../errors/application.error';
+import { AiEngineResolver } from '../../services/ai-engine-resolver.service';
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
 import { ChannelAdapterRegistryService } from '../../services/channel-adapter-registry.service';
 import { ReplySenderService } from '../../services/reply-sender.service';
@@ -132,7 +133,12 @@ describe('ProcessInboundMessageUseCase', () => {
       toolRegistry,
       conversationRepository,
       messageRepository,
-      aiEngine,
+      // No tenant has its own engine here: every decision comes from the platform engine.
+      new AiEngineResolver(
+        { find: jest.fn().mockResolvedValue(null), upsert: jest.fn(), remove: jest.fn(), recordError: jest.fn() },
+        { create: jest.fn() },
+        aiEngine,
+      ),
       handoffNotifier,
     );
   });

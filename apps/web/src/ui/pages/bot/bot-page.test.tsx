@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { ADMIN, signedInAs, tenantsAre } from '@/test/api-mocks';
+import { ADMIN, aiEngineIs, OWNER, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
 import { ADMIN_VIEW } from '@/test/subscription-mocks';
@@ -19,6 +19,7 @@ const LEAD_TOOL = {
 };
 
 function botIs(view: object = ADMIN_VIEW, tools: object[] = [LEAD_TOOL]) {
+  aiEngineIs();
   server.use(
     http.get(BASE, () => HttpResponse.json(view)),
     http.get(`${BASE}/tools`, () => HttpResponse.json({ tools })),
@@ -49,7 +50,7 @@ describe('bot settings', () => {
     botIs();
     const bodies = companyPatches({ ...ADMIN_VIEW, aiSystemPrompt: 'Sos el asistente. Respondé corto.' });
     const app = renderApp('/t/tenant_1/bot');
-    const prompt = await region('Prompt del bot');
+    const prompt = await region('Prompt del negocio');
 
     expect(prompt.getByLabelText('Prompt')).toHaveValue('Sos el asistente de Casa Nébula.');
     await app.user.clear(prompt.getByLabelText('Prompt'));
@@ -63,7 +64,7 @@ describe('bot settings', () => {
   it('does not let save a prompt over 20000 characters', async () => {
     botIs();
     renderApp('/t/tenant_1/bot');
-    const prompt = await region('Prompt del bot');
+    const prompt = await region('Prompt del negocio');
 
     fireEvent.change(prompt.getByLabelText('Prompt'), { target: { value: 'x'.repeat(20_001) } });
 
@@ -256,5 +257,111 @@ describe('bot settings', () => {
     await app.user.click(form.getByRole('button', { name: 'Crear tool' }));
 
     expect(await form.findByRole('alert')).toHaveTextContent('Esta empresa ya tiene una tool con ese nombre');
+  });
+});
+
+describe('AI engine', () => {
+  beforeEach(() => {
+    signedInAs(ADMIN);
+    tenantsAre();
+    botIs();
+  });
+
+  /** Answers PUT of the engine with `response` and records the bodies. */
+  function enginePuts(response: object) {
+    const bodies: unknown[] = [];
+    server.use(
+      http.put(`${BASE}/ai-engine`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(response);
+      }),
+    );
+    return bodies;
+  }
+
+  it('shows the platform engine without asking for a key', async () => {
+    const app = renderApp('/t/tenant_1/bot');
+    const engine = await region('Motor de IA');
+
+    expect(await engine.findByLabelText('Proveedor')).toHaveValue('PLATFORM');
+    expect(engine.queryByLabelText('API key')).not.toBeInTheDocument();
+    void app;
+  });
+
+  it('switches the company to Claude with its key, which then shows only masked', async () => {
+    const bodies = enginePuts({
+      provider: 'ANTHROPIC',
+      model: 'claude-haiku-5-5',
+      baseUrl: null,
+      apiKeyMasked: '••••4321',
+      lastError: null,
+    });
+    const app = renderApp('/t/tenant_1/bot');
+    const engine = await region('Motor de IA');
+
+    await app.user.selectOptions(await engine.findByLabelText('Proveedor'), 'Claude (Anthropic)');
+    await app.user.clear(engine.getByLabelText('Modelo'));
+    await app.user.type(engine.getByLabelText('Modelo'), 'claude-haiku-5-5');
+    await app.user.type(engine.getByLabelText('API key'), 'sk-ant-api03-4321');
+    await app.user.click(engine.getByRole('button', { name: 'Guardar motor' }));
+
+    await waitFor(() =>
+      expect(bodies).toEqual([{ provider: 'ANTHROPIC', model: 'claude-haiku-5-5', apiKey: 'sk-ant-api03-4321' }]),
+    );
+    await waitFor(() => expect(engine.getByLabelText('API key')).toHaveValue(''));
+    expect(engine.getByLabelText('API key')).toHaveAttribute('placeholder', '••••4321');
+  });
+
+  it('asks for the URL of an Ollama server', async () => {
+    const bodies = enginePuts({});
+    const app = renderApp('/t/tenant_1/bot');
+    const engine = await region('Motor de IA');
+
+    await app.user.selectOptions(await engine.findByLabelText('Proveedor'), 'Ollama');
+    await app.user.type(engine.getByLabelText('Modelo'), 'llama3.1');
+    await app.user.click(engine.getByRole('button', { name: 'Guardar motor' }));
+
+    expect(await engine.findByText('Completá este campo')).toBeInTheDocument();
+    expect(engine.getByLabelText('URL base')).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+  });
+
+  it('warns when the model answers but cannot use tools', async () => {
+    server.use(
+      http.post(`${BASE}/ai-engine/test`, () => HttpResponse.json({ ok: true, supportsTools: false, latencyMs: 420 })),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+    const engine = await region('Motor de IA');
+
+    await app.user.click(await engine.findByRole('button', { name: 'Probar conexión' }));
+
+    expect(
+      await engine.findByText(
+        'Conectado, pero este modelo no usa herramientas: no va a poder registrar leads ni derivar a humano',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the last error of the engine', async () => {
+    aiEngineIs({
+      provider: 'OPENAI',
+      model: 'gpt-4o-mini',
+      baseUrl: null,
+      apiKeyMasked: '••••1234',
+      lastError: { at: '2026-11-18T10:00:00.000Z', message: 'HTTP 401 — invalid api key' },
+    });
+    renderApp('/t/tenant_1/bot');
+    const engine = await region('Motor de IA');
+
+    expect(await engine.findByText(/Último error/)).toBeInTheDocument();
+    expect(engine.getByText(/HTTP 401 — invalid api key/)).toBeInTheDocument();
+  });
+
+  it('is not offered to a company owner', async () => {
+    signedInAs(OWNER);
+    renderApp('/t/tenant_1/bot');
+
+    expect(await screen.findByText('No tenés acceso a esta sección')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Motor de IA' })).not.toBeInTheDocument();
   });
 });

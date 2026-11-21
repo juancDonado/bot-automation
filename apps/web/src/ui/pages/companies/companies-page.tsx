@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { CHANNEL_LABEL } from '@/domain/channel';
 import { formatUtcDay } from '@/domain/dates';
 import { SubscriptionStatus } from '@/domain/subscription';
 import { matchesTenantFilter, type TenantListFilter } from '@/domain/tenant';
 import { PageHeader } from '@/ui/components/page-header';
+import { Segmented } from '@/ui/components/segmented';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
 import { ActiveBadge, SubscriptionBadge } from '@/ui/components/subscription-badge';
 import { Button } from '@/ui/components/ui/button';
@@ -29,21 +31,7 @@ export function CompaniesPage() {
   const [filter, setFilter] = useState<TenantListFilter>('all');
   const [creating, setCreating] = useState(false);
 
-  const filters = (
-    <div role="group" aria-label="Filtrar por suscripción" className="flex flex-wrap rounded-lg border p-0.5">
-      {FILTERS.map((option) => (
-        <Button
-          key={option.value}
-          size="sm"
-          variant={option.value === filter ? 'outline' : 'ghost'}
-          aria-pressed={option.value === filter}
-          onClick={() => setFilter(option.value)}
-        >
-          {option.label}
-        </Button>
-      ))}
-    </div>
-  );
+  const filters = <Segmented label="Filtrar por suscripción" options={FILTERS} value={filter} onChange={setFilter} />;
 
   const rows = query.data?.filter((tenant) => matchesTenantFilter(tenant, filter)) ?? [];
   return (
@@ -69,12 +57,15 @@ export function CompaniesPage() {
           <Table aria-label="Empresas">
             <thead>
               <Tr>
-                <Th>Nombre</Th>
+                <Th>Empresa</Th>
                 <Th>Canales</Th>
-                <Th className="text-right">Usuarios</Th>
-                <Th className="text-right">Conversaciones (30 d)</Th>
+                <Th>Usuarios</Th>
+                <Th>Conversaciones (30 d)</Th>
                 <Th>Vencimiento</Th>
                 <Th>Estado</Th>
+                <Th>
+                  <span className="sr-only">Acciones</span>
+                </Th>
               </Tr>
             </thead>
             <tbody>
@@ -84,7 +75,7 @@ export function CompaniesPage() {
                     <Link
                       to="/companies/$tenantId"
                       params={{ tenantId: tenant.id }}
-                      className="font-medium hover:text-cy hover:underline"
+                      className="font-bold hover:text-cy hover:underline"
                     >
                       {tenant.name}
                     </Link>
@@ -92,10 +83,10 @@ export function CompaniesPage() {
                   <Td className="text-muted">
                     {tenant.channels.length === 0
                       ? '—'
-                      : tenant.channels.map((channel) => CHANNEL_LABEL[channel]).join(', ')}
+                      : tenant.channels.map((channel) => CHANNEL_LABEL[channel]).join(' · ')}
                   </Td>
-                  <Td className="text-right tabular-nums">{formatNumber(tenant.userCount)}</Td>
-                  <Td className="text-right tabular-nums">{formatNumber(tenant.conversationsLast30Days)}</Td>
+                  <Td className="tabular-nums">{formatNumber(tenant.userCount)}</Td>
+                  <Td className="tabular-nums">{formatNumber(tenant.conversationsLast30Days)}</Td>
                   <Td>
                     {tenant.subscription ? (
                       <span className="flex items-center gap-2">
@@ -108,6 +99,17 @@ export function CompaniesPage() {
                   </Td>
                   <Td>
                     <ActiveBadge isActive={tenant.isActive} />
+                  </Td>
+                  <Td className="text-right">
+                    <Link
+                      to="/companies/$tenantId"
+                      params={{ tenantId: tenant.id }}
+                      aria-label={`Editar ${tenant.name}`}
+                      title="Editar"
+                      className="inline-grid h-8 w-8 place-items-center rounded-[7px] text-muted hover:bg-panel2 hover:text-text"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden />
+                    </Link>
                   </Td>
                 </Tr>
               ))}

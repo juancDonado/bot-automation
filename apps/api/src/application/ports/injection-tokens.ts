@@ -7,7 +7,6 @@ export const TENANT_REPOSITORY_PORT = Symbol('TENANT_REPOSITORY_PORT');
 export const CONVERSATION_REPOSITORY_PORT = Symbol('CONVERSATION_REPOSITORY_PORT');
 export const MESSAGE_REPOSITORY_PORT = Symbol('MESSAGE_REPOSITORY_PORT');
 export const INBOUND_MESSAGE_QUEUE_PORT = Symbol('INBOUND_MESSAGE_QUEUE_PORT');
-export const AI_ENGINE_PORT = Symbol('AI_ENGINE_PORT');
 export const AI_TOOL_EXECUTION_LOG_REPOSITORY_PORT = Symbol('AI_TOOL_EXECUTION_LOG_REPOSITORY_PORT');
 export const ORDER_REPOSITORY_PORT = Symbol('ORDER_REPOSITORY_PORT');
 export const HANDOFF_NOTIFIER_PORT = Symbol('HANDOFF_NOTIFIER_PORT');
@@ -46,3 +45,11 @@ export const SUBSCRIPTION_GRACE_DAYS = Symbol('SUBSCRIPTION_GRACE_DAYS');
 
 /** Optional `Clock` override (tests); use cases fall back to the system clock. */
 export const CLOCK = Symbol('CLOCK');
+
+/** Per-tenant AI engine: the tenant's own provider, or the platform engine from the environment. */
+export const TENANT_AI_CONFIG_REPOSITORY_PORT = Symbol('TENANT_AI_CONFIG_REPOSITORY_PORT');
+export const AI_ENGINE_FACTORY_PORT = Symbol('AI_ENGINE_FACTORY_PORT');
+export const PLATFORM_AI_ENGINE = Symbol('PLATFORM_AI_ENGINE');
+export const AI_BASE_URL_POLICY_PORT = Symbol('AI_BASE_URL_POLICY_PORT');
+/** Model of the platform engine, shown in the portal for tenants without their own engine. */
+export const PLATFORM_AI_MODEL = Symbol('PLATFORM_AI_MODEL');

@@ -13,14 +13,16 @@ import {
 } from 'lucide-react';
 import { can, type PortalAction } from '@/domain/permissions';
 import { ROLE_LABEL } from '@/domain/user';
+import { Avatar } from '@/ui/components/avatar';
 import { Button } from '@/ui/components/ui/button';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { CompanySwitcher } from './company-switcher';
 
 const LINK =
-  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-line/40 hover:text-text';
-const ACTIVE = { className: 'bg-line/60 text-text' };
+  'flex items-center gap-2.5 rounded-lg px-2.5 py-[9px] text-sm text-muted transition-colors hover:bg-panel2 hover:text-text';
+// Active item: raised surface, white text and the brand bar on the left edge.
+const ACTIVE = { className: 'bg-panel2 !text-white shadow-[inset_3px_0_0_rgb(var(--pri))]' };
 
 const COMPANY_ITEMS = [
   { to: '/t/$tenantId/dashboard', label: 'Dashboard', icon: BarChart3, action: 'metrics.read' },
@@ -54,10 +56,13 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   });
 
   return (
-    <div className="flex h-full flex-col gap-4 border-r bg-panel py-4">
-      <p className="bg-accent bg-clip-text px-6 text-lg font-semibold text-transparent">Bot Portal</p>
+    <div className="flex h-full flex-col border-r bg-panel px-3.5 py-[18px]">
+      <p className="mx-1.5 mb-4 flex items-center gap-2 text-[17px] font-bold">
+        <span className="h-[22px] w-[22px] rounded-md bg-logo" aria-hidden />
+        Bot Portal
+      </p>
       {isAdmin ? <CompanySwitcher tenantId={tenantId} /> : null}
-      <nav aria-label="Menú principal" className="flex-1 space-y-1 overflow-y-auto px-3">
+      <nav aria-label="Menú principal" className="flex-1 space-y-1 overflow-y-auto">
         {tenantId !== undefined
           ? COMPANY_ITEMS.filter((item) => can(user, item.action)).map((item) => (
               <Link
@@ -73,20 +78,16 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               </Link>
             ))
           : null}
-        {PLATFORM_ITEMS.filter((item) => can(user, item.action)).map((item, index) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className={index === 0 && tenantId !== undefined ? `${LINK} !mt-4` : LINK}
-            activeProps={ACTIVE}
-            onClick={onNavigate}
-          >
+        {isAdmin && tenantId !== undefined ? <hr className="!my-2.5" /> : null}
+        {PLATFORM_ITEMS.filter((item) => can(user, item.action)).map((item) => (
+          <Link key={item.to} to={item.to} className={LINK} activeProps={ACTIVE} onClick={onNavigate}>
             <item.icon className="h-4 w-4" aria-hidden />
             {item.label}
           </Link>
         ))}
       </nav>
-      <div className="flex items-center gap-2 border-t px-4 pt-4">
+      <div className="mt-2 flex items-center gap-2.5 p-2">
+        <Avatar name={user.name} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{user.name}</p>
           <p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p>

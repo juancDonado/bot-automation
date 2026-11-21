@@ -48,3 +48,13 @@ export class ConversationNotWithHumanError extends ApplicationError {
     super(`Conversation "${conversationId}" is ${status}, not WAITING_HUMAN: a human agent does not own it.`);
   }
 }
+
+/** A tenant's AI engine configuration breaks a rule; reported on one form field. */
+export class AiEngineConfigInvalidError extends ApplicationError {
+  constructor(
+    readonly field: 'model' | 'baseUrl' | 'apiKey',
+    readonly reason: string,
+  ) {
+    super(`Invalid AI engine configuration (${field}): ${reason}`);
+  }
+}

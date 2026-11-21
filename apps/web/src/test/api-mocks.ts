@@ -65,3 +65,16 @@ export function signedInAs(user: (Record<string, unknown> & { tenantId?: string 
 export function tenantsAre(tenants: readonly object[] = TENANTS): void {
   server.use(http.get('/portal/tenants', () => HttpResponse.json({ tenants })));
 }
+
+export const PLATFORM_AI_ENGINE = {
+  provider: 'PLATFORM',
+  model: 'gpt-4o-mini',
+  baseUrl: null,
+  apiKeyMasked: null,
+  lastError: null,
+};
+
+/** What `GET /portal/tenants/:id/ai-engine` answers (platform admin screens). */
+export function aiEngineIs(view: object = PLATFORM_AI_ENGINE, tenantId = 'tenant_1'): void {
+  server.use(http.get(`/portal/tenants/${tenantId}/ai-engine`, () => HttpResponse.json(view)));
+}

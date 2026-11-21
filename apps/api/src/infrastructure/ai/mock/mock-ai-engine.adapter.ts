@@ -6,7 +6,7 @@ const ORDER_CODE_PATTERN = /\bORD-\d+\b/i;
 const ESCALATION_PATTERN = /\b(humano|agente|representante|persona real)\b/i;
 
 /**
- * Stand-in for OpenAiAiEngineAdapter while OPENAI_API_KEY isn't configured
+ * Stand-in for the OpenAI-compatible platform engine while OPENAI_API_KEY isn't configured
  * yet. Also simulates the tool-calling loop (without an LLM) so business
  * tools can be exercised end-to-end: if the incoming text contains an order
  * code and a "get_order_status" tool is available, it requests that tool

@@ -3,13 +3,15 @@ import { toolMark, type TimelineItem } from '@/domain/conversation';
 import { cn } from '@/ui/lib/cn';
 import { formatDateTime } from '@/ui/lib/format';
 
-/** A mark between messages for something the bot did (a tool run, a lead, a hand-off). */
+/** A centered pill between messages for something the bot did (a tool run, a lead, a hand-off). */
 function EventMark({ icon: Icon, text, at }: { icon: LucideIcon; text: string; at: Date }) {
   return (
-    <li className="flex items-center justify-center gap-2 py-1 text-xs text-muted">
-      <Icon className="h-3.5 w-3.5" aria-hidden />
-      <span className="font-medium text-text">{text}</span>
-      <span>· {formatDateTime(at)}</span>
+    <li className="flex justify-center">
+      <span className="flex items-center gap-1.5 rounded-md bg-warn/10 px-2.5 py-1 text-xs text-warn">
+        <Icon className="h-3.5 w-3.5" aria-hidden />
+        <span>{text}</span>
+        <span className="opacity-70">· {formatDateTime(at)}</span>
+      </span>
     </li>
   );
 }
@@ -22,12 +24,12 @@ export function TimelineEntry({ item }: { item: TimelineItem }) {
     <li className={cn('flex', item.fromCustomer ? 'justify-start' : 'justify-end')}>
       <div
         className={cn(
-          'max-w-[80%] rounded-2xl px-3.5 py-2 text-sm',
-          item.fromCustomer ? 'rounded-bl-sm bg-line/60' : 'rounded-br-sm bg-pri/25',
+          'max-w-[80%] rounded-xl px-[13px] py-2.5 text-sm md:max-w-[62%]',
+          item.fromCustomer ? 'bg-panel2' : 'bg-bot text-bg',
         )}
       >
         <p className="whitespace-pre-wrap break-words">{item.text}</p>
-        <p className="mt-1 text-right text-[11px] text-muted">
+        <p className="mt-1 text-[11px] opacity-70">
           {item.fromCustomer ? 'Cliente' : 'Bot'} · {formatDateTime(item.at)}
           {item.pending ? ' · enviando' : ''}
         </p>

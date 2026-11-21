@@ -27,12 +27,12 @@ export function PromptEditor({ tenantId, prompt }: { tenantId: string; prompt: s
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="grid gap-4 p-5">
+    <Card role="region" aria-labelledby={titleId} className="grid gap-3 p-4">
       <div>
-        <h2 id={titleId} className="text-base font-semibold">
-          Prompt del bot
+        <h2 id={titleId} className="text-sm font-bold">
+          Prompt del negocio
         </h2>
-        <p className="text-sm text-muted">
+        <p className="mt-0.5 text-xs text-muted">
           Lo que el bot sabe del negocio (productos, precios, envíos, horarios) y cómo tiene que responder. Se usa en
           todos los canales desde el próximo mensaje.
         </p>
@@ -42,7 +42,7 @@ export function PromptEditor({ tenantId, prompt }: { tenantId: string; prompt: s
         <Label htmlFor={inputId}>Prompt</Label>
         <Textarea
           id={inputId}
-          className="min-h-72 font-mono text-xs leading-relaxed"
+          className="min-h-[220px] leading-relaxed"
           value={text}
           aria-invalid={tooLong || undefined}
           aria-describedby={counterId}

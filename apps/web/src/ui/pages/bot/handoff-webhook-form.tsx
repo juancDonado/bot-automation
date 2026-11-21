@@ -55,16 +55,16 @@ export function HandoffWebhookForm({ tenantId, settings }: { tenantId: string; s
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="grid gap-4 p-5">
+    <Card role="region" aria-labelledby={titleId} className="grid gap-3 p-4">
       <div>
-        <h2 id={titleId} className="text-base font-semibold">
+        <h2 id={titleId} className="text-sm font-bold">
           Derivación a humano
         </h2>
-        <p className="text-sm text-muted">
+        <p className="mt-0.5 text-xs text-muted">
           Cuando el bot deriva una conversación, avisa a este webhook. Dejá la URL vacía para no avisar.
         </p>
       </div>
-      <form noValidate className="grid gap-4" onSubmit={(event) => void submit(event)}>
+      <form noValidate className="grid gap-3" onSubmit={(event) => void submit(event)}>
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         <Field label="URL del webhook" error={form.formState.errors.url?.message}>
           <Input type="url" autoComplete="off" placeholder="https://…" {...form.register('url')} />

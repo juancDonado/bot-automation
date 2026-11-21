@@ -5,6 +5,9 @@
  */
 export const SERIES = ['rgb(var(--chart-1))', 'rgb(var(--chart-2))', 'rgb(var(--chart-3))'] as const;
 
+/** Bottom stop of the bar gradients of the first two series (the mockup's violet→indigo, cyan→blue). */
+export const SERIES_END = ['rgb(var(--chart-1-end))', 'rgb(var(--chart-2-end))'] as const;
+
 export const CHART_INK = {
   grid: 'rgb(var(--line))',
   axis: 'rgb(var(--muted))',

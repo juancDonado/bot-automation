@@ -12,12 +12,15 @@ export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>)
 
 export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th className={cn('whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-muted', className)} {...props} />
+    <th
+      className={cn('whitespace-nowrap border-b px-2.5 py-2.5 text-left text-xs font-medium text-muted', className)}
+      {...props}
+    />
   );
 }
 
 export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-3 py-2.5 align-middle', className)} {...props} />;
+  return <td className={cn('px-2.5 py-[11px] align-middle', className)} {...props} />;
 }
 
 export function Tr({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {

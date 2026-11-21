@@ -72,8 +72,41 @@ model Tenant {
   users                User[]
   subscription         TenantSubscription?
   subscriptionPayments SubscriptionPayment[]
+  aiConfig             TenantAiConfig?
 
   @@map("tenants")
+}
+
+/// LLM provider of a tenant's own AI engine (see TenantAiConfig).
+enum AiProvider {
+  OPENAI
+  ANTHROPIC
+  GEMINI
+  GROQ
+  OPENROUTER
+  OLLAMA
+  OPENAI_COMPATIBLE
+}
+
+/// A tenant's own AI engine. No row = the tenant uses the platform engine
+/// configured in the environment (AI_ENGINE_PROVIDER / OPENAI_*).
+model TenantAiConfig {
+  id          String     @id @default(cuid())
+  tenantId    String     @unique
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider    AiProvider
+  model       String
+  /// Only OLLAMA and OPENAI_COMPATIBLE; the others use the provider's fixed URL.
+  baseUrl     String?
+  /// Encrypted (`enc:v1:...`). Null only for providers that need no key.
+  apiKey      String?
+  /// Last non-retryable engine error (invalid key, unknown model, no credit).
+  lastErrorAt DateTime?
+  lastError   String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("tenant_ai_configs")
 }
 
 /// Person who signs in to the admin portal. Created by a platform admin

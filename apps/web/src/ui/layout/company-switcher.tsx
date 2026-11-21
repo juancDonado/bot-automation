@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
+import { ChevronDown } from 'lucide-react';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
@@ -25,10 +26,10 @@ export function CompanySwitcher({ tenantId }: { tenantId: string | undefined }) 
   const companies = useQuery({ queryKey: TENANTS_KEY, queryFn: () => tenants.list() });
 
   return (
-    <label className="grid gap-1.5 px-3 text-xs text-muted">
+    <label className="relative mb-3.5 block rounded-lg border bg-panel2 px-2.5 py-2 text-xs text-muted focus-within:ring-2 focus-within:ring-cy/70">
       Empresa
       <select
-        className="h-10 w-full rounded-lg border bg-bg px-2 text-sm text-text"
+        className="block w-full cursor-pointer appearance-none truncate bg-transparent pr-5 text-[13px] text-text focus-visible:ring-0 [&>option]:bg-panel"
         value={tenantId ?? ''}
         disabled={!companies.data}
         onChange={(event) => {
@@ -43,6 +44,7 @@ export function CompanySwitcher({ tenantId }: { tenantId: string | undefined }) 
           </option>
         ))}
       </select>
+      <ChevronDown className="pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 text-text" aria-hidden />
     </label>
   );
 }

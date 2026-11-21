@@ -37,7 +37,7 @@ export function PlansPage() {
             <thead>
               <Tr>
                 <Th>Nombre</Th>
-                <Th className="text-right">Precio mensual</Th>
+                <Th>Precio mensual</Th>
                 <Th>Descripción</Th>
                 <Th>Estado</Th>
                 <Th>
@@ -48,8 +48,8 @@ export function PlansPage() {
             <tbody>
               {query.data.map((plan) => (
                 <Tr key={plan.id}>
-                  <Td className="font-medium">{plan.name}</Td>
-                  <Td className="text-right tabular-nums">{formatMoney(plan.monthlyPrice, plan.currency)}</Td>
+                  <Td className="font-bold">{plan.name}</Td>
+                  <Td className="tabular-nums">{formatMoney(plan.monthlyPrice, plan.currency)}</Td>
                   <Td className="text-muted">{plan.description || '—'}</Td>
                   <Td>
                     <ActiveBadge isActive={plan.isActive} feminine={false} />

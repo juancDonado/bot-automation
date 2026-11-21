@@ -30,11 +30,15 @@ import {
   SUBSCRIPTION_GRACE_DAYS,
   SubscriptionSummarizer,
   TestChannelConnectionUseCase,
+  GetAiEngineUseCase,
+  SaveAiEngineUseCase,
+  TestAiEngineUseCase,
   UpdateTenantUseCase,
   UpdateUserUseCase,
 } from '../../application';
 import { DEFAULT_SUBSCRIPTION_GRACE_DAYS } from '../../domain';
 import { AuthModule } from '../auth/auth.module';
+import { AiModule } from '../ai/ai.module';
 import { CoreModule } from './core.module';
 import { GraphApiConnectionTester } from '../channels/shared/graph-api-connection-tester';
 import { PersistenceModule } from '../persistence/persistence.module';
@@ -51,6 +55,9 @@ const PORTAL_USE_CASES = [
   SaveChannelUseCase,
   SetChannelActiveUseCase,
   TestChannelConnectionUseCase,
+  GetAiEngineUseCase,
+  SaveAiEngineUseCase,
+  TestAiEngineUseCase,
   ListTenantsUseCase,
   CreateTenantUseCase,
   GetTenantUseCase,
@@ -75,7 +82,7 @@ const PORTAL_USE_CASES = [
  * the bot's composition root does not grow with every portal screen.
  */
 @Module({
-  imports: [PersistenceModule, AuthModule, CoreModule],
+  imports: [PersistenceModule, AuthModule, CoreModule, AiModule],
   providers: [
     ...PORTAL_USE_CASES,
     SubscriptionSummarizer,

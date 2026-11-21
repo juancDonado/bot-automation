@@ -13,6 +13,7 @@ export * from './mappers/tool-result-to-conversation-turn.mapper';
 export * from './services/channel-adapter-registry.service';
 export * from './services/ai-tool-handler-registry.service';
 export * from './services/reply-sender.service';
+export * from './services/ai-engine-resolver.service';
 
 // Use cases
 export * from './use-cases/resolve-tenant-context/resolve-tenant-context.use-case';
@@ -35,6 +36,10 @@ export * from './use-cases/portal-channels/list-channels.use-case';
 export * from './use-cases/portal-channels/save-channel.use-case';
 export * from './use-cases/portal-channels/set-channel-active.use-case';
 export * from './use-cases/portal-channels/test-channel-connection.use-case';
+export * from './use-cases/portal-ai-engine/ai-engine-view';
+export * from './use-cases/portal-ai-engine/get-ai-engine.use-case';
+export * from './use-cases/portal-ai-engine/save-ai-engine.use-case';
+export * from './use-cases/portal-ai-engine/test-ai-engine.use-case';
 export * from './use-cases/portal-tenants/list-tenants.use-case';
 export * from './use-cases/portal-tenants/create-tenant.use-case';
 export * from './use-cases/portal-tenants/get-tenant.use-case';

@@ -33,10 +33,15 @@ export * from './ai/ai-engine.port';
 export * from './ai/ai-tool-execution-result.interface';
 export * from './ai/ai-tool-handler.port';
 export * from './ai/workflow-tool-config.interface';
+export * from './ai/ai-provider';
+export * from './ai/ai-engine-connection';
 
 // Ports
 export * from './ports/channel-adapter.port';
 export * from './ports/tenant-repository.port';
+export * from './ports/tenant-ai-config-repository.port';
+export * from './ports/ai-engine-factory.port';
+export * from './ports/ai-base-url-policy.port';
 export * from './ports/conversation-repository.port';
 export * from './ports/message-repository.port';
 export * from './ports/inbound-message-queue.port';

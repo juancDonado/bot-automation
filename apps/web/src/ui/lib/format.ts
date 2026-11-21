@@ -5,6 +5,16 @@ export function formatNumber(value: number): string {
   return NUMBER.format(value);
 }
 
+/** Avatar text: `Laura Gómez` → `LG`, `Juan` → `JU`; `#` for a phone number, `?` when empty. */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const [first, second] = words;
+  if (first === undefined) return '?';
+  if (!/\p{L}/u.test(first[0] ?? '')) return '#';
+  const letters = second === undefined ? first.slice(0, 2) : `${first[0]}${second[0]}`;
+  return letters.toLocaleUpperCase('es');
+}
+
 /** `8 s`, `2 min 5 s`. */
 export function formatSeconds(seconds: number): string {
   const rounded = Math.round(seconds);
