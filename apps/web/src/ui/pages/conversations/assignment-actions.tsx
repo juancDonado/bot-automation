@@ -31,7 +31,7 @@ export function AssignmentActions({ conversation, myUserId, busy, onTake, onRele
       ) : (
         <Badge tone="info">{closed ? 'Cerrada' : 'La atiende el bot'}</Badge>
       )}
-      {!mine && !closed && !(withHuman && !conversation.assignee) ? (
+      {!mine && !closed ? (
         <Button size="sm" variant="outline" disabled={busy} onClick={onTake}>
           <Hand className="h-3.5 w-3.5" aria-hidden />
           Tomar conversación

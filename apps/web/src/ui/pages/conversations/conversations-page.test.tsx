@@ -312,6 +312,24 @@ describe('human inbox', () => {
     expect(box).toHaveValue('Hola');
   });
 
+  it('lets take a conversation nobody attends even when the 24 h window is closed', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held(null, new Date(Date.now() - HOUR).toISOString()));
+    let taken = false;
+    server.use(
+      http.post('/portal/tenants/tenant_1/conversations/conv_2/take', () => {
+        taken = true;
+        return HttpResponse.json({ conversation: held({ id: OWNER.id, name: OWNER.name }), timeline: [MESSAGE] });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Tomar conversación' }));
+
+    await waitFor(() => expect(taken).toBe(true));
+  });
+
   it('does not let write once Meta closed the 24 h window', async () => {
     signedInAs(OWNER);
     conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
