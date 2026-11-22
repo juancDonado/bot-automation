@@ -20,6 +20,7 @@ export * from './users/portal-permissions';
 // Conversation
 export * from './conversation/conversation-status.enum';
 export * from './conversation/conversation.entity';
+export * from './conversation/assignment-event-type.enum';
 
 // Orders
 export * from './orders/order-status.enum';
@@ -55,6 +56,7 @@ export * from './ports/password-hasher.port';
 export * from './ports/credential-generator.port';
 export * from './ports/clock.port';
 export * from './ports/conversation-handoff-repository.port';
+export * from './ports/conversation-assignment-event-repository.port';
 export * from './ports/portal-conversation-query.port';
 export * from './ports/portal-metrics-query.port';
 export * from './ports/channel-config-repository.port';

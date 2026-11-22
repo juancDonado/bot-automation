@@ -1,3 +1,4 @@
+import type { AssignmentEventType } from '../conversation/assignment-event-type.enum';
 import type { ConversationStatus } from '../conversation/conversation-status.enum';
 import type { MessageChannelContact } from './portal-contact.type';
 import type { ChannelType } from '../messaging/message-channel.enum';
@@ -7,6 +8,18 @@ import type { MessageDirection } from '../messaging/message-direction.enum';
 
 export const DEFAULT_CONVERSATION_PAGE_SIZE = 20;
 export const MAX_CONVERSATION_PAGE_SIZE = 50;
+/** Meta lets a business write free text only this long after the customer's last message. */
+export const REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Human inbox views: everything, waiting for a person with nobody on it, or assigned to the viewer. */
+export type ConversationView = 'all' | 'unassigned' | 'mine';
+
+export interface ConversationCounts {
+  readonly all: number;
+  readonly unassigned: number;
+  readonly mine: number;
+  readonly leads: number;
+}
 
 export interface ConversationListFilter {
   /** Matches the contact's display name or phone/id (case-insensitive, partial). */
@@ -15,6 +28,9 @@ export interface ConversationListFilter {
   readonly channel?: ChannelType;
   /** Only conversations with at least one lead. */
   readonly onlyLeads?: boolean;
+  readonly view?: ConversationView;
+  /** Who is looking (needed by the "mine" view). */
+  readonly viewerUserId?: string;
   /** Opaque cursor from a previous page's nextCursor. */
   readonly cursor?: string;
   readonly limit: number;
@@ -30,6 +46,8 @@ export interface ConversationSummary {
   readonly lastMessagePreview: string | null;
   readonly hasLead: boolean;
   readonly hasHandoff: boolean;
+  /** Person attending it from the portal; null when nobody (or the user was deleted). */
+  readonly assignee: { readonly id: string; readonly name: string } | null;
 }
 
 /** Messages, tool runs and hand-offs of one conversation, merged by time. */
@@ -40,6 +58,8 @@ export type ConversationTimelineItem =
       readonly direction: MessageDirection;
       readonly content: MessageContent;
       readonly deliveryStatus: MessageDeliveryStatus;
+      /** Person who wrote an outbound message from the portal; null = bot (or customer). */
+      readonly sentBy: { readonly name: string } | null;
       readonly at: Date;
     }
   | {
@@ -49,7 +69,14 @@ export type ConversationTimelineItem =
       readonly countedAsLead: boolean;
       readonly at: Date;
     }
-  | { readonly kind: 'handoff'; readonly at: Date };
+  | { readonly kind: 'handoff'; readonly at: Date }
+  | {
+      readonly kind: 'assignment';
+      readonly type: AssignmentEventType;
+      readonly actorName: string;
+      readonly fromName: string | null;
+      readonly at: Date;
+    };
 
 export interface ConversationPage {
   readonly items: readonly ConversationSummary[];
@@ -59,6 +86,8 @@ export interface ConversationPage {
 export interface ConversationDetail {
   readonly summary: ConversationSummary;
   readonly timeline: readonly ConversationTimelineItem[];
+  /** Last customer message + 24 h; null when the customer never wrote. */
+  readonly replyWindowEndsAt: Date | null;
 }
 
 /** One-line preview of a message for the conversation list. */

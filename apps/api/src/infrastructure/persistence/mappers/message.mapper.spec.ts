@@ -19,6 +19,8 @@ function row(direction: PrismaMessageDirection): PrismaMessageWithConversation {
     rawMetadata: null,
     deliveryStatus: PrismaMessageDeliveryStatus.SENT,
     inReplyToExternalMessageId: null,
+    sentByUserId: null,
+    sentByName: null,
     createdAt: new Date('2026-01-01T00:00:00Z'),
     conversation: {
       channel: PrismaChannelType.WHATSAPP,

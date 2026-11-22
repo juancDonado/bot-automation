@@ -72,3 +72,40 @@ describe('Conversation', () => {
     });
   });
 });
+
+describe('Conversation assignment', () => {
+  const at = new Date('2026-11-21T10:00:00Z');
+
+  it('assigning an open conversation hands it to that person', () => {
+    const assigned = conversationIn(ConversationStatus.OPEN).assignTo('u1', at);
+
+    expect(assigned.status).toBe(ConversationStatus.WAITING_HUMAN);
+    expect(assigned.assignedUserId).toBe('u1');
+    expect(assigned.assignedAt).toBe(at);
+    expect(assigned.isAssignedTo('u1')).toBe(true);
+  });
+
+  it('assigning a conversation someone else holds replaces the assignee', () => {
+    const taken = conversationIn(ConversationStatus.OPEN).assignTo('u1', at).assignTo('u2', at);
+
+    expect(taken.status).toBe(ConversationStatus.WAITING_HUMAN);
+    expect(taken.assignedUserId).toBe('u2');
+    expect(taken.isAssignedTo('u1')).toBe(false);
+  });
+
+  it('cannot assign a closed conversation', () => {
+    expect(() => conversationIn(ConversationStatus.CLOSED).assignTo('u1', at)).toThrow(DomainError);
+  });
+
+  it('unassign clears the assignee and keeps the status', () => {
+    const cleared = conversationIn(ConversationStatus.OPEN).assignTo('u1', at).unassign();
+
+    expect(cleared.assignedUserId).toBeNull();
+    expect(cleared.assignedAt).toBeNull();
+    expect(cleared.status).toBe(ConversationStatus.WAITING_HUMAN);
+  });
+
+  it('a new conversation has no assignee', () => {
+    expect(conversationIn(ConversationStatus.OPEN).assignedUserId).toBeNull();
+  });
+});

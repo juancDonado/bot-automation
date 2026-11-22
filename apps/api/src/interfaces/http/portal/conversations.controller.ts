@@ -1,10 +1,26 @@
-import { Get, Param, Query } from '@nestjs/common';
+import { Body, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { GetPortalConversationUseCase, ListPortalConversationsUseCase } from '../../../application';
-import type { ConversationSummary, ConversationTimelineItem } from '../../../domain';
-import { ChannelType, ConversationStatus } from '../../../domain';
+import {
+  CountPortalConversationsUseCase,
+  GetPortalConversationUseCase,
+  ListPortalConversationsUseCase,
+  PortalInboxUseCase,
+  type InboxActor,
+} from '../../../application';
+import type {
+  ConversationCounts,
+  ConversationDetail,
+  ConversationSummary,
+  ConversationTimelineItem,
+  NormalizedMessage,
+  User,
+} from '../../../domain';
+import { ChannelType, ConversationStatus, MessageDeliveryStatus } from '../../../domain';
+import { CurrentUser } from './current-user.decorator';
 import { parseInput } from './parse-input.util';
 import { PortalAccess, PortalController } from './portal-access.decorator';
+
+const MAX_REPLY_LENGTH = 4096;
 
 const listQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
@@ -14,12 +30,17 @@ const listQuerySchema = z.object({
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),
+  view: z.enum(['all', 'unassigned', 'mine']).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().optional(),
 });
 
+const replySchema = z.object({ text: z.string().trim().min(1).max(MAX_REPLY_LENGTH) });
+
 type ConversationView = Omit<ConversationSummary, 'lastMessageAt'> & { readonly lastMessageAt: string };
+type DetailConversationView = ConversationView & { readonly replyWindowEndsAt: string | null };
 type TimelineView = Omit<ConversationTimelineItem, 'at'> & { readonly at: string };
+type DetailView = { conversation: DetailConversationView; timeline: TimelineView[] };
 
 function toConversationView(summary: ConversationSummary): ConversationView {
   return { ...summary, lastMessageAt: summary.lastMessageAt.toISOString() };
@@ -29,12 +50,41 @@ function toTimelineView(item: ConversationTimelineItem): TimelineView {
   return { ...item, at: item.at.toISOString() };
 }
 
-/** Read-only view of a tenant's conversations (owners, agents and the platform admin). */
+function toDetailView(detail: ConversationDetail): DetailView {
+  return {
+    conversation: {
+      ...toConversationView(detail.summary),
+      replyWindowEndsAt: detail.replyWindowEndsAt?.toISOString() ?? null,
+    },
+    timeline: detail.timeline.map(toTimelineView),
+  };
+}
+
+function actorOf(user: User): InboxActor {
+  return { userId: user.id, name: user.name };
+}
+
+/** A message the portal user just sent, shaped like a timeline entry. */
+function toSentMessageView(message: NormalizedMessage, author: InboxActor): TimelineView {
+  return toTimelineView({
+    kind: 'message',
+    id: message.id,
+    direction: message.direction,
+    content: message.content,
+    deliveryStatus: message.deliveryStatus ?? MessageDeliveryStatus.SENT,
+    sentBy: { name: author.name },
+    at: message.timestamp,
+  });
+}
+
+/** A tenant's conversations and its human inbox (owners, agents and the platform admin). */
 @PortalController('portal/tenants/:tenantId/conversations')
 export class ConversationsController {
   constructor(
     private readonly listConversations: ListPortalConversationsUseCase,
     private readonly getConversation: GetPortalConversationUseCase,
+    private readonly inbox: PortalInboxUseCase,
+    private readonly countConversations: CountPortalConversationsUseCase,
   ) {}
 
   @Get()
@@ -42,12 +92,21 @@ export class ConversationsController {
   async list(
     @Param('tenantId') tenantId: string,
     @Query() query: unknown,
+    @CurrentUser() user: User,
   ): Promise<{ conversations: ConversationView[]; nextCursor: string | null }> {
-    const filter = Object.fromEntries(
+    const parsed = Object.fromEntries(
       Object.entries(parseInput(listQuerySchema, query)).filter(([, value]) => value !== undefined),
     );
+    const filter = parsed.view === undefined ? parsed : { ...parsed, viewerUserId: user.id };
     const page = await this.listConversations.execute(tenantId, filter);
     return { conversations: page.items.map(toConversationView), nextCursor: page.nextCursor };
+  }
+
+  // Declared before ':conversationId' so "counts" is not read as an id.
+  @Get('counts')
+  @PortalAccess('conversations.read')
+  counts(@Param('tenantId') tenantId: string, @CurrentUser() user: User): Promise<ConversationCounts> {
+    return this.countConversations.execute(tenantId, user.id);
   }
 
   @Get(':conversationId')
@@ -55,8 +114,43 @@ export class ConversationsController {
   async detail(
     @Param('tenantId') tenantId: string,
     @Param('conversationId') conversationId: string,
-  ): Promise<{ conversation: ConversationView; timeline: TimelineView[] }> {
-    const detail = await this.getConversation.execute(tenantId, conversationId);
-    return { conversation: toConversationView(detail.summary), timeline: detail.timeline.map(toTimelineView) };
+  ): Promise<DetailView> {
+    return toDetailView(await this.getConversation.execute(tenantId, conversationId));
+  }
+
+  @Post(':conversationId/take')
+  @HttpCode(200)
+  @PortalAccess('conversations.reply')
+  async take(
+    @Param('tenantId') tenantId: string,
+    @Param('conversationId') conversationId: string,
+    @CurrentUser() user: User,
+  ): Promise<DetailView> {
+    return toDetailView(await this.inbox.take(tenantId, conversationId, actorOf(user)));
+  }
+
+  @Post(':conversationId/messages')
+  @PortalAccess('conversations.reply')
+  async reply(
+    @Param('tenantId') tenantId: string,
+    @Param('conversationId') conversationId: string,
+    @Body() body: unknown,
+    @CurrentUser() user: User,
+  ): Promise<{ message: TimelineView }> {
+    const { text } = parseInput(replySchema, body);
+    const actor = actorOf(user);
+    const message = await this.inbox.reply(tenantId, conversationId, actor, text);
+    return { message: toSentMessageView(message, actor) };
+  }
+
+  @Post(':conversationId/release')
+  @HttpCode(200)
+  @PortalAccess('conversations.reply')
+  async release(
+    @Param('tenantId') tenantId: string,
+    @Param('conversationId') conversationId: string,
+    @CurrentUser() user: User,
+  ): Promise<DetailView> {
+    return toDetailView(await this.inbox.release(tenantId, conversationId, actorOf(user)));
   }
 }

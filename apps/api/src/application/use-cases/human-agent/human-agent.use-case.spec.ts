@@ -53,6 +53,8 @@ describe('HumanAgentUseCase', () => {
       findById: jest.fn(),
       findByExternalId: jest.fn(),
       listByStatus: jest.fn().mockResolvedValue([]),
+      assignIfUnchanged: jest.fn().mockResolvedValue(true),
+      transitionIf: jest.fn().mockResolvedValue(true),
       save: jest.fn().mockResolvedValue(undefined),
     };
     messageRepository = {
@@ -60,6 +62,7 @@ describe('HumanAgentUseCase', () => {
       listByConversation: jest.fn().mockResolvedValue([]),
       findReplyTo: jest.fn(),
       markSent: jest.fn().mockResolvedValue(undefined),
+      discard: jest.fn().mockResolvedValue(undefined),
     };
     whatsapp = {
       channel: ChannelType.WHATSAPP,
@@ -129,15 +132,19 @@ describe('HumanAgentUseCase', () => {
     await expect(useCase.reply(TENANT_ID, 'conv_1', 'hola')).rejects.toThrow(ConversationNotWithHumanError);
     await expect(useCase.release(TENANT_ID, 'conv_1')).rejects.toThrow(ConversationNotWithHumanError);
     expect(whatsapp.sendOutbound).not.toHaveBeenCalled();
-    expect(conversationRepository.save).not.toHaveBeenCalled();
+    expect(conversationRepository.transitionIf).not.toHaveBeenCalled();
   });
 
   it('gives the conversation back to the bot (WAITING_HUMAN -> OPEN)', async () => {
-    conversationRepository.findById.mockResolvedValue(conversationIn(ConversationStatus.WAITING_HUMAN));
+    conversationRepository.findById.mockResolvedValue(
+      conversationIn(ConversationStatus.WAITING_HUMAN).assignTo('u_ana', SENT_AT),
+    );
 
     const released = await useCase.release(TENANT_ID, 'conv_1');
 
     expect(released.status).toBe(ConversationStatus.OPEN);
-    expect(conversationRepository.save).toHaveBeenCalledWith(released);
+    expect(released.assignedUserId).toBeNull();
+    expect(conversationRepository.transitionIf).toHaveBeenCalledWith(released, ConversationStatus.WAITING_HUMAN);
+    expect(conversationRepository.save).not.toHaveBeenCalled();
   });
 });

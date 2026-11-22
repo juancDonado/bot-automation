@@ -1,4 +1,9 @@
-import type { ConversationDetail, ConversationListFilter, ConversationPage } from '../portal/conversation.read-model';
+import type {
+  ConversationCounts,
+  ConversationDetail,
+  ConversationListFilter,
+  ConversationPage,
+} from '../portal/conversation.read-model';
 
 /**
  * Read side of the portal's conversation screens. Every query is scoped by
@@ -8,4 +13,6 @@ export interface PortalConversationQueryPort {
   /** Most recently active first. */
   list(tenantId: string, filter: ConversationListFilter): Promise<ConversationPage>;
   detail(tenantId: string, conversationId: string): Promise<ConversationDetail | null>;
+  /** Numbers of the inbox views for whoever looks. */
+  counts(tenantId: string, viewerUserId: string): Promise<ConversationCounts>;
 }

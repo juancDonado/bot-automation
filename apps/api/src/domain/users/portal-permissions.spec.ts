@@ -12,6 +12,7 @@ const TABLE: readonly [PortalAction, boolean, boolean, boolean][] = [
   ['plans.manage', true, false, false],
   ['subscription.manage', true, false, false],
   ['conversations.read', true, true, true],
+  ['conversations.reply', true, true, true],
   ['metrics.read', true, true, true],
   ['channels.manage', true, true, false],
   ['subscription.read', true, true, false],

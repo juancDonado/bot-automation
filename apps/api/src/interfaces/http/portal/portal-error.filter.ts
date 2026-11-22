@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   Catch,
   ConflictException,
@@ -12,11 +13,15 @@ import {
   AdminAlreadyExistsError,
   AiEngineConfigInvalidError,
   ChannelNotConfiguredError,
+  ConversationAssignedToOtherError,
+  ConversationClosedError,
+  ConversationNotWithHumanError,
   ConversationNotFoundError,
   EmailAlreadyInUseError,
   InvalidCredentialsError,
   PlanNameTakenError,
   PlanNotFoundError,
+  ReplyWindowClosedError,
   SessionInvalidError,
   SubscriptionNotFoundError,
   TenantNotFoundError,
@@ -26,7 +31,7 @@ import {
   UserNotFoundError,
   WeakPasswordError,
 } from '../../../application';
-import { DomainError } from '../../../domain';
+import { ChannelDeliveryError, DomainError } from '../../../domain';
 
 const NOT_FOUND = [
   TenantNotFoundError,
@@ -43,6 +48,9 @@ const CONFLICT = [
   ToolNameTakenError,
   PlanNameTakenError,
   UserChangedConcurrentlyError,
+  ConversationAssignedToOtherError,
+  ReplyWindowClosedError,
+  ConversationClosedError,
 ];
 const UNAUTHORIZED = [InvalidCredentialsError, SessionInvalidError];
 const BAD_REQUEST = [WeakPasswordError, DomainError];
@@ -59,6 +67,12 @@ export function toPortalHttpError(error: unknown): unknown {
       message: 'Invalid input.',
       errors: [{ field: error.field, message: error.reason }],
     });
+  }
+  if (error instanceof ConversationNotWithHumanError) {
+    return new ConflictException('El bot está atendiendo esta conversación: tomala para responder.');
+  }
+  if (error instanceof ChannelDeliveryError) {
+    return new BadGatewayException('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.');
   }
   if (isOneOf(error, NOT_FOUND)) return new NotFoundException(error.message);
   if (isOneOf(error, CONFLICT)) return new ConflictException(error.message);

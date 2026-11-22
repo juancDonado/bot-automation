@@ -8,6 +8,7 @@ function mockQuery(): jest.Mocked<PortalConversationQueryPort> {
   return {
     list: jest.fn().mockResolvedValue({ items: [], nextCursor: null }),
     detail: jest.fn().mockResolvedValue(null),
+    counts: jest.fn(),
   };
 }
 
@@ -40,8 +41,10 @@ describe('GetPortalConversationUseCase', () => {
         lastMessagePreview: 'hola',
         hasLead: true,
         hasHandoff: false,
+        assignee: null,
       },
       timeline: [],
+      replyWindowEndsAt: null,
     };
     query.detail.mockResolvedValue(detail);
 

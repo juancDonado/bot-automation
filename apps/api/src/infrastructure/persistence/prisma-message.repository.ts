@@ -38,6 +38,8 @@ export class PrismaMessageRepository implements MessageRepositoryPort {
       rawMetadata: (message.rawMetadata as object | undefined) ?? undefined,
       deliveryStatus: toPrismaMessageDeliveryStatus(message.deliveryStatus ?? MessageDeliveryStatus.SENT),
       inReplyToExternalMessageId: message.inReplyToExternalMessageId ?? null,
+      sentByUserId: message.sentBy?.userId ?? null,
+      sentByName: message.sentBy?.name ?? null,
       createdAt: message.timestamp,
     };
 
@@ -84,5 +86,9 @@ export class PrismaMessageRepository implements MessageRepositoryPort {
         createdAt: result.sentAt,
       },
     });
+  }
+
+  async discard(tenantId: string, messageId: string): Promise<void> {
+    await this.prisma.message.deleteMany({ where: { id: messageId, tenantId, deliveryStatus: 'PENDING' } });
   }
 }

@@ -34,6 +34,8 @@ export class ReplySenderService {
     conversation: Conversation,
     text: string,
     inReplyToExternalMessageId?: string,
+    /** A person writing from the portal; absent = the bot. */
+    sentBy?: { readonly userId: string; readonly name: string },
   ): Promise<NormalizedMessage> {
     const id = randomUUID();
     const pending: NormalizedMessage = {
@@ -49,10 +51,21 @@ export class ReplySenderService {
       timestamp: new Date(),
       deliveryStatus: MessageDeliveryStatus.PENDING,
       inReplyToExternalMessageId,
+      ...(sentBy ? { sentBy } : {}),
     };
 
     await this.messageRepository.save(pending);
-    return this.deliver(tenantContext, conversation, pending);
+    if (!sentBy) {
+      // Bot replies stay PENDING on failure: the inbound job retry resends them.
+      return this.deliver(tenantContext, conversation, pending);
+    }
+    try {
+      return await this.deliver(tenantContext, conversation, pending);
+    } catch (error) {
+      // Nothing resends a person's message: drop it so it never shows as "sending" forever.
+      await this.messageRepository.discard(tenantContext.tenantId, pending.id);
+      throw error;
+    }
   }
 
   /** Sends a stored PENDING message, marks it SENT and returns it as stored. */

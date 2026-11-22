@@ -3,6 +3,7 @@ import {
   AI_TOOL_EXECUTION_LOG_REPOSITORY_PORT,
   CHANNEL_CONFIG_REPOSITORY_PORT,
   TENANT_AI_CONFIG_REPOSITORY_PORT,
+  CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT,
   CONVERSATION_HANDOFF_REPOSITORY_PORT,
   CONVERSATION_REPOSITORY_PORT,
   MESSAGE_REPOSITORY_PORT,
@@ -22,6 +23,7 @@ import { SecretsModule } from '../shared/secrets.module';
 import { PrismaChannelConfigRepository } from './prisma-channel-config.repository';
 import { PrismaTenantAiConfigRepository } from './prisma-tenant-ai-config.repository';
 import { PrismaAiToolExecutionLogRepository } from './prisma-ai-tool-execution-log.repository';
+import { PrismaConversationAssignmentEventRepository } from './prisma-conversation-assignment-event.repository';
 import { PrismaConversationHandoffRepository } from './prisma-conversation-handoff.repository';
 import { PrismaConversationRepository } from './prisma-conversation.repository';
 import { PrismaMessageRepository } from './prisma-message.repository';
@@ -47,6 +49,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     { provide: WORKFLOW_TOOL_CONFIG_REPOSITORY_PORT, useClass: PrismaWorkflowToolConfigRepository },
     { provide: USER_REPOSITORY_PORT, useClass: PrismaUserRepository },
     { provide: CONVERSATION_HANDOFF_REPOSITORY_PORT, useClass: PrismaConversationHandoffRepository },
+    { provide: CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT, useClass: PrismaConversationAssignmentEventRepository },
     { provide: PORTAL_CONVERSATION_QUERY_PORT, useClass: PrismaPortalConversationQuery },
     { provide: PORTAL_METRICS_QUERY_PORT, useClass: PrismaPortalMetricsQuery },
     { provide: CHANNEL_CONFIG_REPOSITORY_PORT, useClass: PrismaChannelConfigRepository },
@@ -65,6 +68,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     WORKFLOW_TOOL_CONFIG_REPOSITORY_PORT,
     USER_REPOSITORY_PORT,
     CONVERSATION_HANDOFF_REPOSITORY_PORT,
+    CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT,
     PORTAL_CONVERSATION_QUERY_PORT,
     PORTAL_METRICS_QUERY_PORT,
     CHANNEL_CONFIG_REPOSITORY_PORT,

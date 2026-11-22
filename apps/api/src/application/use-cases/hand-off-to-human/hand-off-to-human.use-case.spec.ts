@@ -31,6 +31,8 @@ describe('HandOffToHumanUseCase', () => {
       findById: jest.fn(),
       findByExternalId: jest.fn(),
       listByStatus: jest.fn(),
+      assignIfUnchanged: jest.fn().mockResolvedValue(true),
+      transitionIf: jest.fn().mockResolvedValue(true),
       save: jest.fn().mockResolvedValue(undefined),
     };
     notifier = { notify: jest.fn().mockResolvedValue(undefined) };
@@ -44,7 +46,10 @@ describe('HandOffToHumanUseCase', () => {
     const result = await useCase.execute('conv_1', 'wants a person');
 
     expect(result).toEqual({ outcome: 'HANDED_OFF' });
-    expect(repository.save.mock.calls[0][0].status).toBe(ConversationStatus.WAITING_HUMAN);
+    const [handedOff, expected] = repository.transitionIf.mock.calls[0];
+    expect(handedOff.status).toBe(ConversationStatus.WAITING_HUMAN);
+    expect(expected).toBe(ConversationStatus.OPEN);
+    expect(repository.save).not.toHaveBeenCalled();
     expect(notifier.notify).toHaveBeenCalledWith({
       type: 'conversation.escalated',
       tenantId: 'tenant_1',
@@ -61,7 +66,7 @@ describe('HandOffToHumanUseCase', () => {
     repository.findById.mockResolvedValue(conversationIn(ConversationStatus.WAITING_HUMAN));
 
     expect(await useCase.execute('conv_1', 'x')).toEqual({ outcome: 'ALREADY_WITH_HUMAN' });
-    expect(repository.save).not.toHaveBeenCalled();
+    expect(repository.transitionIf).not.toHaveBeenCalled();
     expect(notifier.notify).not.toHaveBeenCalled();
     expect(handoffs.record).not.toHaveBeenCalled();
   });
@@ -73,7 +78,7 @@ describe('HandOffToHumanUseCase', () => {
       outcome: 'NOT_ALLOWED',
       status: ConversationStatus.ARCHIVED,
     });
-    expect(repository.save).not.toHaveBeenCalled();
+    expect(repository.transitionIf).not.toHaveBeenCalled();
     expect(notifier.notify).not.toHaveBeenCalled();
     expect(handoffs.record).not.toHaveBeenCalled();
   });
@@ -82,6 +87,25 @@ describe('HandOffToHumanUseCase', () => {
     repository.findById.mockResolvedValue(null);
 
     expect(await useCase.execute('conv_1', 'x')).toEqual({ outcome: 'NOT_FOUND' });
+    expect(handoffs.record).not.toHaveBeenCalled();
+  });
+
+  it('lands unassigned even if an old assignee was left on the conversation', async () => {
+    repository.findById.mockResolvedValue(
+      conversationIn(ConversationStatus.OPEN).assignTo('u_ana', new Date()).transitionTo(ConversationStatus.OPEN),
+    );
+
+    await useCase.execute('conv_1', 'wants a person');
+
+    expect(repository.transitionIf.mock.calls[0][0].assignedUserId).toBeNull();
+  });
+
+  it('does not notify again when a person took the conversation meanwhile', async () => {
+    repository.findById.mockResolvedValue(conversationIn(ConversationStatus.OPEN));
+    repository.transitionIf.mockResolvedValue(false);
+
+    expect(await useCase.execute('conv_1', 'x')).toEqual({ outcome: 'ALREADY_WITH_HUMAN' });
+    expect(notifier.notify).not.toHaveBeenCalled();
     expect(handoffs.record).not.toHaveBeenCalled();
   });
 });
