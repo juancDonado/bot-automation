@@ -18,6 +18,8 @@ import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { TemporaryPasswordDialog } from './temporary-password-dialog';
 import { UserFormDialog } from './user-form-dialog';
+import { SELECT_CLASS } from '@/ui/components/ui/field-class';
+import { cn } from '@/ui/lib/cn';
 
 type Shown = { userName: string; password: string } | null;
 
@@ -59,7 +61,7 @@ export function UsersPage() {
   const companyFilter = (
     <select
       aria-label="Filtrar por empresa"
-      className="h-9 cursor-pointer rounded-[7px] border bg-panel2 px-2.5 text-sm text-text"
+      className={cn(SELECT_CLASS, 'w-auto')}
       value={tenantId}
       onChange={(event) => setTenantId(event.target.value)}
     >
@@ -89,7 +91,7 @@ export function UsersPage() {
           <FormAlert>{GENERIC_SAVE_ERROR}</FormAlert>
         </div>
       ) : null}
-      <Card>
+      <Card className="overflow-hidden">
         {query.isPending ? (
           <LoadingState label="Cargando usuarios…" />
         ) : query.isError ? (
@@ -116,8 +118,8 @@ export function UsersPage() {
                 return (
                   <Tr key={user.id}>
                     <Td>
-                      <span className="font-bold">{user.name}</span>
-                      <span className="block text-xs text-muted">{user.email}</span>
+                      <span className="font-semibold">{user.name}</span>
+                      <span className="block text-xs text-muted-foreground">{user.email}</span>
                     </Td>
                     <Td>{user.tenantName ?? '—'}</Td>
                     <Td>
@@ -125,7 +127,7 @@ export function UsersPage() {
                         {ROLE_LABEL[user.role]}
                       </Badge>
                     </Td>
-                    <Td className="tabular-nums text-muted">
+                    <Td className="tabular-nums text-muted-foreground">
                       {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Nunca'}
                     </Td>
                     <Td>

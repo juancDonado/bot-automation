@@ -25,7 +25,7 @@ export function PlansPage() {
         description="Lo que ofrecés a las empresas"
         actions={<Button onClick={() => setEditing(null)}>+ Nuevo plan</Button>}
       />
-      <Card>
+      <Card className="overflow-hidden">
         {query.isPending ? (
           <LoadingState label="Cargando planes…" />
         ) : query.isError ? (
@@ -48,9 +48,9 @@ export function PlansPage() {
             <tbody>
               {query.data.map((plan) => (
                 <Tr key={plan.id}>
-                  <Td className="font-bold">{plan.name}</Td>
+                  <Td className="font-semibold">{plan.name}</Td>
                   <Td className="tabular-nums">{formatMoney(plan.monthlyPrice, plan.currency)}</Td>
-                  <Td className="text-muted">{plan.description || '—'}</Td>
+                  <Td className="text-muted-foreground">{plan.description || '—'}</Td>
                   <Td>
                     <ActiveBadge isActive={plan.isActive} feminine={false} />
                   </Td>

@@ -24,7 +24,7 @@ export function TemporaryPasswordDialog({ shown, onDone }: TemporaryPasswordDial
       }
     >
       {shown ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-bg px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted px-4 py-3">
           <code className="break-all font-mono text-base">{shown.password}</code>
           <CopyButton value={shown.password} label="Copiar contraseña" />
         </div>

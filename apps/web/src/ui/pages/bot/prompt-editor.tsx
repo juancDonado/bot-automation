@@ -27,12 +27,12 @@ export function PromptEditor({ tenantId, prompt }: { tenantId: string; prompt: s
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="grid gap-3 p-4">
+    <Card role="region" aria-labelledby={titleId} className="grid gap-4 p-6">
       <div>
-        <h2 id={titleId} className="text-sm font-bold">
+        <h2 id={titleId} className="text-base font-semibold">
           Prompt del negocio
         </h2>
-        <p className="mt-0.5 text-xs text-muted">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           Lo que el bot sabe del negocio (productos, precios, envíos, horarios) y cómo tiene que responder. Se usa en
           todos los canales desde el próximo mensaje.
         </p>
@@ -51,7 +51,10 @@ export function PromptEditor({ tenantId, prompt }: { tenantId: string; prompt: s
             setText(event.target.value);
           }}
         />
-        <p id={counterId} className={cn('text-right text-xs tabular-nums', tooLong ? 'text-bad' : 'text-muted')}>
+        <p
+          id={counterId}
+          className={cn('text-right text-xs tabular-nums', tooLong ? 'text-destructive' : 'text-muted-foreground')}
+        >
           {formatNumber(text.length)} / {formatNumber(MAX_AI_SYSTEM_PROMPT_LENGTH)}
         </p>
       </div>
@@ -59,7 +62,7 @@ export function PromptEditor({ tenantId, prompt }: { tenantId: string; prompt: s
         <Button disabled={tooLong || save.isPending || text === prompt} onClick={() => save.mutate()}>
           {save.isPending ? 'Guardando…' : 'Guardar prompt'}
         </Button>
-        <span role="status" className="text-sm text-muted">
+        <span role="status" className="text-sm text-muted-foreground">
           {save.isSuccess ? 'Guardado' : ''}
         </span>
       </div>

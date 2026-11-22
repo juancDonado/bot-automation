@@ -33,7 +33,9 @@ export function SubscriptionBanner() {
       aria-label="Aviso de suscripción"
       className={cn(
         'flex items-center gap-2 border-b px-4 py-2.5 text-sm md:px-8',
-        danger ? 'border-bad/40 bg-bad/10 text-bad' : 'border-warn/40 bg-warn/10 text-warn',
+        danger
+          ? 'border-destructive/20 bg-destructive/5 text-destructive'
+          : 'border-warning/20 bg-warning/5 text-warning',
       )}
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden />

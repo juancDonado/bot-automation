@@ -85,12 +85,12 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
     <Card
       role="region"
       aria-labelledby={titleId}
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 p-4"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 p-6"
     >
       <header className="grid gap-3">
         <div className="flex items-center gap-2">
           <ChannelIcon channel={view.channel} />
-          <h2 id={titleId} className="text-base font-bold">
+          <h2 id={titleId} className="text-base font-semibold">
             {CHANNEL_LABEL[view.channel]}
           </h2>
           <Badge tone={state.tone} className="ml-auto">
@@ -98,7 +98,7 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
           </Badge>
         </div>
         {view.isConfigured ? (
-          <div className="flex items-center gap-2 text-xs text-muted">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Switch
               label="Canal activo"
               checked={view.isActive}
@@ -127,7 +127,7 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
             {...form.register(field.key)}
           />
         ))}
-        <p className="flex items-center gap-1.5 text-xs text-muted">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Lock className="h-3 w-3" aria-hidden />
           Los secretos se guardan cifrados y nunca se vuelven a mostrar completos.
         </p>
@@ -140,7 +140,7 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
               {test.isPending ? 'Probando…' : 'Probar conexión'}
             </Button>
           ) : null}
-          <span role="status" className="text-sm text-muted">
+          <span role="status" className="text-sm text-muted-foreground">
             {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
           </span>
         </div>

@@ -12,6 +12,7 @@ import { ErrorState, LoadingState } from '@/ui/components/query-states';
 import { SubscriptionBadge } from '@/ui/components/subscription-badge';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
+import { SELECT_CLASS } from '@/ui/components/ui/field-class';
 import { Input } from '@/ui/components/ui/input';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { TENANTS_KEY } from '@/ui/query-keys';
@@ -83,9 +84,9 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
 
   return (
     <>
-      <Card role="region" aria-labelledby={titleId} className="grid gap-5 p-4">
+      <Card role="region" aria-labelledby={titleId} className="grid gap-5 p-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id={titleId} className="text-sm font-bold">
+          <h2 id={titleId} className="text-base font-semibold">
             Suscripción
           </h2>
           {details ? <Button onClick={() => setPaying(true)}>Registrar pago</Button> : null}
@@ -99,22 +100,22 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
             {details?.summary ? (
               <dl className="grid gap-3 text-sm sm:grid-cols-3">
                 <div>
-                  <dt className="text-xs text-muted">Estado</dt>
+                  <dt className="text-xs text-muted-foreground">Estado</dt>
                   <dd className="mt-1">
                     <SubscriptionBadge status={details.summary.status} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Vence</dt>
+                  <dt className="text-xs text-muted-foreground">Vence</dt>
                   <dd className="mt-1 tabular-nums">{formatUtcDay(details.summary.expiresAt)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Se suspende si no paga</dt>
+                  <dt className="text-xs text-muted-foreground">Se suspende si no paga</dt>
                   <dd className="mt-1 tabular-nums">{formatUtcDay(details.summary.suspendsAt)}</dd>
                 </div>
               </dl>
             ) : (
-              <p className="text-sm text-muted">Esta empresa no tiene suscripción: no vence nunca.</p>
+              <p className="text-sm text-muted-foreground">Esta empresa no tiene suscripción: no vence nunca.</p>
             )}
             <form
               noValidate
@@ -129,10 +130,7 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
               {formError ? <FormAlert>{formError}</FormAlert> : null}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Plan" error={error('planId')}>
-                  <select
-                    className="h-10 w-full rounded-[7px] border bg-bg px-2.5 text-sm"
-                    {...form.register('planId')}
-                  >
+                  <select className={SELECT_CLASS} {...form.register('planId')}>
                     <option value="">{planList.isPending ? 'Cargando…' : 'Elegí un plan'}</option>
                     {selectablePlans.map((plan) => (
                       <option key={plan.id} value={plan.id}>

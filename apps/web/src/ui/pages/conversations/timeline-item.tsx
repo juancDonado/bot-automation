@@ -7,7 +7,7 @@ import { formatDateTime } from '@/ui/lib/format';
 function EventMark({ icon: Icon, text, at }: { icon: LucideIcon; text: string; at: Date }) {
   return (
     <li className="flex justify-center">
-      <span className="flex items-center gap-1.5 rounded-md bg-warn/10 px-2.5 py-1 text-xs text-warn">
+      <span className="flex items-center gap-1.5 rounded-full bg-warning/10 px-3 py-1 text-xs font-medium text-warning">
         <Icon className="h-3.5 w-3.5" aria-hidden />
         <span>{text}</span>
         <span className="opacity-70">· {formatDateTime(at)}</span>
@@ -24,12 +24,12 @@ export function TimelineEntry({ item }: { item: TimelineItem }) {
     <li className={cn('flex', item.fromCustomer ? 'justify-start' : 'justify-end')}>
       <div
         className={cn(
-          'max-w-[80%] rounded-xl px-[13px] py-2.5 text-sm md:max-w-[62%]',
-          item.fromCustomer ? 'bg-panel2' : 'bg-bot text-bg',
+          'max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm md:max-w-[62%]',
+          item.fromCustomer ? 'rounded-tl-sm border bg-card shadow-card' : 'rounded-tr-sm bg-bot text-foreground',
         )}
       >
         <p className="whitespace-pre-wrap break-words">{item.text}</p>
-        <p className="mt-1 text-[11px] opacity-70">
+        <p className="mt-1 text-[11px] text-muted-foreground">
           {item.fromCustomer ? 'Cliente' : 'Bot'} · {formatDateTime(item.at)}
           {item.pending ? ' · enviando' : ''}
         </p>

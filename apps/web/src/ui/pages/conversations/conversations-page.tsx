@@ -81,7 +81,7 @@ export function ConversationsPage() {
               <Link
                 to="/t/$tenantId/conversations"
                 params={{ tenantId }}
-                className="flex items-center gap-1.5 border-b px-4 py-2 text-xs text-cy lg:hidden"
+                className="flex items-center gap-1.5 border-b px-4 py-2 text-xs text-info lg:hidden"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
                 Volver a la lista
@@ -89,7 +89,7 @@ export function ConversationsPage() {
               <ConversationDetail key={conversationId} tenantId={tenantId} conversationId={conversationId} />
             </>
           )}
-          <p className="flex items-center gap-2 border-t bg-panel2/50 px-[18px] py-3 text-[13px] text-muted">
+          <p className="flex items-center gap-2 border-t bg-muted px-[18px] py-3 text-[13px] text-muted-foreground">
             <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden />
             Solo lectura. Responder desde el portal queda para una etapa siguiente.
           </p>

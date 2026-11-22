@@ -42,8 +42,8 @@ function CompanyData({ company, onSave }: { company: TenantView; onSave: (patch:
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="p-4">
-      <h2 id={titleId} className="mb-4 text-sm font-bold">
+    <Card role="region" aria-labelledby={titleId} className="p-6">
+      <h2 id={titleId} className="mb-4 text-base font-semibold">
         Datos de la empresa
       </h2>
       <form
@@ -83,7 +83,7 @@ export function CompanyDetailPage() {
   });
 
   const back = (
-    <Link to="/companies" className="mb-3 inline-flex items-center gap-1.5 text-xs text-cy hover:underline">
+    <Link to="/companies" className="mb-3 inline-flex items-center gap-1.5 text-xs text-info hover:underline">
       <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
       Empresas
     </Link>

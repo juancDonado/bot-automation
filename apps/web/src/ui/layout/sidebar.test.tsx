@@ -86,3 +86,34 @@ describe('sidebar', () => {
     expect(app.queryClient.getQueryData(['session'])).toBeFalsy();
   });
 });
+
+describe('sidebar sections', () => {
+  it('titles the company and platform sections for the admin', async () => {
+    signedInAs(ADMIN);
+    tenantsAre();
+    renderApp('/t/tenant_1/dashboard');
+
+    await menuLinks();
+    expect(screen.getByText('Principal')).toBeVisible();
+    expect(screen.getByText('Plataforma')).toBeVisible();
+  });
+
+  it('shows an agent no platform section title', async () => {
+    signedInAs(AGENT);
+    renderApp('/t/tenant_1/dashboard');
+
+    await menuLinks();
+    expect(screen.getByText('Principal')).toBeVisible();
+    expect(screen.queryByText('Plataforma')).toBeNull();
+  });
+
+  it('shows the admin no company section title until a company is chosen', async () => {
+    signedInAs(ADMIN);
+    tenantsAre();
+    renderApp('/companies');
+
+    await menuLinks();
+    expect(screen.queryByText('Principal')).toBeNull();
+    expect(screen.getByText('Plataforma')).toBeVisible();
+  });
+});

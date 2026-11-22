@@ -2,50 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens of the approved mockup (portal-v1.html), as RGB channels for Tailwind alpha. */
+/* Tokens of the Fintech Dashboard UI Kit (spec 2026-11-21-rediseno-portal-fintech), shadcn names,
+   as RGB channels for Tailwind alpha. Light theme only; black/grey accent. */
 :root {
-  --bg: 7 11 31; /* #070b1f */
-  --panel: 11 19 48; /* #0b1330 */
-  --panel2: 15 26 61; /* #0f1a3d: raised surface (active nav, inputs boxes, selected rows) */
-  --line: 28 42 85; /* #1c2a55 */
-  --text: 231 235 255; /* #e7ebff */
-  --muted: 138 149 194; /* #8a95c2 */
-  --pri: 193 60 245; /* #c13cf5 */
-  --pri2: 123 60 245; /* #7b3cf5: end of the brand gradient */
-  --cy: 46 197 242; /* #2ec5f2 */
-  --bot: 141 124 246; /* #8d7cf6: bot message bubble (dark text on it) */
-  --ok: 34 197 139; /* #22c58b */
-  --warn: 245 165 36; /* #f5a524 */
-  --bad: 242 85 107; /* #f2556b */
+  --background: 248 249 251; /* #f8f9fb Greyscale 0 */
+  --foreground: 13 13 18; /* #0d0d12 Greyscale 900 */
+  --card: 255 255 255; /* #ffffff */
+  --card-foreground: 13 13 18;
+  --muted: 246 248 250; /* #f6f8fa Greyscale 25: sunken surface (segmented, table head, hover) */
+  --muted-foreground: 102 109 128; /* #666d80 Greyscale 500: secondary text */
+  --border: 236 239 243; /* #eceff3 Greyscale 50 */
+  --input: 223 225 230; /* #dfe1e6 Greyscale 100: control borders */
+  --ring: 26 27 37; /* #1a1b25 */
+  --primary: 26 27 37; /* #1a1b25 Greyscale 800 */
+  --primary-foreground: 255 255 255;
+  --secondary: 246 248 250;
+  --secondary-foreground: 26 27 37;
+  --accent: 236 239 243; /* #eceff3: hover of items and rows */
+  --accent-foreground: 13 13 18;
+  --info: 0 98 255; /* #0062ff Secondary 300 */
+  --success: 40 127 110; /* #287f6e Success 200 */
+  --warning: 149 99 33; /* #956321 Warning 200 */
+  --destructive: 223 28 65; /* #df1c41 Error 100 */
+  --destructive-foreground: 255 255 255;
+
+  /* Dark sidebar. */
+  --sidebar: 13 13 18; /* #0d0d12 */
+  --sidebar-foreground: 164 171 184; /* #a4abb8 Greyscale 300 */
+  --sidebar-accent: 255 255 255; /* active item pill */
+  --sidebar-accent-foreground: 13 13 18;
+  --sidebar-border: 39 40 53; /* #272835 Greyscale 700 */
+
+  --bot: 236 239 243; /* #eceff3: bot message bubble (foreground text on it) */
 
   /* Channel brand marks (icon tiles only). */
   --whatsapp: 37 211 102; /* #25d366 */
   --messenger: 24 119 242; /* #1877f2 */
 
-  /* Chart series, fixed order: the mockup's violet / cyan / green, in steps validated on --panel
-     (lightness band, CVD and normal-vision separation, contrast; all pairs). */
-  --chart-1: 193 60 245; /* #c13cf5 */
-  --chart-2: 20 154 198; /* #149ac6 */
-  --chart-3: 47 163 90; /* #2fa35a */
-  /* Bottom stop of the bar gradients (the top stop is the validated series color). */
-  --chart-1-end: 123 60 245; /* #7b3cf5 */
-  --chart-2-end: 31 111 224; /* #1f6fe0 */
+  /* Chart series, fixed order: blue / amber / teal, validated on --card (#fff) with the dataviz
+     validator (lightness band, chroma, CVD and normal-vision separation, 3:1 contrast; all pairs).
+     The kit's grey bars fail as categorical colors (they read as gray), so they are not used. */
+  --chart-1: 51 129 255; /* #3381ff */
+  --chart-2: 217 119 6; /* #d97706 */
+  --chart-3: 14 159 159; /* #0e9f9f */
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
-    @apply bg-bg text-text antialiased;
-    font-family: Inter, ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter Tight', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
   }
   * {
-    @apply border-line;
-    scrollbar-color: rgb(var(--line)) transparent;
+    @apply border-border;
+    scrollbar-color: rgb(var(--input)) transparent;
     scrollbar-width: thin;
   }
   :focus-visible {
-    @apply outline-none ring-2 ring-cy/70;
+    @apply outline-none ring-2 ring-ring/70 ring-offset-2 ring-offset-background;
   }
 }

@@ -7,8 +7,8 @@ import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
 
 export function PaymentsTable({ payments }: { payments: readonly Payment[] }) {
   return (
-    <Card className="p-4">
-      <h2 className="mb-2 text-sm font-bold">Pagos</h2>
+    <Card className="p-6">
+      <h2 className="mb-4 text-base font-semibold">Pagos</h2>
       {payments.length === 0 ? (
         <EmptyState message="Todavía no hay pagos registrados" />
       ) : (
@@ -25,11 +25,11 @@ export function PaymentsTable({ payments }: { payments: readonly Payment[] }) {
             {payments.map((payment) => (
               <Tr key={payment.id}>
                 <Td className="tabular-nums">{formatUtcDay(payment.paidAt)}</Td>
-                <Td className="tabular-nums text-muted">
+                <Td className="tabular-nums text-muted-foreground">
                   {formatUtcDay(payment.periodFrom)} → {formatUtcDay(payment.periodTo)}
                 </Td>
                 <Td className="text-right tabular-nums">{formatMoney(payment.amount, payment.currency)}</Td>
-                <Td className="text-muted">{payment.note || '—'}</Td>
+                <Td className="text-muted-foreground">{payment.note || '—'}</Td>
               </Tr>
             ))}
           </tbody>

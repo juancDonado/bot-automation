@@ -25,12 +25,14 @@ export function KpiCard({ label, value, previous, higherIsBetter = true }: KpiCa
   const tone: BadgeTone = change === null || change === 0 ? 'neutral' : good ? 'ok' : 'bad';
 
   return (
-    <Card role="group" aria-labelledby={labelId} className="p-4">
-      <p id={labelId} className="text-xs text-muted">
+    <Card role="group" aria-labelledby={labelId} className="p-5">
+      <p id={labelId} className="text-sm font-medium text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-2xl font-bold tabular-nums">{formatNumber(value)}</span>
+      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-[32px] font-semibold leading-none tracking-tight tabular-nums">
+          {formatNumber(value)}
+        </span>
         <Badge tone={tone} title={change === null ? undefined : 'vs. período anterior'} className="gap-1">
           <Icon className="h-3 w-3" aria-hidden />
           {text}

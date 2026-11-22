@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ConfirmByTypingDialog } from './confirm-by-typing-dialog';
 import { CopyButton } from './copy-button';
 import { SecretField } from './secret-field';
+import { Button } from './ui/button';
 
 describe('ConfirmByTypingDialog', () => {
   function setup() {
@@ -74,5 +75,12 @@ describe('SecretField', () => {
     render(<SecretField label="Access token" masked={null} />);
 
     expect(screen.queryByText('Dejalo vacío para conservar el actual')).not.toBeInTheDocument();
+  });
+});
+
+describe('Button', () => {
+  it('renders the secondary variant', () => {
+    render(<Button variant="secondary">Guardar</Button>);
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled();
   });
 });
