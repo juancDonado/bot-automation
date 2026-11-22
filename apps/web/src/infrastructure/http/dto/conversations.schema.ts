@@ -73,15 +73,26 @@ function toTimelineItem(item: z.infer<typeof timelineItemSchema>): TimelineItem 
   };
 }
 
+export const summaryViewSchema = z.object({
+  text: z.string(),
+  trigger: z.enum(['HANDOFF', 'MANUAL']),
+  requestedByName: z.string().nullable(),
+  at: isoDate,
+});
+
+export const summaryResponseSchema = z.object({ summary: summaryViewSchema }).transform(({ summary }) => summary);
+
 export const conversationDetailSchema = z
   .object({
     conversation: conversationSummarySchema.extend({ replyWindowEndsAt: isoDate.nullable() }),
     timeline: z.array(timelineItemSchema),
+    summary: summaryViewSchema.nullish(),
   })
-  .transform(({ conversation: { replyWindowEndsAt, ...conversation }, timeline }) => ({
+  .transform(({ conversation: { replyWindowEndsAt, ...conversation }, timeline, summary }) => ({
     conversation,
     timeline: timeline.map(toTimelineItem),
     replyWindowEndsAt,
+    summary: summary ?? null,
   }));
 
 export const sentMessageSchema = z

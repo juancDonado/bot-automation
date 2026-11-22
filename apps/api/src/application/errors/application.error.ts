@@ -80,3 +80,20 @@ export class ConversationClosedError extends ApplicationError {
     super('La conversación está cerrada.');
   }
 }
+
+/** The conversation has no customer message yet: there is nothing to summarize. */
+export class NothingToSummarizeError extends ApplicationError {
+  constructor() {
+    super('Esta conversación todavía no tiene mensajes del cliente.');
+  }
+}
+
+/** The AI engine could not produce a summary; `retryable` follows the engine error. */
+export class SummaryFailedError extends ApplicationError {
+  constructor(
+    reason: string,
+    readonly retryable: boolean,
+  ) {
+    super(`No pudimos resumir la conversación: ${reason}`);
+  }
+}

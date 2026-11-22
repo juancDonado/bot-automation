@@ -4,6 +4,7 @@ import type {
   GetPortalConversationUseCase,
   ListPortalConversationsUseCase,
   PortalInboxUseCase,
+  RequestConversationSummaryUseCase,
 } from '../../../application';
 import type { User } from '../../../domain';
 import { ChannelType, ConversationStatus } from '../../../domain';
@@ -20,6 +21,7 @@ describe('ConversationsController', () => {
       { execute: jest.fn() } as unknown as GetPortalConversationUseCase,
       {} as unknown as PortalInboxUseCase,
       {} as unknown as CountPortalConversationsUseCase,
+      {} as unknown as RequestConversationSummaryUseCase,
     );
   });
 
@@ -74,6 +76,7 @@ describe('ConversationsController — human inbox', () => {
   let get: { execute: jest.Mock };
   let inbox: { take: jest.Mock; reply: jest.Mock; release: jest.Mock };
   let counts: { execute: jest.Mock };
+  let summarize: { execute: jest.Mock };
   let controller: ConversationsController;
 
   beforeEach(() => {
@@ -81,11 +84,23 @@ describe('ConversationsController — human inbox', () => {
     get = { execute: jest.fn() };
     inbox = { take: jest.fn(), reply: jest.fn(), release: jest.fn() };
     counts = { execute: jest.fn().mockResolvedValue({ all: 1, unassigned: 0, mine: 0, leads: 0 }) };
+    summarize = {
+      execute: jest.fn().mockResolvedValue({
+        tenantId: 'tenant_1',
+        conversationId: 'c1',
+        text: 'Quiere cambiar la talla.',
+        trigger: 'MANUAL',
+        requestedByUserId: 'u_ana',
+        requestedByName: 'Ana',
+        at: new Date('2026-11-22T12:00:00Z'),
+      }),
+    };
     controller = new ConversationsController(
       list as unknown as ListPortalConversationsUseCase,
       get as unknown as GetPortalConversationUseCase,
       inbox as unknown as PortalInboxUseCase,
       counts as unknown as CountPortalConversationsUseCase,
+      summarize as unknown as RequestConversationSummaryUseCase,
     );
   });
 
@@ -120,11 +135,26 @@ describe('ConversationsController — human inbox', () => {
       },
       timeline: [],
       replyWindowEndsAt: new Date('2026-11-13T10:00:00Z'),
+      aiSummary: null,
     });
 
     const body = await controller.take('tenant_1', 'c1', ANA);
 
     expect(inbox.take).toHaveBeenCalledWith('tenant_1', 'c1', { userId: 'u_ana', name: 'Ana' });
     expect(body.conversation.replyWindowEndsAt).toBe('2026-11-13T10:00:00.000Z');
+  });
+
+  it('asks for a summary in the name of the signed-in user', async () => {
+    const body = await controller.summarize('tenant_1', 'c1', ANA);
+
+    expect(summarize.execute).toHaveBeenCalledWith('tenant_1', 'c1', { userId: 'u_ana', name: 'Ana' });
+    expect(body).toEqual({
+      summary: {
+        text: 'Quiere cambiar la talla.',
+        trigger: 'MANUAL',
+        requestedByName: 'Ana',
+        at: '2026-11-22T12:00:00.000Z',
+      },
+    });
   });
 });

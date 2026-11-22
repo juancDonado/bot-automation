@@ -22,7 +22,13 @@ export interface CustomerMessageWhileWaitingEvent extends HandoffEventBase {
   readonly content: MessageContent;
 }
 
-export type HandoffEvent = ConversationEscalatedEvent | CustomerMessageWhileWaitingEvent;
+/** The AI summary of a handed-off conversation is ready. */
+export interface ConversationSummarizedEvent extends HandoffEventBase {
+  readonly type: 'conversation.summarized';
+  readonly summary: string;
+}
+
+export type HandoffEvent = ConversationEscalatedEvent | CustomerMessageWhileWaitingEvent | ConversationSummarizedEvent;
 
 /**
  * Tells the business that a conversation needs (or still has) a human.

@@ -1,14 +1,16 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   ConversationStatus,
   type ConversationHandoffRepositoryPort,
   type ConversationRepositoryPort,
   type HandoffNotifierPort,
+  type SummaryQueuePort,
 } from '../../../domain';
 import {
   CONVERSATION_HANDOFF_REPOSITORY_PORT,
   CONVERSATION_REPOSITORY_PORT,
   HANDOFF_NOTIFIER_PORT,
+  SUMMARY_QUEUE_PORT,
 } from '../../ports/injection-tokens';
 
 export type HandOffToHumanResult =
@@ -29,7 +31,10 @@ export class HandOffToHumanUseCase {
     @Inject(CONVERSATION_REPOSITORY_PORT) private readonly conversationRepository: ConversationRepositoryPort,
     @Inject(HANDOFF_NOTIFIER_PORT) private readonly handoffNotifier: HandoffNotifierPort,
     @Inject(CONVERSATION_HANDOFF_REPOSITORY_PORT) private readonly handoffs: ConversationHandoffRepositoryPort,
+    @Inject(SUMMARY_QUEUE_PORT) private readonly summaryQueue: SummaryQueuePort,
   ) {}
+
+  private readonly logger = new Logger(HandOffToHumanUseCase.name);
 
   async execute(conversationId: string, reason: string): Promise<HandOffToHumanResult> {
     // Fresh read: a tool may have handed it off earlier in the same job.
@@ -58,6 +63,15 @@ export class HandOffToHumanUseCase {
       contact: conversation.contact,
       reason,
     });
+    // Best effort: the hand-off never waits for (nor fails because of) the summary.
+    // Not awaited: with Redis down, add() waits for the reconnection instead of failing.
+    void this.summaryQueue
+      .enqueue({ tenantId: conversation.tenantId, conversationId: conversation.id })
+      .catch((error: unknown) =>
+        this.logger.warn(
+          `Could not queue the summary of conversation ${conversation.id}: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+      );
     return { outcome: 'HANDED_OFF' };
   }
 }

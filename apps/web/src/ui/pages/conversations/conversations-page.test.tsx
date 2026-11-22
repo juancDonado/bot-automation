@@ -365,3 +365,81 @@ describe('human inbox', () => {
     await waitFor(() => expect(released).toBe(true));
   });
 });
+
+describe('AI summary', () => {
+  const MESSAGE = {
+    kind: 'message',
+    id: 'm1',
+    direction: 'INBOUND',
+    content: { type: 'TEXT', text: 'Quiero cambiar la talla' },
+    deliveryStatus: 'SENT',
+    sentBy: null,
+    at: '2026-11-14T15:20:00.000Z',
+  };
+  const SUMMARY = {
+    text: 'Quiere cambiar la talla de su pedido ORD-1234.',
+    trigger: 'HANDOFF',
+    requestedByName: null,
+    at: '2026-11-14T15:21:00.000Z',
+  };
+
+  function detailWith(summary: object | null) {
+    server.use(
+      http.get('/portal/tenants/tenant_1/conversations/conv_2', () =>
+        HttpResponse.json({
+          conversation: { ...PEDRO, replyWindowEndsAt: null },
+          timeline: [MESSAGE],
+          summary,
+        }),
+      ),
+    );
+  }
+
+  it('shows the summary made when the bot handed the conversation off', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailWith(SUMMARY);
+    renderApp('/t/tenant_1/conversations/conv_2');
+
+    const card = within(await screen.findByRole('region', { name: 'Resumen' }));
+    expect(card.getByText(SUMMARY.text)).toBeInTheDocument();
+    expect(card.getByText(/al derivar/)).toBeInTheDocument();
+  });
+
+  it('asks for a summary and shows it while saying it is working', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailWith(null);
+    server.use(
+      http.post('/portal/tenants/tenant_1/conversations/conv_2/summary', async () => {
+        await delay(200);
+        detailWith({ ...SUMMARY, trigger: 'MANUAL', requestedByName: OWNER.name });
+        return HttpResponse.json({ summary: { ...SUMMARY, trigger: 'MANUAL', requestedByName: OWNER.name } });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Resumir con IA' }));
+
+    expect(await screen.findByRole('button', { name: 'Resumiendo…' })).toBeDisabled();
+    expect(await screen.findByText(SUMMARY.text)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`pedido por ${OWNER.name}`))).toBeInTheDocument();
+  });
+
+  it('says why the summary failed and lets try again', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailWith(null);
+    server.use(
+      http.post('/portal/tenants/tenant_1/conversations/conv_2/summary', () =>
+        HttpResponse.json({ message: 'No pudimos resumir la conversación: timeout' }, { status: 502 }),
+      ),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Resumir con IA' }));
+
+    expect(await screen.findByText('No pudimos resumir la conversación: timeout')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resumir con IA' })).toBeEnabled();
+  });
+});

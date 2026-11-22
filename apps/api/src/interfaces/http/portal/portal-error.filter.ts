@@ -16,6 +16,7 @@ import {
   ConversationAssignedToOtherError,
   ConversationClosedError,
   ConversationNotWithHumanError,
+  NothingToSummarizeError,
   ConversationNotFoundError,
   EmailAlreadyInUseError,
   InvalidCredentialsError,
@@ -23,6 +24,7 @@ import {
   PlanNotFoundError,
   ReplyWindowClosedError,
   SessionInvalidError,
+  SummaryFailedError,
   SubscriptionNotFoundError,
   TenantNotFoundError,
   ToolNameTakenError,
@@ -51,6 +53,7 @@ const CONFLICT = [
   ConversationAssignedToOtherError,
   ReplyWindowClosedError,
   ConversationClosedError,
+  NothingToSummarizeError,
 ];
 const UNAUTHORIZED = [InvalidCredentialsError, SessionInvalidError];
 const BAD_REQUEST = [WeakPasswordError, DomainError];
@@ -74,6 +77,7 @@ export function toPortalHttpError(error: unknown): unknown {
   if (error instanceof ChannelDeliveryError) {
     return new BadGatewayException('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.');
   }
+  if (error instanceof SummaryFailedError) return new BadGatewayException(error.message);
   if (isOneOf(error, NOT_FOUND)) return new NotFoundException(error.message);
   if (isOneOf(error, CONFLICT)) return new ConflictException(error.message);
   if (isOneOf(error, UNAUTHORIZED)) return new UnauthorizedException(error.message);

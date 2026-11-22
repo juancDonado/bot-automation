@@ -38,6 +38,7 @@ function prismaMock() {
     aiToolExecutionLog: { findMany: jest.fn().mockResolvedValue([]) },
     conversationHandoff: { findMany: jest.fn().mockResolvedValue([]) },
     conversationAssignmentEvent: { findMany: jest.fn().mockResolvedValue([]) },
+    conversationSummary: { findFirst: jest.fn().mockResolvedValue(null) },
   };
 }
 
@@ -271,6 +272,34 @@ describe('PrismaPortalConversationQuery — human inbox', () => {
     });
     expect(prisma.conversation.count).toHaveBeenCalledWith({
       where: { tenantId: 'tenant_A', status: 'WAITING_HUMAN', assignedUserId: 'u1' },
+    });
+  });
+
+  it('brings the newest AI summary with the detail', async () => {
+    prisma.conversation.findFirst.mockResolvedValue(conversationRow('conv_1'));
+    prisma.conversationSummary.findFirst.mockResolvedValue({
+      tenantId: 'tenant_A',
+      conversationId: 'conv_1',
+      text: 'Quiere cambiar la talla.',
+      trigger: 'MANUAL',
+      requestedByUserId: 'u_ana',
+      requestedByName: 'Ana',
+      createdAt: at(9),
+    });
+
+    const detail = await query.detail('tenant_A', 'conv_1');
+
+    expect(prisma.conversationSummary.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId: 'tenant_A', conversationId: 'conv_1' } }),
+    );
+    expect(detail?.aiSummary).toEqual({
+      tenantId: 'tenant_A',
+      conversationId: 'conv_1',
+      text: 'Quiere cambiar la talla.',
+      trigger: 'MANUAL',
+      requestedByUserId: 'u_ana',
+      requestedByName: 'Ana',
+      at: at(9),
     });
   });
 });

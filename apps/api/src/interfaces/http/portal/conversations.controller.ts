@@ -5,12 +5,14 @@ import {
   GetPortalConversationUseCase,
   ListPortalConversationsUseCase,
   PortalInboxUseCase,
+  RequestConversationSummaryUseCase,
   type InboxActor,
 } from '../../../application';
 import type {
   ConversationCounts,
   ConversationDetail,
   ConversationSummary,
+  ConversationSummaryRecord,
   ConversationTimelineItem,
   NormalizedMessage,
   User,
@@ -40,7 +42,22 @@ const replySchema = z.object({ text: z.string().trim().min(1).max(MAX_REPLY_LENG
 type ConversationView = Omit<ConversationSummary, 'lastMessageAt'> & { readonly lastMessageAt: string };
 type DetailConversationView = ConversationView & { readonly replyWindowEndsAt: string | null };
 type TimelineView = Omit<ConversationTimelineItem, 'at'> & { readonly at: string };
-type DetailView = { conversation: DetailConversationView; timeline: TimelineView[] };
+type SummaryView = {
+  readonly text: string;
+  readonly trigger: ConversationSummaryRecord['trigger'];
+  readonly requestedByName: string | null;
+  readonly at: string;
+};
+type DetailView = { conversation: DetailConversationView; timeline: TimelineView[]; summary: SummaryView | null };
+
+function toSummaryView(record: ConversationSummaryRecord): SummaryView {
+  return {
+    text: record.text,
+    trigger: record.trigger,
+    requestedByName: record.requestedByName,
+    at: record.at.toISOString(),
+  };
+}
 
 function toConversationView(summary: ConversationSummary): ConversationView {
   return { ...summary, lastMessageAt: summary.lastMessageAt.toISOString() };
@@ -57,6 +74,7 @@ function toDetailView(detail: ConversationDetail): DetailView {
       replyWindowEndsAt: detail.replyWindowEndsAt?.toISOString() ?? null,
     },
     timeline: detail.timeline.map(toTimelineView),
+    summary: detail.aiSummary ? toSummaryView(detail.aiSummary) : null,
   };
 }
 
@@ -85,6 +103,7 @@ export class ConversationsController {
     private readonly getConversation: GetPortalConversationUseCase,
     private readonly inbox: PortalInboxUseCase,
     private readonly countConversations: CountPortalConversationsUseCase,
+    private readonly requestSummary: RequestConversationSummaryUseCase,
   ) {}
 
   @Get()
@@ -141,6 +160,17 @@ export class ConversationsController {
     const actor = actorOf(user);
     const message = await this.inbox.reply(tenantId, conversationId, actor, text);
     return { message: toSentMessageView(message, actor) };
+  }
+
+  @Post(':conversationId/summary')
+  @HttpCode(200)
+  @PortalAccess('conversations.reply')
+  async summarize(
+    @Param('tenantId') tenantId: string,
+    @Param('conversationId') conversationId: string,
+    @CurrentUser() user: User,
+  ): Promise<{ summary: SummaryView }> {
+    return { summary: toSummaryView(await this.requestSummary.execute(tenantId, conversationId, actorOf(user))) };
   }
 
   @Post(':conversationId/release')

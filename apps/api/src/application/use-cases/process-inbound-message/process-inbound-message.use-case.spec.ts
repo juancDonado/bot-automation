@@ -129,9 +129,12 @@ describe('ProcessInboundMessageUseCase', () => {
     useCase = new ProcessInboundMessageUseCase(
       new ResolveTenantContextUseCase(tenantRepository),
       new ExecuteAIToolCallUseCase(toolRegistry, executionLog),
-      new HandOffToHumanUseCase(conversationRepository, handoffNotifier, {
-        record: jest.fn().mockResolvedValue(undefined),
-      }),
+      new HandOffToHumanUseCase(
+        conversationRepository,
+        handoffNotifier,
+        { record: jest.fn().mockResolvedValue(undefined) },
+        { enqueue: jest.fn().mockResolvedValue(undefined) },
+      ),
       new ReplySenderService(new ChannelAdapterRegistryService([whatsapp]), messageRepository),
       toolRegistry,
       conversationRepository,

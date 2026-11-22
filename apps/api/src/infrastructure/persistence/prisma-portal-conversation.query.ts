@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type {
   ConversationCounts,
+  ConversationSummaryRecord,
   ConversationDetail,
   ConversationListFilter,
   ConversationPage,
@@ -109,7 +110,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       return null;
     }
 
-    const [newestMessages, tools, handoffs, assignments, lastInbound] = await Promise.all([
+    const [newestMessages, tools, handoffs, assignments, lastInbound, aiSummary] = await Promise.all([
       this.prisma.message.findMany({
         where: { conversationId, tenantId },
         orderBy: { createdAt: 'desc' },
@@ -132,6 +133,10 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
         where: { conversationId, tenantId, direction: 'INBOUND' },
         orderBy: { createdAt: 'desc' },
         select: { createdAt: true },
+      }),
+      this.prisma.conversationSummary.findFirst({
+        where: { tenantId, conversationId },
+        orderBy: { createdAt: 'desc' },
       }),
     ]);
 
@@ -175,7 +180,12 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       handoffs: new Set(handoffs.length > 0 ? [conversationId] : []),
     };
     const replyWindowEndsAt = lastInbound ? new Date(lastInbound.createdAt.getTime() + REPLY_WINDOW_MS) : null;
-    return { summary: this.toSummary(row, flags), timeline, replyWindowEndsAt };
+    return {
+      summary: this.toSummary(row, flags),
+      timeline,
+      replyWindowEndsAt,
+      aiSummary: aiSummaryOf(aiSummary),
+    };
   }
 
   async counts(tenantId: string, viewerUserId: string): Promise<ConversationCounts> {
@@ -236,4 +246,20 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       assignee: row.assignedUser ? { id: row.assignedUser.id, name: row.assignedUser.name } : null,
     };
   }
+}
+
+type SummaryRow = Prisma.ConversationSummaryGetPayload<object>;
+
+function aiSummaryOf(row: SummaryRow | null): ConversationSummaryRecord | null {
+  return row
+    ? {
+        tenantId: row.tenantId,
+        conversationId: row.conversationId,
+        text: row.text,
+        trigger: row.trigger,
+        requestedByUserId: row.requestedByUserId,
+        requestedByName: row.requestedByName,
+        at: row.createdAt,
+      }
+    : null;
 }

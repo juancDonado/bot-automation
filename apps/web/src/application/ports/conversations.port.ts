@@ -1,4 +1,10 @@
-import type { ConversationCounts, ConversationFilter, ConversationSummary, TimelineItem } from '@/domain/conversation';
+import type {
+  ConversationCounts,
+  ConversationFilter,
+  ConversationSummary,
+  ConversationSummaryView,
+  TimelineItem,
+} from '@/domain/conversation';
 
 export interface ConversationPage {
   readonly items: readonly ConversationSummary[];
@@ -11,6 +17,8 @@ export interface ConversationDetail {
   readonly timeline: readonly TimelineItem[];
   /** Last customer message + 24 h; null when the customer never wrote. */
   readonly replyWindowEndsAt: Date | null;
+  /** Newest AI summary, if any. */
+  readonly summary: ConversationSummaryView | null;
 }
 
 export interface ConversationsPort {
@@ -23,4 +31,6 @@ export interface ConversationsPort {
   reply(tenantId: string, conversationId: string, text: string): Promise<TimelineItem>;
   /** Gives it back to the bot. */
   release(tenantId: string, conversationId: string): Promise<ConversationDetail>;
+  /** A fresh AI summary (one from the last minute is returned as is). */
+  summarize(tenantId: string, conversationId: string): Promise<ConversationSummaryView>;
 }

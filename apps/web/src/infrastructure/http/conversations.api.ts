@@ -5,6 +5,7 @@ import {
   conversationDetailSchema,
   conversationPageSchema,
   sentMessageSchema,
+  summaryResponseSchema,
 } from './dto/conversations.schema';
 
 export function createConversationsApi(client: ApiClient): ConversationsPort {
@@ -25,6 +26,8 @@ export function createConversationsApi(client: ApiClient): ConversationsPort {
     take: (tenantId, conversationId) => client.post(`${one(tenantId, conversationId)}/take`, conversationDetailSchema),
     reply: (tenantId, conversationId, text) =>
       client.post(`${one(tenantId, conversationId)}/messages`, sentMessageSchema, { text }),
+    summarize: (tenantId, conversationId) =>
+      client.post(`${one(tenantId, conversationId)}/summary`, summaryResponseSchema),
     release: (tenantId, conversationId) =>
       client.post(`${one(tenantId, conversationId)}/release`, conversationDetailSchema),
   };

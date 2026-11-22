@@ -52,6 +52,14 @@ export interface ConversationCounts {
 
 export type AssignmentEventType = 'TAKEN' | 'TRANSFERRED' | 'RELEASED';
 
+/** AI summary of a conversation: made on hand-off, or asked for from the inbox. */
+export interface ConversationSummaryView {
+  readonly text: string;
+  readonly trigger: 'HANDOFF' | 'MANUAL';
+  readonly requestedByName: string | null;
+  readonly at: Date;
+}
+
 export interface ConversationFilter {
   readonly search?: string;
   readonly status?: ConversationStatus;

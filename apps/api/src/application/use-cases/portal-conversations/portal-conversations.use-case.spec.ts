@@ -45,6 +45,7 @@ describe('GetPortalConversationUseCase', () => {
       },
       timeline: [],
       replyWindowEndsAt: null,
+      aiSummary: null,
     };
     query.detail.mockResolvedValue(detail);
 

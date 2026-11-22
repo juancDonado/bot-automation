@@ -289,6 +289,27 @@ model ConversationAssignmentEvent {
   @@map("conversation_assignment_events")
 }
 
+enum SummaryTrigger {
+  HANDOFF
+  MANUAL
+}
+
+/// AI summaries of a conversation for the human inbox (generated on hand-off
+/// or asked for from the portal). History is kept; the portal shows the newest.
+model ConversationSummary {
+  id                String         @id @default(cuid())
+  tenantId          String
+  conversationId    String
+  text              String
+  trigger           SummaryTrigger
+  requestedByUserId String?
+  requestedByName   String?
+  createdAt         DateTime       @default(now())
+
+  @@index([tenantId, conversationId, createdAt])
+  @@map("conversation_summaries")
+}
+
 /// One row each time a conversation is handed to a human (written by
 /// HandOffToHumanUseCase). Feeds the "handed off" portal metric; the
 /// conversation's current status alone cannot count hand-offs over time.
