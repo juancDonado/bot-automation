@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { ADMIN, aiEngineIs, OWNER, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
@@ -363,5 +363,167 @@ describe('AI engine', () => {
 
     expect(await screen.findByText('No tenés acceso a esta sección')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Motor de IA' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Probá tu bot', () => {
+  beforeEach(() => {
+    signedInAs(ADMIN);
+    tenantsAre();
+  });
+
+  /** Answers the playground and records every request body. */
+  function playgroundAnswers(...replies: object[]) {
+    const bodies: { systemPrompt: string; history: unknown[]; message: string }[] = [];
+    server.use(
+      http.post(`${BASE}/bot/test`, async ({ request }) => {
+        bodies.push((await request.json()) as (typeof bodies)[number]);
+        return HttpResponse.json(replies[Math.min(bodies.length - 1, replies.length - 1)]);
+      }),
+    );
+    return bodies;
+  }
+
+  it('tries the prompt being edited, without saving it, and shows what the bot would do', async () => {
+    botIs();
+    const bodies = playgroundAnswers({
+      reply: 'Sí, te tomo el pedido.',
+      outcome: 'REPLIED',
+      actions: [{ tool: 'crear_pedido', arguments: { producto: 'remera' }, simulated: true, succeeded: true }],
+    });
+    const app = renderApp('/t/tenant_1/bot');
+    const prompt = await region('Prompt del negocio');
+    await app.user.clear(prompt.getByLabelText('Prompt'));
+    await app.user.type(prompt.getByLabelText('Prompt'), 'Borrador sin guardar');
+
+    const playground = await region('Probá tu bot');
+    await app.user.type(playground.getByLabelText('Mensaje de prueba'), 'Quiero una remera{Enter}');
+
+    expect(await playground.findByText('Sí, te tomo el pedido.')).toBeInTheDocument();
+    expect(playground.getByText('Llamaría a crear_pedido (simulado)')).toBeInTheDocument();
+    expect(bodies).toEqual([{ systemPrompt: 'Borrador sin guardar', history: [], message: 'Quiero una remera' }]);
+  });
+
+  it('sends the previous turns and starts over with "Reiniciar"', async () => {
+    botIs();
+    const bodies = playgroundAnswers(
+      { reply: 'Hola, ¿en qué te ayudo?', outcome: 'REPLIED', actions: [] },
+      {
+        reply: 'Te paso con alguien.',
+        outcome: 'WOULD_HAND_OFF',
+        actions: [{ tool: 'escalate_to_human', arguments: {}, simulated: true, succeeded: true }],
+      },
+    );
+    const app = renderApp('/t/tenant_1/bot');
+    const playground = await region('Probá tu bot');
+    const box = playground.getByLabelText('Mensaje de prueba');
+
+    await app.user.type(box, 'Hola{Enter}');
+    await playground.findByText('Hola, ¿en qué te ayudo?');
+    await app.user.type(box, 'Quiero hablar con alguien{Enter}');
+
+    expect(await playground.findByText('Derivaría a un humano (simulado)')).toBeInTheDocument();
+    expect(bodies[1]?.history).toEqual([
+      { from: 'customer', text: 'Hola' },
+      { from: 'bot', text: 'Hola, ¿en qué te ayudo?' },
+    ]);
+    await app.user.click(playground.getByRole('button', { name: 'Reiniciar' }));
+    expect(playground.queryByText('Hola, ¿en qué te ayudo?')).not.toBeInTheDocument();
+  });
+
+  it('says why the bot could not answer and gives the text back', async () => {
+    botIs();
+    server.use(
+      http.post(`${BASE}/bot/test`, () =>
+        HttpResponse.json(
+          { message: 'No pudimos probar el bot: revisá la configuración del motor de IA de la empresa.' },
+          { status: 502 },
+        ),
+      ),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+    const playground = await region('Probá tu bot');
+
+    await app.user.type(playground.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
+
+    expect(
+      await playground.findByText('No pudimos probar el bot: revisá la configuración del motor de IA de la empresa.'),
+    ).toBeInTheDocument();
+    expect(playground.getByLabelText('Mensaje de prueba')).toHaveValue('Hola');
+  });
+
+  it('never sends more than the last 19 turns', async () => {
+    botIs();
+    let calls = 0;
+    const bodies: { history: unknown[] }[] = [];
+    server.use(
+      http.post(`${BASE}/bot/test`, async ({ request }) => {
+        bodies.push((await request.json()) as { history: unknown[] });
+        calls += 1;
+        return HttpResponse.json({ reply: `Respuesta ${calls}`, outcome: 'REPLIED', actions: [] });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+    const playground = await region('Probá tu bot');
+    const box = playground.getByLabelText('Mensaje de prueba');
+
+    for (let index = 1; index <= 11; index += 1) {
+      await app.user.type(box, `Pregunta ${index}{Enter}`);
+      await playground.findByText(`Respuesta ${index}`);
+    }
+
+    expect(bodies.at(-1)?.history).toHaveLength(19);
+  });
+
+  it('cannot start over while the bot is answering', async () => {
+    botIs();
+    server.use(
+      http.post(`${BASE}/bot/test`, async () => {
+        await delay(300);
+        return HttpResponse.json({ reply: 'Hola', outcome: 'REPLIED', actions: [] });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+    const playground = await region('Probá tu bot');
+
+    await app.user.type(playground.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
+
+    expect(await playground.findByText('escribiendo…')).toBeInTheDocument();
+    expect(playground.getByRole('button', { name: 'Reiniciar' })).toBeDisabled();
+  });
+
+  it('forgets the draft of a company after visiting another one', async () => {
+    botIs();
+    aiEngineIs(undefined, 'tenant_2');
+    server.use(
+      http.get('/portal/tenants/tenant_2', () =>
+        HttpResponse.json({ ...ADMIN_VIEW, id: 'tenant_2', name: 'Dental Sonrisa' }),
+      ),
+      http.get('/portal/tenants/tenant_2/tools', () => HttpResponse.json({ tools: [] })),
+    );
+    const bodies: { systemPrompt: string }[] = [];
+    server.use(
+      http.post(`${BASE}/bot/test`, async ({ request }) => {
+        bodies.push((await request.json()) as { systemPrompt: string });
+        return HttpResponse.json({ reply: 'Hola', outcome: 'REPLIED', actions: [] });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+    const prompt = await region('Prompt del negocio');
+    await app.user.clear(prompt.getByLabelText('Prompt'));
+    await app.user.type(prompt.getByLabelText('Prompt'), 'Borrador de A');
+
+    await screen.findByRole('option', { name: 'Dental Sonrisa' });
+    await app.user.selectOptions(screen.getByLabelText('Empresa'), 'Dental Sonrisa');
+    await waitFor(() => expect(app.href()).toBe('/t/tenant_2/bot'));
+    await screen.findByRole('option', { name: 'Casa Nébula' });
+    await app.user.selectOptions(screen.getByLabelText('Empresa'), 'Casa Nébula');
+    await waitFor(() => expect(app.href()).toBe('/t/tenant_1/bot'));
+
+    const playground = await region('Probá tu bot');
+    await app.user.type(playground.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]?.systemPrompt).toBe('Sos el asistente de Casa Nébula.');
   });
 });

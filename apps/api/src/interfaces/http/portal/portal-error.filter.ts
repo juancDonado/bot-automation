@@ -12,6 +12,7 @@ import { BaseExceptionFilter } from '@nestjs/core';
 import {
   AdminAlreadyExistsError,
   AiEngineConfigInvalidError,
+  BotTestFailedError,
   ChannelNotConfiguredError,
   ConversationAssignedToOtherError,
   ConversationClosedError,
@@ -77,7 +78,9 @@ export function toPortalHttpError(error: unknown): unknown {
   if (error instanceof ChannelDeliveryError) {
     return new BadGatewayException('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.');
   }
-  if (error instanceof SummaryFailedError) return new BadGatewayException(error.message);
+  if (error instanceof SummaryFailedError || error instanceof BotTestFailedError) {
+    return new BadGatewayException(error.message);
+  }
   if (isOneOf(error, NOT_FOUND)) return new NotFoundException(error.message);
   if (isOneOf(error, CONFLICT)) return new ConflictException(error.message);
   if (isOneOf(error, UNAUTHORIZED)) return new UnauthorizedException(error.message);

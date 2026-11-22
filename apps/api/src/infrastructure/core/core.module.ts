@@ -5,6 +5,7 @@ import {
   ExecuteAIToolCallUseCase,
   HumanAgentUseCase,
   AiEngineResolver,
+  BotTurnService,
   SummarizeConversationUseCase,
   ProcessInboundMessageUseCase,
   ReplySenderService,
@@ -31,6 +32,7 @@ import { PersistenceModule } from '../persistence/persistence.module';
   imports: [PersistenceModule, AiModule, ChannelsModule, ToolsModule, HandoffModule],
   providers: [
     AiEngineResolver,
+    BotTurnService,
     SummarizeConversationUseCase,
     AiToolHandlerRegistryService,
     ChannelAdapterRegistryService,
@@ -42,6 +44,7 @@ import { PersistenceModule } from '../persistence/persistence.module';
   ],
   exports: [
     AiEngineResolver,
+    BotTurnService,
     SummarizeConversationUseCase,
     AiToolHandlerRegistryService,
     ChannelAdapterRegistryService,

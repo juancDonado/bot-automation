@@ -13,6 +13,7 @@ import { ToolsController } from './tools.controller';
 import { UsersController } from './users.controller';
 import { PortalCoreModule } from '../../../infrastructure/core/portal-core.module';
 import { AiEngineController } from './ai-engine.controller';
+import { BotPlaygroundController } from './bot-playground.controller';
 import { AuthController } from './auth.controller';
 import { ConversationsController } from './conversations.controller';
 import { MetricsController } from './metrics.controller';
@@ -44,6 +45,7 @@ function loginEmailTracker(req: Record<string, unknown>): Promise<string> {
   ],
   controllers: [
     AiEngineController,
+    BotPlaygroundController,
     AuthController,
     ConversationsController,
     MetricsController,

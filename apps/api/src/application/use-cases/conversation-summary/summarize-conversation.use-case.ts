@@ -16,6 +16,7 @@ import {
   systemClock,
 } from '../../../domain';
 import { ConversationNotFoundError, NothingToSummarizeError, SummaryFailedError } from '../../errors/application.error';
+import { ENGINE_MISCONFIGURED, ENGINE_UNAVAILABLE } from '../../errors/engine-messages';
 import {
   CLOCK,
   CONVERSATION_SUMMARY_REPOSITORY_PORT,
@@ -28,8 +29,6 @@ export const SUMMARY_PROMPT =
 export const SUMMARY_MAX_CHARS = 600;
 export const SUMMARY_CONTEXT_MESSAGES = 40;
 
-const ENGINE_UNAVAILABLE = 'el motor de IA no está disponible, probá en unos minutos.';
-const ENGINE_MISCONFIGURED = 'revisá la configuración del motor de IA de la empresa.';
 const NO_TEXT = 'el motor de IA no devolvió un resumen, probá de nuevo.';
 
 type MessageItem = Extract<ConversationTimelineItem, { kind: 'message' }>;
