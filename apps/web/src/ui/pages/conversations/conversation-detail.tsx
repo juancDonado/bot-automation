@@ -120,9 +120,13 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
           ))}
         </ol>
       )}
-      {!canReply ? null : withHuman && !heldByOther ? (
+      {!canReply ? null : withHuman ? (
+        // Stays mounted when someone else takes it: the draft is kept, only locked.
         <ReplyBox
           replyWindowEndsAt={replyWindowEndsAt}
+          blockedReason={
+            heldByOther ? `La atiende ${conversation.assignee?.name ?? 'otra persona'}: tomala para responder.` : null
+          }
           sending={send.isPending}
           error={send.isError ? messageOf(send.error) : null}
           onSend={(text) =>
@@ -135,12 +139,10 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
       ) : conversation.status === ConversationStatus.CLOSED ||
         conversation.status === ConversationStatus.ARCHIVED ? null : (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted px-[18px] py-3 text-sm text-muted-foreground">
-          <span>
-            {heldByOther ? `La atiende ${conversation.assignee?.name ?? 'otra persona'}` : 'El bot está atendiendo'}
-          </span>
+          <span>El bot está atendiendo</span>
           <Button size="sm" variant="outline" disabled={take.isPending} onClick={() => take.mutate()}>
             <Hand className="h-3.5 w-3.5" aria-hidden />
-            {heldByOther ? 'Tomar para responder' : 'Tomar y responder'}
+            Tomar y responder
           </Button>
         </div>
       )}

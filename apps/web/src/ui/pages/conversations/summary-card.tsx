@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { useId } from 'react';
 import type { ConversationSummaryView } from '@/domain/conversation';
 import { Button } from '@/ui/components/ui/button';
-import { formatDateTime } from '@/ui/lib/format';
+import { formatDateTime, formatRelative } from '@/ui/lib/format';
 
 interface SummaryCardProps {
   summary: ConversationSummaryView | null;
@@ -30,7 +30,7 @@ export function SummaryCard({ summary, busy, error, onSummarize }: SummaryCardPr
           </span>
           {summary ? (
             <span className="text-muted-foreground">
-              · {origin} · {formatDateTime(summary.at)}
+              · {origin} · <time title={formatDateTime(summary.at)}>{formatRelative(summary.at, new Date())}</time>
             </span>
           ) : null}
         </p>

@@ -50,4 +50,13 @@ describe('ReplySenderService', () => {
 
     expect(messages.discard).not.toHaveBeenCalled();
   });
+
+  it('reports a network failure of a person’s message as a channel failure, and drops it', async () => {
+    whatsapp.sendOutbound.mockRejectedValue(new TypeError('fetch failed'));
+
+    await expect(
+      sender.send(CONTEXT, CONVERSATION, 'Hola', undefined, { userId: 'u_ana', name: 'Ana' }),
+    ).rejects.toBeInstanceOf(ChannelDeliveryError);
+    expect(messages.discard).toHaveBeenCalled();
+  });
 });

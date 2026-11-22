@@ -65,6 +65,34 @@ describe('hand-off alert', () => {
     expect(document.title).toBe('(2) Bot Portal');
   });
 
+  it('closes the audio it opened for the chime', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const close = vi.fn(() => Promise.resolve());
+    class FakeAudioContext {
+      currentTime = 0;
+      destination = {};
+      close = close;
+      createOscillator() {
+        return { frequency: { value: 0 }, connect: (node: object) => node, start: vi.fn(), stop: vi.fn() };
+      }
+      createGain() {
+        return { gain: { value: 0 }, connect: (node: object) => node };
+      }
+    }
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    signedInAs(OWNER);
+    conversationCountsAre(counts(1));
+    emptyLists();
+    renderApp('/t/tenant_1/conversations');
+    await waitFor(() => expect(document.title).toBe('(1) Bot Portal'));
+
+    conversationCountsAre(counts(2));
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it('stays quiet when alerts are muted', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     localStorage.setItem('inbox-alerts', 'off');

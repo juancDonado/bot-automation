@@ -1,4 +1,19 @@
-import { initials } from './format';
+import { formatRelative, initials } from './format';
+
+describe('formatRelative', () => {
+  const now = new Date('2026-11-22T12:00:00Z');
+  const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000);
+
+  it.each([
+    [10, 'recién'],
+    [3 * 60, 'hace 3 min'],
+    [2 * 3600 + 60, 'hace 2 h'],
+    [3 * 86400, 'hace 3 días'],
+    [86400, 'hace 1 día'],
+  ])('%i seconds ago reads "%s"', (seconds, text) => {
+    expect(formatRelative(ago(seconds), now)).toBe(text);
+  });
+});
 
 describe('initials', () => {
   it('takes the first letter of the first two words, uppercased', () => {

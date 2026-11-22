@@ -1,5 +1,10 @@
 import { UnrecoverableError, type Job } from 'bullmq';
-import { NothingToSummarizeError, type SummarizeConversationUseCase, SummaryFailedError } from '../../application';
+import {
+  ConversationNotFoundError,
+  NothingToSummarizeError,
+  type SummarizeConversationUseCase,
+  SummaryFailedError,
+} from '../../application';
 import type { ConversationRepositoryPort, HandoffNotifierPort } from '../../domain';
 import { ChannelType, Conversation, ConversationStatus } from '../../domain';
 import { SummaryProcessor } from './summary.processor';
@@ -70,5 +75,11 @@ describe('SummaryProcessor', () => {
 
     await expect(processor.process(JOB)).resolves.toBeUndefined();
     expect(notifier.notify).not.toHaveBeenCalled();
+  });
+
+  it('ends quietly when the conversation no longer exists', async () => {
+    execute.mockRejectedValue(new ConversationNotFoundError('tenant_1', 'conv_1'));
+
+    await expect(processor.process(JOB)).resolves.toBeUndefined();
   });
 });

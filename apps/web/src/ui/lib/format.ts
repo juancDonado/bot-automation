@@ -41,3 +41,13 @@ const DATE_TIME = new Intl.DateTimeFormat('es-AR', {
 export function formatDateTime(date: Date): string {
   return DATE_TIME.format(date);
 }
+
+/** "recién", "hace 3 min", "hace 2 h", "hace 3 días" (Spanish, for timestamps in cards). */
+export function formatRelative(date: Date, now: Date): string {
+  const seconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000));
+  if (seconds < 60) return 'recién';
+  if (seconds < 3600) return `hace ${Math.floor(seconds / 60)} min`;
+  if (seconds < 86400) return `hace ${Math.floor(seconds / 3600)} h`;
+  const days = Math.floor(seconds / 86400);
+  return `hace ${days} ${days === 1 ? 'día' : 'días'}`;
+}

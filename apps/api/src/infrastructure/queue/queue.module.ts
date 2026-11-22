@@ -22,6 +22,8 @@ import { SubscriptionExpiryProcessor, SubscriptionExpiryScheduler } from './subs
         connection: new Redis(config.getOrThrow<string>('REDIS_URL'), { maxRetriesPerRequest: null }),
       }),
     }),
+    // SUMMARIES_QUEUE is also registered by SummaryQueueModule (the producer, used by HandoffModule);
+    // here it backs the worker. Both share the root connection.
     BullModule.registerQueue({ name: INBOUND_MESSAGES_QUEUE }, { name: MAINTENANCE_QUEUE }, { name: SUMMARIES_QUEUE }),
     CoreModule,
     PortalCoreModule,

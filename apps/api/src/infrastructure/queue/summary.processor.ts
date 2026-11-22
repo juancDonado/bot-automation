@@ -2,6 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject } from '@nestjs/common';
 import { type Job, UnrecoverableError } from 'bullmq';
 import {
+  ConversationNotFoundError,
   CONVERSATION_REPOSITORY_PORT,
   HANDOFF_NOTIFIER_PORT,
   NothingToSummarizeError,
@@ -28,7 +29,8 @@ export class SummaryProcessor extends WorkerHost {
     try {
       summary = (await this.summarize.execute({ tenantId, conversationId, trigger: 'HANDOFF' })).text;
     } catch (error) {
-      if (error instanceof NothingToSummarizeError) return;
+      // Nothing to do, and retrying will not change it.
+      if (error instanceof NothingToSummarizeError || error instanceof ConversationNotFoundError) return;
       if (error instanceof SummaryFailedError && !error.retryable) throw new UnrecoverableError(error.message);
       throw error;
     }

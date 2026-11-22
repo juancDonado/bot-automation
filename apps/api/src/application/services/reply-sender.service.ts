@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   businessParticipant,
+  ChannelDeliveryError,
   type Conversation,
   MessageDeliveryStatus,
   MessageDirection,
@@ -64,7 +65,9 @@ export class ReplySenderService {
     } catch (error) {
       // Nothing resends a person's message: drop it so it never shows as "sending" forever.
       await this.messageRepository.discard(tenantContext.tenantId, pending.id);
-      throw error;
+      // A network failure (fetch rejected) is still "the channel did not take it" for the portal.
+      if (error instanceof ChannelDeliveryError) throw error;
+      throw new ChannelDeliveryError(`Network error: ${error instanceof Error ? error.message : String(error)}`, true);
     }
   }
 

@@ -38,6 +38,8 @@ function chime(): void {
       oscillator.start(start);
       oscillator.stop(start + 0.15);
     });
+    // Browsers cap open audio contexts: close it once both tones ended.
+    setTimeout(() => void context.close().catch(() => undefined), 600);
   } catch {
     // No sound available.
   }
