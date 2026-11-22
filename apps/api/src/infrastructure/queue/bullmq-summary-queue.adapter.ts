@@ -12,7 +12,10 @@ export class BullMqSummaryQueue implements SummaryQueuePort {
     await this.queue.add(SUMMARIZE_CONVERSATION_JOB, job, {
       // BullMQ rejects ":" in custom ids.
       jobId: `summary-${job.conversationId}-${Date.now()}`,
-      attempts: 2,
+      // Lets the inbound job finish writing the hand-off (tool log, farewell) before summarizing.
+      delay: 5_000,
+      // First try + 2 retries.
+      attempts: 3,
       backoff: { type: 'exponential', delay: 10_000 },
       removeOnComplete: true,
       removeOnFail: 100,

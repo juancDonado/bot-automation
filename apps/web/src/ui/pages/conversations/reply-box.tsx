@@ -6,6 +6,8 @@ import { Textarea } from '@/ui/components/ui/textarea';
 import { cn } from '@/ui/lib/cn';
 
 const MAX_LENGTH = 4096;
+const NEVER_WROTE =
+  'El cliente todavía no escribió: Meta no permite iniciar la conversación desde acá, hay que esperar su mensaje.';
 const WINDOW_CLOSED =
   'Pasaron más de 24 h desde el último mensaje del cliente: Meta no permite escribirle hasta que vuelva a escribir.';
 
@@ -13,15 +15,18 @@ interface ReplyBoxProps {
   replyWindowEndsAt: Date | null;
   sending: boolean;
   error: string | null;
+  /** Why the box is locked (someone else attends it); the draft is kept. */
+  blockedReason?: string | null;
   /** Resolves true when the message was accepted (the box is cleared then). */
   onSend: (text: string) => Promise<boolean>;
 }
 
 /** Where the agent writes to the customer: Enter sends, Shift+Enter adds a line. */
-export function ReplyBox({ replyWindowEndsAt, sending, error, onSend }: ReplyBoxProps) {
+export function ReplyBox({ replyWindowEndsAt, sending, error, blockedReason = null, onSend }: ReplyBoxProps) {
   const [text, setText] = useState('');
   const window = replyWindowLabel(replyWindowEndsAt, new Date());
-  const canSend = window.open && !sending && text.trim().length > 0;
+  const writable = window.open && blockedReason === null;
+  const canSend = writable && !sending && text.trim().length > 0;
 
   const send = async () => {
     if (!canSend) return;
@@ -49,7 +54,7 @@ export function ReplyBox({ replyWindowEndsAt, sending, error, onSend }: ReplyBox
           className="min-h-11 flex-1 resize-none"
           rows={2}
           maxLength={MAX_LENGTH}
-          disabled={!window.open}
+          disabled={!writable}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
@@ -60,7 +65,8 @@ export function ReplyBox({ replyWindowEndsAt, sending, error, onSend }: ReplyBox
         </Button>
       </div>
       <p className={cn('text-xs', window.urgent ? 'text-warning' : 'text-muted-foreground')}>
-        {window.open ? `Ventana abierta · ${window.text}` : WINDOW_CLOSED}
+        {blockedReason ??
+          (window.open ? `Ventana abierta · ${window.text}` : replyWindowEndsAt === null ? NEVER_WROTE : WINDOW_CLOSED)}
       </p>
     </div>
   );

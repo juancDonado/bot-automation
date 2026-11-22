@@ -262,8 +262,8 @@ describe('human inbox', () => {
     );
     const app = renderApp('/t/tenant_1/conversations/conv_2');
 
-    expect(await screen.findByText('La atiende Juan')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Respuesta' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/La atiende Juan/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Respuesta' })).toBeDisabled();
     await app.user.click(screen.getByRole('button', { name: 'Tomar conversación' }));
 
     await waitFor(() => expect(taken).toBe(true));
@@ -328,6 +328,32 @@ describe('human inbox', () => {
     await app.user.click(await screen.findByRole('button', { name: 'Tomar conversación' }));
 
     await waitFor(() => expect(taken).toBe(true));
+  });
+
+  it('keeps the draft when someone else takes the conversation', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: OWNER.id, name: OWNER.name }));
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+    const box = await screen.findByRole('textbox', { name: 'Respuesta' });
+    await app.user.type(box, 'Hola, te escribo');
+
+    detailIs(held({ id: 'u_juan', name: 'Juan' }));
+    await app.user.click(screen.getByRole('button', { name: 'Actualizar' }));
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Respuesta' })).toBeDisabled());
+    expect(screen.getByRole('textbox', { name: 'Respuesta' })).toHaveValue('Hola, te escribo');
+    expect(screen.getByText(/La atiende Juan/)).toBeInTheDocument();
+  });
+
+  it('explains that the customer has to write first when they never did', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: OWNER.id, name: OWNER.name }, null));
+    renderApp('/t/tenant_1/conversations/conv_2');
+
+    expect(await screen.findByRole('textbox', { name: 'Respuesta' })).toBeDisabled();
+    expect(screen.getByText(/El cliente todavía no escribió/)).toBeInTheDocument();
   });
 
   it('does not let write once Meta closed the 24 h window', async () => {

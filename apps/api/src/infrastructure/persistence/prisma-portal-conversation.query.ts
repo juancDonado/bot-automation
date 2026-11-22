@@ -66,7 +66,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       });
     }
     if (filter.view === 'unassigned') where.push({ status: 'WAITING_HUMAN', assignedUserId: null });
-    if (filter.view === 'mine') where.push({ assignedUserId: filter.viewerUserId ?? '' });
+    if (filter.view === 'mine') where.push({ status: 'WAITING_HUMAN', assignedUserId: filter.viewerUserId ?? '' });
     if (filter.onlyLeads) {
       where.push({ id: { in: await this.leadConversationIds(tenantId) } });
     }
@@ -193,9 +193,18 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       this.prisma.conversation.count({ where: { tenantId } }),
       this.prisma.conversation.count({ where: { tenantId, status: 'WAITING_HUMAN', assignedUserId: null } }),
       this.prisma.conversation.count({ where: { tenantId, status: 'WAITING_HUMAN', assignedUserId: viewerUserId } }),
-      this.leadConversationIds(tenantId),
+      this.countLeadConversations(tenantId),
     ]);
-    return { all, unassigned, mine, leads: leads.length };
+    return { all, unassigned, mine, leads };
+  }
+
+  /** Polled every 15 s by every open portal: counted in the database, not by loading the ids. */
+  private async countLeadConversations(tenantId: string): Promise<number> {
+    const [row] = await this.prisma.$queryRaw<{ leads: number }[]>`
+      SELECT COUNT(DISTINCT "conversationId")::int AS leads
+      FROM "ai_tool_execution_logs"
+      WHERE "tenantId" = ${tenantId} AND "countedAsLead" = true`;
+    return row?.leads ?? 0;
   }
 
   private async leadConversationIds(tenantId: string): Promise<string[]> {

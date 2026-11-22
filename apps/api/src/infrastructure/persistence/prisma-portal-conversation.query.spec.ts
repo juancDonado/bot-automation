@@ -39,6 +39,7 @@ function prismaMock() {
     conversationHandoff: { findMany: jest.fn().mockResolvedValue([]) },
     conversationAssignmentEvent: { findMany: jest.fn().mockResolvedValue([]) },
     conversationSummary: { findFirst: jest.fn().mockResolvedValue(null) },
+    $queryRaw: jest.fn().mockResolvedValue([{ leads: 0 }]),
   };
 }
 
@@ -197,7 +198,7 @@ describe('PrismaPortalConversationQuery — human inbox', () => {
   it('the mine view keeps the conversations assigned to whoever looks', async () => {
     await query.list('tenant_A', { limit: 20, view: 'mine', viewerUserId: 'u1' });
 
-    expect(listWhere()).toContainEqual({ assignedUserId: 'u1' });
+    expect(listWhere()).toContainEqual({ status: 'WAITING_HUMAN', assignedUserId: 'u1' });
   });
 
   it('a summary names its assignee, or null when nobody (or a deleted user) holds it', async () => {
@@ -264,9 +265,10 @@ describe('PrismaPortalConversationQuery — human inbox', () => {
 
   it('counts all, unassigned, mine and leads for the viewer', async () => {
     prisma.conversation.count.mockResolvedValueOnce(128).mockResolvedValueOnce(3).mockResolvedValueOnce(2);
-    prisma.aiToolExecutionLog.findMany.mockResolvedValue([{ conversationId: 'a' }, { conversationId: 'b' }]);
+    prisma.$queryRaw.mockResolvedValue([{ leads: 2 }]);
 
     await expect(query.counts('tenant_A', 'u1')).resolves.toEqual({ all: 128, unassigned: 3, mine: 2, leads: 2 });
+    expect(prisma.aiToolExecutionLog.findMany).not.toHaveBeenCalled();
     expect(prisma.conversation.count).toHaveBeenCalledWith({
       where: { tenantId: 'tenant_A', status: 'WAITING_HUMAN', assignedUserId: null },
     });

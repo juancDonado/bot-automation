@@ -43,7 +43,7 @@
             {
               "id": "c7e1a2b3-4d5f-4a6b-8c9d-0e1f2a3b4c31",
               "name": "aviso",
-              "value": "={{ $json.body.type === 'conversation.escalated' ? 'DERIVACIÓN A HUMANO' : 'MENSAJE NUEVO (esperando humano)' }} | {{ $json.body.contact.displayName || $json.body.contact.externalId }} ({{ $json.body.channel }}) | {{ $json.body.type === 'conversation.escalated' ? 'Motivo: ' + $json.body.reason : 'Mensaje: ' + ($json.body.content.text || '[' + $json.body.content.type + ']') }}",
+              "value": "={{ $json.body.type === 'conversation.escalated' ? 'DERIVACIÓN A HUMANO' : $json.body.type === 'conversation.summarized' ? 'RESUMEN LISTO' : 'MENSAJE NUEVO (esperando humano)' }} | {{ $json.body.contact.displayName || $json.body.contact.externalId }} ({{ $json.body.channel }}) | {{ $json.body.type === 'conversation.escalated' ? 'Motivo: ' + $json.body.reason : $json.body.type === 'conversation.summarized' ? 'Resumen: ' + $json.body.summary : 'Mensaje: ' + ($json.body.content.text || '[' + $json.body.content.type + ']') }}",
               "type": "string"
             },
             {
