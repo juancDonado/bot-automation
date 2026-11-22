@@ -12,12 +12,15 @@ import { useSession } from '@/ui/session';
 import { AssignmentActions } from './assignment-actions';
 import { LIVE_DETAIL } from './live';
 import { ReplyBox } from './reply-box';
+import { SummaryCard } from './summary-card';
 import { TimelineEntry } from './timeline-item';
 
 const SEND_FAILED = 'No pudimos enviar el mensaje. Probá de nuevo.';
 
-function messageOf(error: unknown): string {
-  return error instanceof ApiError && error.message ? error.message : SEND_FAILED;
+const SUMMARY_FAILED = 'No pudimos resumir la conversación. Probá de nuevo.';
+
+function messageOf(error: unknown, fallback = SEND_FAILED): string {
+  return error instanceof ApiError && error.message ? error.message : fallback;
 }
 
 export function ConversationDetail({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
@@ -43,6 +46,10 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
     mutationFn: () => conversations.release(tenantId, conversationId),
     onSettled: refresh,
   });
+  const summarize = useMutation({
+    mutationFn: () => conversations.summarize(tenantId, conversationId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: detailKey }),
+  });
   const send = useMutation({
     mutationFn: (text: string) => conversations.reply(tenantId, conversationId, text),
     onSettled: refresh,
@@ -56,7 +63,7 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
       <ErrorState message="No pudimos cargar la conversación" onRetry={() => void query.refetch()} />
     );
   }
-  const { conversation, timeline, replyWindowEndsAt } = query.data;
+  const { conversation, timeline, replyWindowEndsAt, summary } = query.data;
   const name = contactName(conversation.contact);
   const canReply = can(user, 'conversations.reply');
   const withHuman = conversation.status === ConversationStatus.WAITING_HUMAN;
@@ -96,6 +103,14 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
           />
         ) : null}
       </header>
+      {canReply ? (
+        <SummaryCard
+          summary={summary}
+          busy={summarize.isPending}
+          error={summarize.isError ? messageOf(summarize.error, SUMMARY_FAILED) : null}
+          onSummarize={() => summarize.mutate()}
+        />
+      ) : null}
       {shown.length === 0 ? (
         <EmptyState message="Esta conversación todavía no tiene mensajes" />
       ) : (

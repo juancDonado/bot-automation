@@ -2,6 +2,7 @@ import type {
   ConversationHandoffRepositoryPort,
   ConversationRepositoryPort,
   HandoffNotifierPort,
+  SummaryQueuePort,
 } from '../../../domain';
 import { ChannelType, Conversation, ConversationStatus } from '../../../domain';
 import { HandOffToHumanUseCase } from './hand-off-to-human.use-case';
@@ -24,6 +25,7 @@ describe('HandOffToHumanUseCase', () => {
   let repository: jest.Mocked<ConversationRepositoryPort>;
   let notifier: jest.Mocked<HandoffNotifierPort>;
   let handoffs: jest.Mocked<ConversationHandoffRepositoryPort>;
+  let summaryQueue: jest.Mocked<SummaryQueuePort>;
   let useCase: HandOffToHumanUseCase;
 
   beforeEach(() => {
@@ -37,7 +39,8 @@ describe('HandOffToHumanUseCase', () => {
     };
     notifier = { notify: jest.fn().mockResolvedValue(undefined) };
     handoffs = { record: jest.fn().mockResolvedValue(undefined) };
-    useCase = new HandOffToHumanUseCase(repository, notifier, handoffs);
+    summaryQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
+    useCase = new HandOffToHumanUseCase(repository, notifier, handoffs, summaryQueue);
   });
 
   it('moves the conversation to WAITING_HUMAN and notifies the business with the reason', async () => {
@@ -107,5 +110,35 @@ describe('HandOffToHumanUseCase', () => {
     expect(await useCase.execute('conv_1', 'x')).toEqual({ outcome: 'ALREADY_WITH_HUMAN' });
     expect(notifier.notify).not.toHaveBeenCalled();
     expect(handoffs.record).not.toHaveBeenCalled();
+  });
+
+  it('asks for a summary of the conversation once it is handed off', async () => {
+    repository.findById.mockResolvedValue(conversationIn(ConversationStatus.OPEN));
+
+    await useCase.execute('conv_1', 'x');
+
+    expect(summaryQueue.enqueue).toHaveBeenCalledWith({ tenantId: 'tenant_1', conversationId: 'conv_1' });
+  });
+
+  it('still hands off when the summary cannot be queued', async () => {
+    repository.findById.mockResolvedValue(conversationIn(ConversationStatus.OPEN));
+    summaryQueue.enqueue.mockRejectedValue(new Error('redis down'));
+
+    await expect(useCase.execute('conv_1', 'x')).resolves.toEqual({ outcome: 'HANDED_OFF' });
+  });
+
+  it('asks for no summary when it did not hand off', async () => {
+    repository.findById.mockResolvedValue(conversationIn(ConversationStatus.WAITING_HUMAN));
+
+    await useCase.execute('conv_1', 'x');
+
+    expect(summaryQueue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for the summary queue (a Redis outage must not hold the hand-off)', async () => {
+    repository.findById.mockResolvedValue(conversationIn(ConversationStatus.OPEN));
+    summaryQueue.enqueue.mockReturnValue(new Promise<void>(() => undefined));
+
+    await expect(useCase.execute('conv_1', 'x')).resolves.toEqual({ outcome: 'HANDED_OFF' });
   });
 });

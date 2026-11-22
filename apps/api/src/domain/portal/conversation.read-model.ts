@@ -1,4 +1,5 @@
 import type { AssignmentEventType } from '../conversation/assignment-event-type.enum';
+import type { ConversationSummaryRecord } from '../conversation/conversation-summary';
 import type { ConversationStatus } from '../conversation/conversation-status.enum';
 import type { MessageChannelContact } from './portal-contact.type';
 import type { ChannelType } from '../messaging/message-channel.enum';
@@ -88,6 +89,8 @@ export interface ConversationDetail {
   readonly timeline: readonly ConversationTimelineItem[];
   /** Last customer message + 24 h; null when the customer never wrote. */
   readonly replyWindowEndsAt: Date | null;
+  /** Newest AI summary of the conversation, if any. */
+  readonly aiSummary: ConversationSummaryRecord | null;
 }
 
 /** One-line preview of a message for the conversation list. */

@@ -55,6 +55,7 @@ function detail(
     },
     timeline: [],
     replyWindowEndsAt,
+    aiSummary: null,
   };
 }
 

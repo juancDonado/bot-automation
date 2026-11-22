@@ -21,6 +21,9 @@ export * from './users/portal-permissions';
 export * from './conversation/conversation-status.enum';
 export * from './conversation/conversation.entity';
 export * from './conversation/assignment-event-type.enum';
+export * from './conversation/conversation-summary';
+export * from './ports/conversation-summary-repository.port';
+export * from './ports/summary-queue.port';
 
 // Orders
 export * from './orders/order-status.enum';

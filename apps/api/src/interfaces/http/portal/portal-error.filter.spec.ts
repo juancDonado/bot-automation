@@ -11,7 +11,9 @@ import {
   ConversationAssignedToOtherError,
   ConversationClosedError,
   ConversationNotWithHumanError,
+  NothingToSummarizeError,
   ReplyWindowClosedError,
+  SummaryFailedError,
   ConversationNotFoundError,
   EmailAlreadyInUseError,
   InvalidCredentialsError,
@@ -35,6 +37,8 @@ describe('toPortalHttpError', () => {
     [new ConversationAssignedToOtherError('Ana'), ConflictException],
     [new ReplyWindowClosedError(), ConflictException],
     [new ConversationClosedError(), ConflictException],
+    [new NothingToSummarizeError(), ConflictException],
+    [new SummaryFailedError('timeout', true), BadGatewayException],
     [new ConversationNotWithHumanError('c', 'OPEN'), ConflictException],
     [new ChannelDeliveryError('WhatsApp send failed: HTTP 401', false), BadGatewayException],
   ])('maps %p', (error, expected) => {
