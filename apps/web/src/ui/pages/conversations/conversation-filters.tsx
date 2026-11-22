@@ -53,15 +53,6 @@ export function ConversationFilters({ search, onSearchChange, filter, onFilterCh
           </option>
         ))}
       </select>
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-        <input
-          type="checkbox"
-          className="h-4 w-4 accent-[rgb(var(--primary))]"
-          checked={filter.onlyLeads ?? false}
-          onChange={(event) => onFilterChange({ ...filter, onlyLeads: event.target.checked || undefined })}
-        />
-        Solo leads
-      </label>
     </div>
   );
 }

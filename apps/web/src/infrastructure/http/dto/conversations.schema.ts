@@ -11,6 +11,14 @@ export const conversationSummarySchema = z.object({
   lastMessagePreview: z.string().nullable(),
   hasLead: z.boolean(),
   hasHandoff: z.boolean(),
+  assignee: z.object({ id: z.string(), name: z.string() }).nullable(),
+});
+
+export const conversationCountsSchema = z.object({
+  all: z.number(),
+  unassigned: z.number(),
+  mine: z.number(),
+  leads: z.number(),
 });
 
 export const conversationPageSchema = z
@@ -32,6 +40,7 @@ const timelineItemSchema = z.discriminatedUnion('kind', [
     direction: z.enum(['INBOUND', 'OUTBOUND']),
     content: messageContentSchema,
     deliveryStatus: z.enum(['PENDING', 'SENT']),
+    sentBy: z.object({ name: z.string() }).nullable(),
     at: isoDate,
   }),
   z.object({
@@ -42,6 +51,13 @@ const timelineItemSchema = z.discriminatedUnion('kind', [
     at: isoDate,
   }),
   z.object({ kind: z.literal('handoff'), at: isoDate }),
+  z.object({
+    kind: z.literal('assignment'),
+    type: z.enum(['TAKEN', 'TRANSFERRED', 'RELEASED']),
+    actorName: z.string(),
+    fromName: z.string().nullable(),
+    at: isoDate,
+  }),
 ]);
 
 function toTimelineItem(item: z.infer<typeof timelineItemSchema>): TimelineItem {
@@ -52,10 +68,22 @@ function toTimelineItem(item: z.infer<typeof timelineItemSchema>): TimelineItem 
     fromCustomer: item.direction === 'INBOUND',
     text: messageText(item.content),
     pending: item.deliveryStatus === 'PENDING',
+    author: item.sentBy?.name ?? null,
     at: item.at,
   };
 }
 
 export const conversationDetailSchema = z
-  .object({ conversation: conversationSummarySchema, timeline: z.array(timelineItemSchema) })
-  .transform((detail) => ({ conversation: detail.conversation, timeline: detail.timeline.map(toTimelineItem) }));
+  .object({
+    conversation: conversationSummarySchema.extend({ replyWindowEndsAt: isoDate.nullable() }),
+    timeline: z.array(timelineItemSchema),
+  })
+  .transform(({ conversation: { replyWindowEndsAt, ...conversation }, timeline }) => ({
+    conversation,
+    timeline: timeline.map(toTimelineItem),
+    replyWindowEndsAt,
+  }));
+
+export const sentMessageSchema = z
+  .object({ message: timelineItemSchema })
+  .transform(({ message }) => toTimelineItem(message));

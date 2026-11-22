@@ -36,13 +36,28 @@ export interface ConversationSummary {
   readonly lastMessagePreview: string | null;
   readonly hasLead: boolean;
   readonly hasHandoff: boolean;
+  /** Person attending it from the portal; null when nobody. */
+  readonly assignee: { readonly id: string; readonly name: string } | null;
 }
+
+/** Human inbox views: everything, waiting for a person with nobody on it, or mine. */
+export type ConversationView = 'all' | 'unassigned' | 'mine';
+
+export interface ConversationCounts {
+  readonly all: number;
+  readonly unassigned: number;
+  readonly mine: number;
+  readonly leads: number;
+}
+
+export type AssignmentEventType = 'TAKEN' | 'TRANSFERRED' | 'RELEASED';
 
 export interface ConversationFilter {
   readonly search?: string;
   readonly status?: ConversationStatus;
   readonly channel?: Channel;
   readonly onlyLeads?: boolean;
+  readonly view?: ConversationView;
 }
 
 /** One entry of a conversation: a message, something the bot ran, or a hand-off to a person. */
@@ -55,6 +70,8 @@ export type TimelineItem =
       readonly text: string;
       /** Stored but not yet confirmed as sent. */
       readonly pending: boolean;
+      /** Person who wrote it from the portal; null = bot (or the customer). */
+      readonly author: string | null;
       readonly at: Date;
     }
   | {
@@ -64,7 +81,29 @@ export type TimelineItem =
       readonly countedAsLead: boolean;
       readonly at: Date;
     }
-  | { readonly kind: 'handoff'; readonly at: Date };
+  | { readonly kind: 'handoff'; readonly at: Date }
+  | {
+      readonly kind: 'assignment';
+      readonly type: AssignmentEventType;
+      readonly actorName: string;
+      readonly fromName: string | null;
+      readonly at: Date;
+    };
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+/**
+ * Meta's free-text window (24 h after the customer's last message), as the
+ * reply box shows it: hours left, minutes when under an hour (urgent), closed.
+ */
+export function replyWindowLabel(endsAt: Date | null, now: Date): { open: boolean; text: string; urgent: boolean } {
+  const left = endsAt === null ? 0 : endsAt.getTime() - now.getTime();
+  if (left <= 0) return { open: false, text: 'Ventana cerrada', urgent: false };
+  if (left < HOUR_MS)
+    return { open: true, text: `quedan ${Math.max(1, Math.floor(left / MINUTE_MS))} min`, urgent: true };
+  return { open: true, text: `quedan ${Math.floor(left / HOUR_MS)} h`, urgent: false };
+}
 
 /** A message body as the API sends it; only the fields needed to describe it. */
 export interface RawMessageContent {

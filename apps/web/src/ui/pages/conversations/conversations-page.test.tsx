@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
-import { ADMIN, OWNER, signedInAs, tenantsAre } from '@/test/api-mocks';
+import { ADMIN, OWNER, conversationCountsAre, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
 
@@ -13,6 +13,7 @@ const conversation = (id: string, name: string, extra: object = {}) => ({
   lastMessagePreview: 'Gracias, quedo atento',
   hasLead: false,
   hasHandoff: false,
+  assignee: null,
   ...extra,
 });
 
@@ -46,10 +47,7 @@ describe('conversations', () => {
     const laura = within(await screen.findByRole('link', { name: /Laura Gómez/ }));
     expect(laura.getByText('Gracias, quedo atento')).toBeInTheDocument();
     expect(laura.getByText('Lead')).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: /Pedro Díaz/ })).getByText('Derivada')).toBeInTheDocument();
-    expect(
-      screen.getByText('Solo lectura. Responder desde el portal queda para una etapa siguiente.'),
-    ).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /Pedro Díaz/ })).getByText('Sin asignar')).toBeInTheDocument();
   });
 
   it('filters by leads, status, channel and search', async () => {
@@ -58,7 +56,7 @@ describe('conversations', () => {
     const app = renderApp('/t/tenant_1/conversations');
     await screen.findByRole('link', { name: /Laura Gómez/ });
 
-    await app.user.click(screen.getByLabelText('Solo leads'));
+    await app.user.click(screen.getByRole('button', { name: /^Leads/ }));
     await waitFor(() => expect(queries.at(-1)).toEqual({ onlyLeads: 'true' }));
 
     await app.user.selectOptions(screen.getByLabelText('Estado'), 'Esperando humano');
@@ -115,7 +113,7 @@ describe('conversations', () => {
     server.use(
       http.get('/portal/tenants/tenant_1/conversations/conv_1', () =>
         HttpResponse.json({
-          conversation: LAURA,
+          conversation: { ...LAURA, replyWindowEndsAt: null },
           timeline: [
             {
               kind: 'message',
@@ -123,6 +121,7 @@ describe('conversations', () => {
               direction: 'INBOUND',
               content: { type: 'TEXT', text: 'Hola, me interesa el plan pro' },
               deliveryStatus: 'SENT',
+              sentBy: null,
               at: '2026-11-14T15:20:00.000Z',
             },
             {
@@ -145,6 +144,7 @@ describe('conversations', () => {
               direction: 'OUTBOUND',
               content: { type: 'IMAGE', mediaUrl: 'https://x/y.jpg', mimeType: 'image/jpeg', caption: 'Catálogo' },
               deliveryStatus: 'SENT',
+              sentBy: null,
               at: '2026-11-14T15:20:10.000Z',
             },
             { kind: 'handoff', at: '2026-11-14T15:21:00.000Z' },
@@ -198,5 +198,152 @@ describe('conversations', () => {
     expect(screen.queryByText('Laura Gómez')).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Martín Ruiz/ })).toBeInTheDocument();
     expect(list().getAllByRole('listitem')).toHaveLength(1);
+  });
+});
+
+describe('human inbox', () => {
+  const HOUR = 60 * 60 * 1000;
+  const inAWhile = () => new Date(Date.now() + 20 * HOUR).toISOString();
+  const held = (assignee: object | null, replyWindowEndsAt: string | null = inAWhile()) => ({
+    ...PEDRO,
+    assignee,
+    replyWindowEndsAt,
+  });
+  const MESSAGE = {
+    kind: 'message',
+    id: 'm1',
+    direction: 'INBOUND',
+    content: { type: 'TEXT', text: 'Necesito hablar con alguien' },
+    deliveryStatus: 'SENT',
+    sentBy: null,
+    at: '2026-11-14T15:20:00.000Z',
+  };
+
+  function detailIs(conversation: object, timeline: object[] = [MESSAGE]) {
+    server.use(
+      http.get('/portal/tenants/tenant_1/conversations/conv_2', () => HttpResponse.json({ conversation, timeline })),
+    );
+  }
+
+  it('shows how many conversations each view has and asks for the chosen one', async () => {
+    signedInAs(OWNER);
+    conversationCountsAre({ all: 128, unassigned: 3, mine: 2, leads: 14 });
+    const queries = conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    const app = renderApp('/t/tenant_1/conversations');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Sin asignar 3' }));
+
+    await waitFor(() => expect(queries.at(-1)).toEqual({ view: 'unassigned' }));
+    expect(screen.getByRole('button', { name: 'Todas 128' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mías 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Leads 14' })).toBeInTheDocument();
+  });
+
+  it('names who attends each conversation in the list', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', {
+      first: { conversations: [{ ...PEDRO, assignee: { id: 'u_juan', name: 'Juan' } }], nextCursor: null },
+    });
+    renderApp('/t/tenant_1/conversations');
+
+    expect(within(await screen.findByRole('link', { name: /Pedro Díaz/ })).getByText('Juan')).toBeInTheDocument();
+  });
+
+  it('asks to take a conversation someone else attends before writing', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: 'u_juan', name: 'Juan' }));
+    let taken = false;
+    server.use(
+      http.post('/portal/tenants/tenant_1/conversations/conv_2/take', () => {
+        taken = true;
+        return HttpResponse.json({ conversation: held({ id: OWNER.id, name: OWNER.name }), timeline: [MESSAGE] });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    expect(await screen.findByText('La atiende Juan')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Respuesta' })).not.toBeInTheDocument();
+    await app.user.click(screen.getByRole('button', { name: 'Tomar conversación' }));
+
+    await waitFor(() => expect(taken).toBe(true));
+  });
+
+  it('sends a reply with Enter and shows it as sending', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: OWNER.id, name: OWNER.name }));
+    const bodies: unknown[] = [];
+    server.use(
+      http.post('/portal/tenants/tenant_1/conversations/conv_2/messages', async ({ request }) => {
+        bodies.push(await request.json());
+        await delay(200);
+        return HttpResponse.json({ message: { ...MESSAGE, id: 'm9', direction: 'OUTBOUND', sentBy: { name: 'Ana' } } });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.type(await screen.findByRole('textbox', { name: 'Respuesta' }), 'Hola, soy Ana{Enter}');
+
+    expect(await screen.findByText(/enviando/)).toBeInTheDocument();
+    expect(bodies).toEqual([{ text: 'Hola, soy Ana' }]);
+  });
+
+  it('keeps the text when the channel rejects the message', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: OWNER.id, name: OWNER.name }));
+    server.use(
+      http.post('/portal/tenants/tenant_1/conversations/conv_2/messages', () =>
+        HttpResponse.json(
+          { message: 'El canal no aceptó el mensaje. Probá de nuevo en unos minutos.' },
+          { status: 502 },
+        ),
+      ),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+    const box = await screen.findByRole('textbox', { name: 'Respuesta' });
+
+    await app.user.type(box, 'Hola{Enter}');
+
+    expect(
+      await screen.findByText('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.'),
+    ).toBeInTheDocument();
+    expect(box).toHaveValue('Hola');
+  });
+
+  it('does not let write once Meta closed the 24 h window', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: OWNER.id, name: OWNER.name }, new Date(Date.now() - HOUR).toISOString()));
+    renderApp('/t/tenant_1/conversations/conv_2');
+
+    expect(await screen.findByRole('textbox', { name: 'Respuesta' })).toBeDisabled();
+    expect(screen.getByText(/Pasaron más de 24 h desde el último mensaje del cliente/)).toBeInTheDocument();
+  });
+
+  it('shows who wrote, the transfer, and gives the conversation back to the bot', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: OWNER.id, name: OWNER.name }), [
+      MESSAGE,
+      { kind: 'assignment', type: 'TRANSFERRED', actorName: 'Ana', fromName: 'Juan', at: '2026-11-14T15:21:00.000Z' },
+      { ...MESSAGE, id: 'm2', direction: 'OUTBOUND', sentBy: { name: 'Ana' }, at: '2026-11-14T15:22:00.000Z' },
+    ]);
+    let released = false;
+    server.use(
+      http.post('/portal/tenants/tenant_1/conversations/conv_2/release', () => {
+        released = true;
+        return HttpResponse.json({ conversation: { ...held(null), status: 'OPEN' }, timeline: [MESSAGE] });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    const timeline = within(await screen.findByRole('log', { name: 'Conversación con Pedro Díaz' }));
+    expect(timeline.getByText('Transferida de Juan a Ana')).toBeInTheDocument();
+    expect(timeline.getByText(/^Ana ·/)).toBeInTheDocument();
+    await app.user.click(screen.getByRole('button', { name: 'Devolver al bot' }));
+
+    await waitFor(() => expect(released).toBe(true));
   });
 });

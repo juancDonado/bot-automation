@@ -1,4 +1,4 @@
-import type { ConversationFilter, ConversationSummary, TimelineItem } from '@/domain/conversation';
+import type { ConversationCounts, ConversationFilter, ConversationSummary, TimelineItem } from '@/domain/conversation';
 
 export interface ConversationPage {
   readonly items: readonly ConversationSummary[];
@@ -9,9 +9,18 @@ export interface ConversationPage {
 export interface ConversationDetail {
   readonly conversation: ConversationSummary;
   readonly timeline: readonly TimelineItem[];
+  /** Last customer message + 24 h; null when the customer never wrote. */
+  readonly replyWindowEndsAt: Date | null;
 }
 
 export interface ConversationsPort {
   list(tenantId: string, filter: ConversationFilter, cursor?: string): Promise<ConversationPage>;
   detail(tenantId: string, conversationId: string): Promise<ConversationDetail>;
+  counts(tenantId: string): Promise<ConversationCounts>;
+  /** Assigns it to the signed-in user (the bot goes quiet). */
+  take(tenantId: string, conversationId: string): Promise<ConversationDetail>;
+  /** Sends text to the customer in the signed-in user's name. */
+  reply(tenantId: string, conversationId: string, text: string): Promise<TimelineItem>;
+  /** Gives it back to the bot. */
+  release(tenantId: string, conversationId: string): Promise<ConversationDetail>;
 }
