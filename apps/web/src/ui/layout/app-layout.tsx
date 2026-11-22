@@ -1,14 +1,21 @@
-import { Outlet } from '@tanstack/react-router';
+import { Outlet, useParams } from '@tanstack/react-router';
 import { Bot, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/ui/components/ui/button';
 import { cn } from '@/ui/lib/cn';
+import { can } from '@/domain/permissions';
+import { useSession } from '@/ui/session';
 import { Sidebar } from './sidebar';
+import { useInboxAlerts } from './use-inbox-alerts';
 import { SubscriptionBanner } from './subscription-banner';
 
 /** Fixed sidebar on desktop; on small screens it slides in from a menu button. */
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const user = useSession();
+  const params = useParams({ strict: false });
+  // Owners and agents have one company; the admin gets alerts for the one on screen, if any.
+  const alerts = useInboxAlerts(user.tenantId ?? params.tenantId, can(user, 'conversations.reply'));
 
   return (
     <div className="min-h-screen md:pl-[260px]">
@@ -18,7 +25,12 @@ export function AppLayout() {
           menuOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <Sidebar onNavigate={() => setMenuOpen(false)} />
+        <Sidebar
+          onNavigate={() => setMenuOpen(false)}
+          unassigned={alerts.unassigned}
+          alertsOn={alerts.alertsOn}
+          onToggleAlerts={alerts.toggleAlerts}
+        />
       </aside>
       {menuOpen ? (
         <button

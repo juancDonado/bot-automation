@@ -1,14 +1,15 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { CHANNEL_LABEL } from '@/domain/channel';
-import { contactName, type ConversationFilter } from '@/domain/conversation';
+import { contactName, ConversationStatus, type ConversationFilter } from '@/domain/conversation';
 import { Avatar } from '@/ui/components/avatar';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
 import { Badge } from '@/ui/components/ui/badge';
 import { Button } from '@/ui/components/ui/button';
 import { formatDateTime } from '@/ui/lib/format';
+import { ChannelIcon } from '../channels/channel-icon';
 import { useServices } from '@/ui/services-context';
-import { LIVE } from './live';
+import { LIVE_LIST } from './live';
 
 interface ConversationListProps {
   tenantId: string;
@@ -23,7 +24,7 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
     queryFn: ({ pageParam }) => conversations.list(tenantId, filter, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    ...LIVE,
+    ...LIVE_LIST,
   });
 
   if (query.isPending) return <LoadingState label="Cargando conversaciones…" />;
@@ -48,16 +49,28 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
               >
                 <Avatar name={name} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="flex items-center gap-2">
                     <span className="truncate text-sm font-semibold">{name}</span>
-                    {item.hasLead ? <Badge tone="accent">Lead</Badge> : null}
-                    {item.hasHandoff ? <Badge tone="warn">Derivada</Badge> : null}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {CHANNEL_LABEL[item.channel]} · {formatDateTime(item.lastMessageAt)}
+                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                      {formatDateTime(item.lastMessageAt)}
+                    </span>
                   </span>
                   <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
                     {item.lastMessagePreview ?? 'Sin mensajes'}
+                  </span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <ChannelIcon channel={item.channel} size="xs" />
+                      {CHANNEL_LABEL[item.channel]}
+                    </span>
+                    {item.hasLead ? <Badge tone="accent">Lead</Badge> : null}
+                    {item.assignee ? (
+                      <Badge tone="neutral">{item.assignee.name}</Badge>
+                    ) : item.status === ConversationStatus.WAITING_HUMAN ? (
+                      <Badge tone="warn">Sin asignar</Badge>
+                    ) : item.hasHandoff ? (
+                      <Badge tone="neutral">Derivada</Badge>
+                    ) : null}
                   </span>
                 </span>
               </Link>

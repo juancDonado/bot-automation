@@ -3,6 +3,8 @@ import { Link, useParams, useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import {
   BarChart3,
+  Bell,
+  BellOff,
   Bot,
   Building2,
   CreditCard,
@@ -37,7 +39,15 @@ const PLATFORM_ITEMS = [
   { to: '/plans', label: 'Planes', icon: CreditCard, action: 'plans.manage' },
 ] as const satisfies readonly { to: string; label: string; icon: LucideIcon; action: PortalAction }[];
 
-export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+interface SidebarProps {
+  onNavigate?: () => void;
+  /** Conversations waiting for a person with nobody on them (badge on "Conversaciones"). */
+  unassigned?: number;
+  alertsOn?: boolean;
+  onToggleAlerts?: () => void;
+}
+
+export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggleAlerts }: SidebarProps) {
   const user = useSession();
   const { auth } = useServices();
   const queryClient = useQueryClient();
@@ -84,6 +94,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <item.icon className="h-4 w-4" aria-hidden />
                 {item.label}
+                {item.to === '/t/$tenantId/conversations' && unassigned > 0 ? (
+                  <span className="ml-auto rounded-full bg-warning px-1.5 text-xs font-semibold tabular-nums text-white">
+                    {unassigned}
+                  </span>
+                ) : null}
               </Link>
             ))}
           </NavSection>
@@ -105,6 +120,17 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <p className="truncate text-sm font-medium text-white">{user.name}</p>
           <p className="truncate text-xs">{ROLE_LABEL[user.role]}</p>
         </div>
+        {onToggleAlerts ? (
+          <button
+            type="button"
+            aria-label={alertsOn ? 'Silenciar avisos' : 'Activar avisos'}
+            title={alertsOn ? 'Silenciar avisos de derivaciones' : 'Activar avisos de derivaciones'}
+            onClick={onToggleAlerts}
+            className="grid h-8 w-8 flex-none place-items-center rounded-full border border-sidebar-border text-sidebar-foreground transition-colors hover:bg-sidebar-border hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar"
+          >
+            {alertsOn ? <Bell className="h-4 w-4" aria-hidden /> : <BellOff className="h-4 w-4" aria-hidden />}
+          </button>
+        ) : null}
         <button
           type="button"
           aria-label="Cerrar sesión"

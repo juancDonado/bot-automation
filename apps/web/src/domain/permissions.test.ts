@@ -17,6 +17,7 @@ describe('can', () => {
     ['tenant.manage', true, false, false],
     ['users.manage', true, false, false],
     ['conversations.read', true, true, true],
+    ['conversations.reply', true, true, true],
     ['metrics.read', true, true, true],
     ['channels.manage', true, true, false],
     ['bot.manage', true, false, false],

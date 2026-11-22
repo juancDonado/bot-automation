@@ -56,6 +56,8 @@ export const unauthorized = () => HttpResponse.json({ message: 'Unauthorized' },
  */
 export function signedInAs(user: (Record<string, unknown> & { tenantId?: string | null }) | null): void {
   server.use(http.get('/portal/auth/me', () => (user ? HttpResponse.json({ user }) : unauthorized())));
+  // The layout polls the inbox counts (hand-off alert) for any company on screen.
+  if (user) conversationCountsAre();
   if (user?.tenantId) {
     const view = { id: user.tenantId, name: 'Casa Nébula', isActive: true, channels: ['WHATSAPP'], subscription: null };
     server.use(http.get(`/portal/tenants/${user.tenantId}`, () => HttpResponse.json(view)));
@@ -77,4 +79,11 @@ export const PLATFORM_AI_ENGINE = {
 /** What `GET /portal/tenants/:id/ai-engine` answers (platform admin screens). */
 export function aiEngineIs(view: object = PLATFORM_AI_ENGINE, tenantId = 'tenant_1'): void {
   server.use(http.get(`/portal/tenants/${tenantId}/ai-engine`, () => HttpResponse.json(view)));
+}
+
+export const NO_COUNTS = { all: 0, unassigned: 0, mine: 0, leads: 0 };
+
+/** What `GET /portal/tenants/:id/conversations/counts` answers (any company unless one is given). */
+export function conversationCountsAre(counts: object = NO_COUNTS, tenantId = ':tenantId'): void {
+  server.use(http.get(`/portal/tenants/${tenantId}/conversations/counts`, () => HttpResponse.json(counts)));
 }

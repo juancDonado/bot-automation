@@ -1,19 +1,51 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Hand } from 'lucide-react';
 import { ApiError } from '@/application/errors';
 import { CHANNEL_LABEL } from '@/domain/channel';
-import { contactName, CONVERSATION_STATUS_LABEL } from '@/domain/conversation';
+import { contactName, ConversationStatus, type TimelineItem } from '@/domain/conversation';
+import { can } from '@/domain/permissions';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
-import { Badge } from '@/ui/components/ui/badge';
+import { Button } from '@/ui/components/ui/button';
+import { conversationCountsKey } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
-import { LIVE } from './live';
+import { useSession } from '@/ui/session';
+import { AssignmentActions } from './assignment-actions';
+import { LIVE_DETAIL } from './live';
+import { ReplyBox } from './reply-box';
 import { TimelineEntry } from './timeline-item';
+
+const SEND_FAILED = 'No pudimos enviar el mensaje. Probá de nuevo.';
+
+function messageOf(error: unknown): string {
+  return error instanceof ApiError && error.message ? error.message : SEND_FAILED;
+}
 
 export function ConversationDetail({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
   const { conversations } = useServices();
+  const user = useSession();
+  const queryClient = useQueryClient();
+  const detailKey = ['conversation', tenantId, conversationId] as const;
   const query = useQuery({
-    queryKey: ['conversation', tenantId, conversationId],
+    queryKey: detailKey,
     queryFn: () => conversations.detail(tenantId, conversationId),
-    ...LIVE,
+    ...LIVE_DETAIL,
+  });
+
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: detailKey }),
+      queryClient.invalidateQueries({ queryKey: ['conversations', tenantId] }),
+      queryClient.invalidateQueries({ queryKey: conversationCountsKey(tenantId) }),
+    ]);
+
+  const take = useMutation({ mutationFn: () => conversations.take(tenantId, conversationId), onSettled: refresh });
+  const release = useMutation({
+    mutationFn: () => conversations.release(tenantId, conversationId),
+    onSettled: refresh,
+  });
+  const send = useMutation({
+    mutationFn: (text: string) => conversations.reply(tenantId, conversationId, text),
+    onSettled: refresh,
   });
 
   if (query.isPending) return <LoadingState label="Cargando conversación…" />;
@@ -24,8 +56,26 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
       <ErrorState message="No pudimos cargar la conversación" onRetry={() => void query.refetch()} />
     );
   }
-  const { conversation, timeline } = query.data;
+  const { conversation, timeline, replyWindowEndsAt } = query.data;
   const name = contactName(conversation.contact);
+  const canReply = can(user, 'conversations.reply');
+  const withHuman = conversation.status === ConversationStatus.WAITING_HUMAN;
+  const heldByOther = withHuman && conversation.assignee !== null && conversation.assignee.id !== user.id;
+
+  // The message being sent shows right away as "enviando" until the next refresh confirms it.
+  const sending: TimelineItem | null =
+    send.isPending && send.variables !== undefined
+      ? {
+          kind: 'message',
+          id: 'sending',
+          fromCustomer: false,
+          text: send.variables,
+          pending: true,
+          author: user.name,
+          at: new Date(),
+        }
+      : null;
+  const shown = sending ? [...timeline, sending] : timeline;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -36,16 +86,48 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
             {conversation.contact.externalId} · {CHANNEL_LABEL[conversation.channel]}
           </p>
         </div>
-        <Badge tone="accent">{CONVERSATION_STATUS_LABEL[conversation.status]}</Badge>
+        {canReply ? (
+          <AssignmentActions
+            conversation={conversation}
+            myUserId={user.id}
+            busy={take.isPending || release.isPending}
+            onTake={() => take.mutate()}
+            onRelease={() => release.mutate()}
+          />
+        ) : null}
       </header>
-      {timeline.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyState message="Esta conversación todavía no tiene mensajes" />
       ) : (
         <ol role="log" aria-label={`Conversación con ${name}`} className="flex-1 space-y-2.5 overflow-y-auto p-[18px]">
-          {timeline.map((item, index) => (
+          {shown.map((item, index) => (
             <TimelineEntry key={item.kind === 'message' ? item.id : `${item.kind}-${index}`} item={item} />
           ))}
         </ol>
+      )}
+      {!canReply ? null : withHuman && !heldByOther ? (
+        <ReplyBox
+          replyWindowEndsAt={replyWindowEndsAt}
+          sending={send.isPending}
+          error={send.isError ? messageOf(send.error) : null}
+          onSend={(text) =>
+            send.mutateAsync(text).then(
+              () => true,
+              () => false,
+            )
+          }
+        />
+      ) : conversation.status === ConversationStatus.CLOSED ||
+        conversation.status === ConversationStatus.ARCHIVED ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted px-[18px] py-3 text-sm text-muted-foreground">
+          <span>
+            {heldByOther ? `La atiende ${conversation.assignee?.name ?? 'otra persona'}` : 'El bot está atendiendo'}
+          </span>
+          <Button size="sm" variant="outline" disabled={take.isPending} onClick={() => take.mutate()}>
+            <Hand className="h-3.5 w-3.5" aria-hidden />
+            {heldByOther ? 'Tomar para responder' : 'Tomar y responder'}
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -1,9 +1,15 @@
 import type { ConversationsPort } from '@/application/ports/conversations.port';
 import type { ApiClient } from './api-client';
-import { conversationDetailSchema, conversationPageSchema } from './dto/conversations.schema';
+import {
+  conversationCountsSchema,
+  conversationDetailSchema,
+  conversationPageSchema,
+  sentMessageSchema,
+} from './dto/conversations.schema';
 
 export function createConversationsApi(client: ApiClient): ConversationsPort {
   const base = (tenantId: string) => `/portal/tenants/${encodeURIComponent(tenantId)}/conversations`;
+  const one = (tenantId: string, conversationId: string) => `${base(tenantId)}/${encodeURIComponent(conversationId)}`;
   return {
     list: (tenantId, filter, cursor) =>
       client.get(base(tenantId), conversationPageSchema, {
@@ -11,9 +17,15 @@ export function createConversationsApi(client: ApiClient): ConversationsPort {
         status: filter.status,
         channel: filter.channel,
         onlyLeads: filter.onlyLeads ? true : undefined,
+        view: filter.view && filter.view !== 'all' ? filter.view : undefined,
         cursor,
       }),
-    detail: (tenantId, conversationId) =>
-      client.get(`${base(tenantId)}/${encodeURIComponent(conversationId)}`, conversationDetailSchema),
+    detail: (tenantId, conversationId) => client.get(one(tenantId, conversationId), conversationDetailSchema),
+    counts: (tenantId) => client.get(`${base(tenantId)}/counts`, conversationCountsSchema),
+    take: (tenantId, conversationId) => client.post(`${one(tenantId, conversationId)}/take`, conversationDetailSchema),
+    reply: (tenantId, conversationId, text) =>
+      client.post(`${one(tenantId, conversationId)}/messages`, sentMessageSchema, { text }),
+    release: (tenantId, conversationId) =>
+      client.post(`${one(tenantId, conversationId)}/release`, conversationDetailSchema),
   };
 }

@@ -1,6 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Eye, RefreshCw } from 'lucide-react';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ConversationFilter } from '@/domain/conversation';
 import { PageHeader } from '@/ui/components/page-header';
@@ -13,6 +13,7 @@ import { useTenantId } from '@/ui/tenant';
 import { ConversationDetail } from './conversation-detail';
 import { ConversationFilters } from './conversation-filters';
 import { ConversationList } from './conversation-list';
+import { InboxTabs } from './inbox-tabs';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -49,7 +50,7 @@ export function ConversationsPage() {
     <>
       <PageHeader
         title="Conversaciones"
-        description="Lo que el bot habló con tus clientes"
+        description="Lo que el bot habló con tus clientes, y las que atiende tu equipo"
         actions={
           <>
             <ConversationFilters
@@ -62,7 +63,10 @@ export function ConversationsPage() {
           </>
         }
       />
-      <div className="grid gap-3.5 lg:h-[calc(100vh-190px)] lg:min-h-[420px] lg:grid-cols-[320px_1fr]">
+      <div className="mb-4">
+        <InboxTabs tenantId={tenantId} filter={filter} onFilterChange={setFilter} />
+      </div>
+      <div className="grid gap-3.5 lg:h-[calc(100vh-240px)] lg:min-h-[420px] lg:grid-cols-[320px_1fr]">
         <Card className={cn('overflow-y-auto', conversationId !== undefined && 'hidden lg:block')}>
           <ConversationList tenantId={tenantId} filter={effectiveFilter} />
         </Card>
@@ -89,10 +93,6 @@ export function ConversationsPage() {
               <ConversationDetail key={conversationId} tenantId={tenantId} conversationId={conversationId} />
             </>
           )}
-          <p className="flex items-center gap-2 border-t bg-muted px-[18px] py-3 text-[13px] text-muted-foreground">
-            <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            Solo lectura. Responder desde el portal queda para una etapa siguiente.
-          </p>
         </Card>
       </div>
     </>
