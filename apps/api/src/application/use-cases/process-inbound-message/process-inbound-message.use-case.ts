@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  type AIDecisionResult,
-  type AIToolDefinition,
   type AIToolExecutionContext,
   type ConversationRepositoryPort,
   Conversation,
@@ -12,13 +10,12 @@ import {
   MessageDeliveryStatus,
   type MessageRepositoryPort,
   type NormalizedMessage,
-  type TenantChannelContext,
 } from '../../../domain';
 import { toConversationTurn } from '../../mappers/message-to-conversation-turn.mapper';
-import { toolResultsToTurns } from '../../mappers/tool-result-to-conversation-turn.mapper';
 import { AiEngineResolver } from '../../services/ai-engine-resolver.service';
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
 import { ReplySenderService } from '../../services/reply-sender.service';
+import { BotTurnService, MAX_TOOL_ITERATIONS } from '../../services/bot-turn.service';
 import {
   CONVERSATION_REPOSITORY_PORT,
   HANDOFF_NOTIFIER_PORT,
@@ -31,7 +28,6 @@ import type { ProcessInboundMessageInput } from './process-inbound-message.input
 import type { ProcessInboundMessageResult } from './process-inbound-message.result';
 
 const HISTORY_LIMIT = 20;
-const MAX_TOOL_ITERATIONS = 3;
 
 /**
  * Slow-path orchestrator, run off the BullMQ worker (see InboundMessageQueuePort).
@@ -59,6 +55,11 @@ export class ProcessInboundMessageUseCase {
     private readonly aiEngineResolver: AiEngineResolver,
     @Inject(HANDOFF_NOTIFIER_PORT) private readonly handoffNotifier: HandoffNotifierPort,
   ) {}
+
+  // Built here (not injected) so the decision loop is shared without changing this use case's wiring.
+  private get botTurn(): BotTurnService {
+    return new BotTurnService(this.aiEngineResolver);
+  }
 
   async execute(input: ProcessInboundMessageInput): Promise<ProcessInboundMessageResult> {
     const { message } = input;
@@ -103,29 +104,26 @@ export class ProcessInboundMessageUseCase {
       inboundExternalMessageId: message.externalMessageId,
     };
 
-    let history = await this.buildHistory(conversation.id);
-    let decision = await this.requestDecision(tenantContext, conversation.id, history, message, tools);
-    let iterations = 0;
+    const { decision, loopExceeded } = await this.botTurn.run({
+      tenantId: tenantContext.tenantId,
+      conversationId: conversation.id,
+      systemPrompt: tenantContext.aiSystemPrompt,
+      history: await this.buildHistory(conversation.id),
+      incomingMessage: message,
+      tools,
+      executeTool: (call) => this.executeAIToolCall.execute(call, toolContext),
+    });
 
-    while (decision.type === 'TOOL_CALL' && iterations < MAX_TOOL_ITERATIONS) {
-      const toolResults = await Promise.all(
-        decision.toolCalls.map((call) => this.executeAIToolCall.execute(call, toolContext)),
-      );
-      history = [...history, ...toolResultsToTurns(toolResults)];
-      decision = await this.requestDecision(tenantContext, conversation.id, history, message, tools);
-      iterations += 1;
-    }
-
-    if (decision.type === 'TOOL_CALL') {
-      const loopExceeded = `Tool-call loop exceeded ${MAX_TOOL_ITERATIONS} iterations`;
-      const handOff = await this.handOffToHuman.execute(conversation.id, `${loopExceeded}.`);
+    if (loopExceeded || decision.type === 'TOOL_CALL') {
+      const exceeded = `Tool-call loop exceeded ${MAX_TOOL_ITERATIONS} iterations`;
+      const handOff = await this.handOffToHuman.execute(conversation.id, `${exceeded}.`);
       return {
         conversationId: conversation.id,
         outcome: 'ESCALATED',
         reason:
           handOff.outcome === 'NOT_ALLOWED'
-            ? `${loopExceeded}; conversation is ${handOff.status} and cannot be handed to a human agent.`
-            : `${loopExceeded}; conversation handed to a human agent.`,
+            ? `${exceeded}; conversation is ${handOff.status} and cannot be handed to a human agent.`
+            : `${exceeded}; conversation handed to a human agent.`,
       };
     }
 
@@ -177,23 +175,5 @@ export class ProcessInboundMessageUseCase {
   private async buildHistory(conversationId: string): Promise<readonly ConversationTurn[]> {
     const pastMessages = await this.messageRepository.listByConversation(conversationId, HISTORY_LIMIT);
     return pastMessages.map(toConversationTurn);
-  }
-
-  private async requestDecision(
-    tenantContext: TenantChannelContext,
-    conversationId: string,
-    history: readonly ConversationTurn[],
-    incomingMessage: NormalizedMessage,
-    availableTools: readonly AIToolDefinition[],
-  ): Promise<AIDecisionResult> {
-    const aiEngine = await this.aiEngineResolver.resolve(tenantContext.tenantId);
-    return aiEngine.decide({
-      tenantId: tenantContext.tenantId,
-      conversationId,
-      systemPrompt: tenantContext.aiSystemPrompt,
-      history,
-      availableTools,
-      incomingMessage,
-    });
   }
 }

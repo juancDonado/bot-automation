@@ -2,6 +2,7 @@ import type { Services } from '@/application/services';
 import { createApiClient } from './http/api-client';
 import { createAuthApi } from './http/auth.api';
 import { createAiEngineApi } from './http/ai-engine.api';
+import { createBotPlaygroundApi } from './http/bot-playground.api';
 import { createChannelsApi } from './http/channels.api';
 import { createConversationsApi } from './http/conversations.api';
 import { createMetricsApi } from './http/metrics.api';
@@ -20,6 +21,7 @@ export function createServices(onUnauthorized: () => void): Services {
     conversations: createConversationsApi(client),
     channels: createChannelsApi(client),
     aiEngine: createAiEngineApi(client),
+    botPlayground: createBotPlaygroundApi(client),
     subscriptions: createSubscriptionsApi(client),
     plans: createPlansApi(client),
     users: createUsersApi(client),

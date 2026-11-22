@@ -28,6 +28,9 @@ export function isPlausibleOrderCode(value: unknown): value is string {
  */
 @Injectable()
 export class GetOrderStatusTool implements AIToolHandlerPort {
+  /** Only reads orders: "Probá tu bot" runs it for real. */
+  readonly sideEffects = false;
+
   readonly definition: AIToolDefinition = {
     name: 'get_order_status',
     description:

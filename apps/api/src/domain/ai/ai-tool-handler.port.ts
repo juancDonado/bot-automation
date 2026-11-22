@@ -27,5 +27,10 @@ export interface AIToolHandlerPort {
   readonly definition: AIToolDefinition;
   /** Successful runs count as a lead in the portal metrics (tenant workflow tools set it). */
   readonly countsAsLead?: boolean;
+  /**
+   * False only for read-only tools: "Probá tu bot" really runs those and simulates the rest.
+   * Absent counts as true, so a new tool is simulated by default.
+   */
+  readonly sideEffects?: boolean;
   execute(call: AIToolCall, context: AIToolExecutionContext): Promise<AIToolExecutionResult>;
 }

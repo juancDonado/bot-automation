@@ -12,7 +12,16 @@ import { formatNumber } from '@/ui/lib/format';
 import { useServices } from '@/ui/services-context';
 
 /** The business knowledge and conduct rules of the company's bot, shared by every channel. */
-export function PromptEditor({ tenantId, prompt }: { tenantId: string; prompt: string }) {
+export function PromptEditor({
+  tenantId,
+  prompt,
+  onDraftChange,
+}: {
+  tenantId: string;
+  prompt: string;
+  /** The text being edited, saved or not ("Probá tu bot" uses it). */
+  onDraftChange?: (text: string) => void;
+}) {
   const titleId = useId();
   const inputId = useId();
   const counterId = useId();
@@ -49,6 +58,7 @@ export function PromptEditor({ tenantId, prompt }: { tenantId: string; prompt: s
           onChange={(event) => {
             save.reset();
             setText(event.target.value);
+            onDraftChange?.(event.target.value);
           }}
         />
         <p

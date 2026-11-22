@@ -13,6 +13,8 @@ export * from './mappers/tool-result-to-conversation-turn.mapper';
 export * from './services/channel-adapter-registry.service';
 export * from './services/ai-tool-handler-registry.service';
 export * from './services/reply-sender.service';
+export * from './services/bot-turn.service';
+export * from './services/sandbox-tool-executor';
 export * from './services/ai-engine-resolver.service';
 
 // Use cases
@@ -35,6 +37,7 @@ export * from './use-cases/portal-conversations/count-portal-conversations.use-c
 export * from './use-cases/portal-inbox/portal-inbox.use-case';
 export * from './use-cases/conversation-summary/summarize-conversation.use-case';
 export * from './use-cases/conversation-summary/request-conversation-summary.use-case';
+export * from './use-cases/bot-playground/test-bot.use-case';
 export * from './use-cases/portal-metrics/get-portal-metrics.use-case';
 export * from './use-cases/portal-channels/list-channels.use-case';
 export * from './use-cases/portal-channels/save-channel.use-case';

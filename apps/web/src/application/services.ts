@@ -1,5 +1,6 @@
 import type { AiEnginePort } from './ports/ai-engine.port';
 import type { AuthPort } from './ports/auth.port';
+import type { BotPlaygroundPort } from './ports/bot-playground.port';
 import type { ChannelsPort } from './ports/channels.port';
 import type { ConversationsPort } from './ports/conversations.port';
 import type { MetricsPort } from './ports/metrics.port';
@@ -21,4 +22,5 @@ export interface Services {
   readonly users: UsersPort;
   readonly tools: ToolsPort;
   readonly aiEngine: AiEnginePort;
+  readonly botPlayground: BotPlaygroundPort;
 }

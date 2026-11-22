@@ -97,3 +97,10 @@ export class SummaryFailedError extends ApplicationError {
     super(`No pudimos resumir la conversación: ${reason}`);
   }
 }
+
+/** "Probá tu bot" could not get an answer from the AI engine (message safe to show). */
+export class BotTestFailedError extends ApplicationError {
+  constructor(reason: string) {
+    super(`No pudimos probar el bot: ${reason}`);
+  }
+}
