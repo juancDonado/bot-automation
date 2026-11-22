@@ -19,13 +19,13 @@ import { ErrorState, LoadingState } from '@/ui/components/query-states';
 import { SecretField } from '@/ui/components/secret-field';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
+import { SELECT_CLASS } from '@/ui/components/ui/field-class';
 import { Input } from '@/ui/components/ui/input';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { formatDateTime } from '@/ui/lib/format';
 import { aiEngineKey } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
-const SELECT = 'h-10 w-full cursor-pointer rounded-[7px] border bg-bg px-2.5 text-sm text-text';
 const NO_TOOLS = 'Conectado, pero este modelo no usa herramientas: no va a poder registrar leads ni derivar a humano';
 
 function formValues(view: AiEngineView): FormValues {
@@ -43,12 +43,12 @@ export function AiEngineForm({ tenantId }: { tenantId: string }) {
   const query = useQuery({ queryKey: aiEngineKey(tenantId), queryFn: () => aiEngine.get(tenantId) });
 
   return (
-    <Card role="region" aria-labelledby="ai-engine-title" className="grid gap-3 p-4">
+    <Card role="region" aria-labelledby="ai-engine-title" className="grid gap-4 p-6">
       <div>
-        <h2 id="ai-engine-title" className="text-sm font-bold">
+        <h2 id="ai-engine-title" className="text-base font-semibold">
           Motor de IA
         </h2>
-        <p className="mt-0.5 text-xs text-muted">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           El modelo que responde a los clientes de esta empresa. Con su propia cuenta, el consumo lo paga la empresa.
         </p>
       </div>
@@ -111,7 +111,7 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
         label="Proveedor"
         hint={provider === 'PLATFORM' ? `Usa el modelo de la plataforma (${view.model}).` : undefined}
       >
-        <select className={SELECT} {...form.register('provider')}>
+        <select className={SELECT_CLASS} {...form.register('provider')}>
           {AI_PROVIDERS.map((choice) => (
             <option key={choice} value={choice}>
               {AI_PROVIDER_LABEL[choice]}
@@ -158,7 +158,7 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
         <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
           {test.isPending ? 'Probando…' : 'Probar conexión'}
         </Button>
-        <span role="status" className="text-sm text-muted">
+        <span role="status" className="text-sm text-muted-foreground">
           {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
         </span>
       </div>

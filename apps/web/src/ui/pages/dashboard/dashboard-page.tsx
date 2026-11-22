@@ -41,7 +41,7 @@ export function DashboardPage() {
     <>
       <PageHeader title="Dashboard" description={`Últimos ${days} días`} actions={periodPicker} />
       {canManageBot ? (
-        <div className="mb-3">
+        <div className="mb-4">
           <AiEngineWarning tenantId={tenantId} />
         </div>
       ) : null}
@@ -50,8 +50,8 @@ export function DashboardPage() {
       ) : query.isError || !data ? (
         <ErrorState message="No pudimos cargar las métricas" onRetry={() => void query.refetch()} />
       ) : (
-        <div className="grid gap-3">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               label="Conversaciones"
               value={data.totals.conversations}
@@ -76,16 +76,16 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-                <Card className="p-4">
+              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+                <Card className="p-6">
                   <MessagesChart days={data.messagesPerDay} />
                 </Card>
-                <Card className="p-4">
+                <Card className="p-6">
                   <OutcomesChart outcomes={data.outcomes} />
                 </Card>
               </div>
-              <Card className="p-4">
-                <h2 className="mb-1 text-sm font-bold">Por canal</h2>
+              <Card className="p-6">
+                <h2 className="mb-4 text-base font-semibold">Por canal</h2>
                 <ChannelTable channels={data.perChannel} />
               </Card>
             </>

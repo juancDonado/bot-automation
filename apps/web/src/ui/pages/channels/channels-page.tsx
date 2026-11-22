@@ -11,13 +11,13 @@ import { ChannelIcon } from './channel-icon';
 /** Announced, not available yet: shown so owners know it is coming. */
 function ComingSoonCard({ name }: { name: string }) {
   return (
-    <Card role="region" aria-label={name} className="grid content-start gap-3 p-4 opacity-60">
+    <Card role="region" aria-label={name} className="grid content-start gap-3 p-6 opacity-60">
       <div className="flex items-center gap-2">
         <ChannelIcon channel="MESSENGER" />
-        <h2 className="text-base font-bold">{name}</h2>
+        <h2 className="text-base font-semibold">{name}</h2>
         <Badge className="ml-auto">Próximamente</Badge>
       </div>
-      <p className="text-xs text-muted">Canal nuevo en el bot. Usa la misma API de Meta que Instagram.</p>
+      <p className="text-xs text-muted-foreground">Canal nuevo en el bot. Usa la misma API de Meta que Instagram.</p>
     </Card>
   );
 }

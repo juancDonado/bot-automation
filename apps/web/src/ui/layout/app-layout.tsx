@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router';
-import { Menu, X } from 'lucide-react';
+import { Bot, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/ui/components/ui/button';
 import { cn } from '@/ui/lib/cn';
@@ -11,10 +11,10 @@ export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen md:pl-[230px]">
+    <div className="min-h-screen md:pl-[260px]">
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 w-[230px] transition-transform md:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 w-[260px] transition-transform md:translate-x-0',
           menuOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
@@ -24,11 +24,11 @@ export function AppLayout() {
         <button
           type="button"
           aria-label="Cerrar menú"
-          className="fixed inset-0 z-30 bg-black/60 md:hidden"
+          className="fixed inset-0 z-30 bg-foreground/40 md:hidden"
           onClick={() => setMenuOpen(false)}
         />
       ) : null}
-      <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-bg/90 px-4 py-3 backdrop-blur md:hidden">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur md:hidden">
         <Button
           variant="outline"
           size="icon"
@@ -38,13 +38,15 @@ export function AppLayout() {
         >
           {menuOpen ? <X className="h-4 w-4" aria-hidden /> : <Menu className="h-4 w-4" aria-hidden />}
         </Button>
-        <span className="flex items-center gap-2 font-bold">
-          <span className="h-5 w-5 rounded-md bg-logo" aria-hidden />
+        <span className="flex items-center gap-2 font-semibold">
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground" aria-hidden>
+            <Bot className="h-4 w-4" />
+          </span>
           Bot Portal
         </span>
       </div>
       <SubscriptionBanner />
-      <main className="mx-auto w-full max-w-7xl p-4 md:px-[26px] md:py-[22px]">
+      <main className="mx-auto w-full max-w-7xl p-4 md:p-8">
         <Outlet />
       </main>
     </div>

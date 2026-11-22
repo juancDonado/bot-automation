@@ -1,8 +1,8 @@
 import { Channel, CHANNEL_LABEL } from '@/domain/channel';
 import { CONVERSATION_STATUS_LABEL, ConversationStatus, type ConversationFilter } from '@/domain/conversation';
+import { SELECT_CLASS } from '@/ui/components/ui/field-class';
 import { Input } from '@/ui/components/ui/input';
-
-const SELECT = 'h-9 cursor-pointer rounded-[7px] border bg-panel2 px-2.5 text-sm text-text';
+import { cn } from '@/ui/lib/cn';
 
 interface ConversationFiltersProps {
   /** Text in the search box (the request waits until the user stops typing). */
@@ -25,7 +25,7 @@ export function ConversationFilters({ search, onSearchChange, filter, onFilterCh
       />
       <select
         aria-label="Estado"
-        className={SELECT}
+        className={cn(SELECT_CLASS, 'w-auto')}
         value={filter.status ?? ''}
         onChange={(event) =>
           onFilterChange({ ...filter, status: (event.target.value || undefined) as ConversationStatus | undefined })
@@ -40,7 +40,7 @@ export function ConversationFilters({ search, onSearchChange, filter, onFilterCh
       </select>
       <select
         aria-label="Canal"
-        className={SELECT}
+        className={cn(SELECT_CLASS, 'w-auto')}
         value={filter.channel ?? ''}
         onChange={(event) =>
           onFilterChange({ ...filter, channel: (event.target.value || undefined) as Channel | undefined })
@@ -53,10 +53,10 @@ export function ConversationFilters({ search, onSearchChange, filter, onFilterCh
           </option>
         ))}
       </select>
-      <label className="flex items-center gap-2 text-sm text-muted">
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
         <input
           type="checkbox"
-          className="h-4 w-4 accent-[rgb(var(--pri))]"
+          className="h-4 w-4 accent-[rgb(var(--primary))]"
           checked={filter.onlyLeads ?? false}
           onChange={(event) => onFilterChange({ ...filter, onlyLeads: event.target.checked || undefined })}
         />

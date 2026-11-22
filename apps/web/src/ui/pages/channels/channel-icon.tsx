@@ -16,7 +16,7 @@ export function ChannelIcon({ channel }: { channel: ChannelMark }) {
     <span
       aria-hidden
       className={cn(
-        'grid h-[30px] w-[30px] flex-none place-items-center rounded-lg font-extrabold text-white',
+        'grid h-[30px] w-[30px] flex-none place-items-center rounded-md font-bold text-white',
         mark.className,
       )}
     >

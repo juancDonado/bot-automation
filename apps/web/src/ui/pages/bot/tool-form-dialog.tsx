@@ -166,11 +166,15 @@ export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormD
         </Field>
         <div className="flex flex-wrap gap-6 text-sm">
           <label className="flex items-center gap-2">
-            <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--pri))]" {...form.register('isActive')} />
+            <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" {...form.register('isActive')} />
             Activa
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--pri))]" {...form.register('countsAsLead')} />
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[rgb(var(--primary))]"
+              {...form.register('countsAsLead')}
+            />
             Cuenta como lead
           </label>
         </div>

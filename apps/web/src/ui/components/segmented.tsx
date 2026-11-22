@@ -7,10 +7,10 @@ interface SegmentedProps<T extends string | number> {
   onChange: (value: T) => void;
 }
 
-/** Mockup "seg": joined toggle buttons; the pressed one wears the brand gradient. */
+/** Kit segmented control: grey track, the pressed segment is a white raised chip. */
 export function Segmented<T extends string | number>({ label, options, value, onChange }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex overflow-hidden rounded-lg border bg-panel">
+    <div role="group" aria-label={label} className="inline-flex gap-1 rounded-md bg-accent p-1">
       {options.map((option) => (
         <button
           key={option.value}
@@ -18,8 +18,10 @@ export function Segmented<T extends string | number>({ label, options, value, on
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            'px-3 py-[7px] text-sm transition-colors',
-            option.value === value ? 'bg-brand text-white' : 'text-muted hover:text-text',
+            'rounded-sm px-3 py-1.5 text-sm transition-colors',
+            option.value === value
+              ? 'bg-card font-medium text-foreground shadow-card'
+              : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {option.label}

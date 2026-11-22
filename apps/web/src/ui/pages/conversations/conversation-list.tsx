@@ -43,20 +43,20 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
               <Link
                 to="/t/$tenantId/conversations/$conversationId"
                 params={{ tenantId, conversationId: item.id }}
-                className="flex gap-2.5 rounded-[9px] p-3 transition-colors hover:bg-panel2/60"
-                activeProps={{ className: 'bg-panel2' }}
+                className="flex gap-2.5 rounded-md p-3 transition-colors hover:bg-muted"
+                activeProps={{ className: 'bg-accent' }}
               >
                 <Avatar name={name} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-bold">{name}</span>
+                    <span className="truncate text-sm font-semibold">{name}</span>
                     {item.hasLead ? <Badge tone="accent">Lead</Badge> : null}
                     {item.hasHandoff ? <Badge tone="warn">Derivada</Badge> : null}
                   </span>
-                  <span className="block text-xs text-muted">
+                  <span className="block text-xs text-muted-foreground">
                     {CHANNEL_LABEL[item.channel]} · {formatDateTime(item.lastMessageAt)}
                   </span>
-                  <span className="mt-0.5 block truncate text-[13px] text-muted">
+                  <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
                     {item.lastMessagePreview ?? 'Sin mensajes'}
                   </span>
                 </span>

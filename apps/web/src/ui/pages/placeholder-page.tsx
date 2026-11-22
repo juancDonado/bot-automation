@@ -5,7 +5,7 @@ export function PlaceholderPage({ title }: { title: string }) {
   return (
     <>
       <PageHeader title={title} />
-      <p className="text-sm text-muted">Esta sección está en construcción.</p>
+      <p className="text-sm text-muted-foreground">Esta sección está en construcción.</p>
     </>
   );
 }

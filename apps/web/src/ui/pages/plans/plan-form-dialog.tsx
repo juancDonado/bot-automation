@@ -91,7 +91,7 @@ export function PlanFormDialog({ plan, open, onOpenChange }: PlanFormDialogProps
           <Input autoComplete="off" {...form.register('description')} />
         </Field>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--pri))]" {...form.register('isActive')} />
+          <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" {...form.register('isActive')} />
           Activo (se puede asignar a empresas)
         </label>
         <DialogActions>

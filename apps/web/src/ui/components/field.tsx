@@ -22,11 +22,11 @@ export function Field({ label, error, hint, children }: FieldProps) {
         'aria-describedby': error || hint ? messageId : undefined,
       })}
       {error ? (
-        <p id={messageId} className="text-xs text-bad">
+        <p id={messageId} className="text-xs text-destructive">
           {error}
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-xs text-muted">
+        <p id={messageId} className="text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}

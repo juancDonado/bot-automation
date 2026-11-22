@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useRouter } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import {
   BarChart3,
   Bot,
@@ -14,15 +15,14 @@ import {
 import { can, type PortalAction } from '@/domain/permissions';
 import { ROLE_LABEL } from '@/domain/user';
 import { Avatar } from '@/ui/components/avatar';
-import { Button } from '@/ui/components/ui/button';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { CompanySwitcher } from './company-switcher';
 
 const LINK =
-  'flex items-center gap-2.5 rounded-lg px-2.5 py-[9px] text-sm text-muted transition-colors hover:bg-panel2 hover:text-text';
-// Active item: raised surface, white text and the brand bar on the left edge.
-const ACTIVE = { className: 'bg-panel2 !text-white shadow-[inset_3px_0_0_rgb(var(--pri))]' };
+  'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-border hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar';
+// Active item: the kit's white pill with dark text.
+const ACTIVE = { className: '!bg-sidebar-accent !text-sidebar-accent-foreground shadow-card' };
 
 const COMPANY_ITEMS = [
   { to: '/t/$tenantId/dashboard', label: 'Dashboard', icon: BarChart3, action: 'metrics.read' },
@@ -55,16 +55,25 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     },
   });
 
+  const companyItems = tenantId !== undefined ? COMPANY_ITEMS.filter((item) => can(user, item.action)) : [];
+  const platformItems = PLATFORM_ITEMS.filter((item) => can(user, item.action));
+
   return (
-    <div className="flex h-full flex-col border-r bg-panel px-3.5 py-[18px]">
-      <p className="mx-1.5 mb-4 flex items-center gap-2 text-[17px] font-bold">
-        <span className="h-[22px] w-[22px] rounded-md bg-logo" aria-hidden />
-        Bot Portal
-      </p>
+    <div className="flex h-full flex-col bg-sidebar px-4 py-5 text-sidebar-foreground">
+      <div className="mb-6 flex items-center gap-3 px-1">
+        <span className="grid h-9 w-9 place-items-center rounded-md bg-white text-sidebar" aria-hidden>
+          <Bot className="h-5 w-5" />
+        </span>
+        <div className="leading-tight">
+          <p className="text-[15px] font-semibold text-white">Bot Portal</p>
+          <p className="text-xs">Atención automatizada</p>
+        </div>
+      </div>
       {isAdmin ? <CompanySwitcher tenantId={tenantId} /> : null}
-      <nav aria-label="Menú principal" className="flex-1 space-y-1 overflow-y-auto">
-        {tenantId !== undefined
-          ? COMPANY_ITEMS.filter((item) => can(user, item.action)).map((item) => (
+      <nav aria-label="Menú principal" className="flex-1 space-y-6 overflow-y-auto">
+        {companyItems.length > 0 && tenantId !== undefined ? (
+          <NavSection title="Principal">
+            {companyItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -76,33 +85,47 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 <item.icon className="h-4 w-4" aria-hidden />
                 {item.label}
               </Link>
-            ))
-          : null}
-        {isAdmin && tenantId !== undefined ? <hr className="!my-2.5" /> : null}
-        {PLATFORM_ITEMS.filter((item) => can(user, item.action)).map((item) => (
-          <Link key={item.to} to={item.to} className={LINK} activeProps={ACTIVE} onClick={onNavigate}>
-            <item.icon className="h-4 w-4" aria-hidden />
-            {item.label}
-          </Link>
-        ))}
+            ))}
+          </NavSection>
+        ) : null}
+        {platformItems.length > 0 ? (
+          <NavSection title="Plataforma">
+            {platformItems.map((item) => (
+              <Link key={item.to} to={item.to} className={LINK} activeProps={ACTIVE} onClick={onNavigate}>
+                <item.icon className="h-4 w-4" aria-hidden />
+                {item.label}
+              </Link>
+            ))}
+          </NavSection>
+        ) : null}
       </nav>
-      <div className="mt-2 flex items-center gap-2.5 p-2">
-        <Avatar name={user.name} />
+      <div className="mt-4 flex items-center gap-3 border-t border-sidebar-border px-1 pt-4">
+        <Avatar name={user.name} className="h-9 w-9 bg-white text-sidebar" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{user.name}</p>
-          <p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p>
+          <p className="truncate text-sm font-medium text-white">{user.name}</p>
+          <p className="truncate text-xs">{ROLE_LABEL[user.role]}</p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
+        <button
+          type="button"
           aria-label="Cerrar sesión"
           title="Cerrar sesión"
           disabled={logout.isPending}
           onClick={() => logout.mutate()}
+          className="grid h-8 w-8 flex-none place-items-center rounded-full border border-sidebar-border text-sidebar-foreground transition-colors hover:bg-sidebar-border hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar disabled:opacity-50"
         >
           <LogOut className="h-4 w-4" aria-hidden />
-        </Button>
+        </button>
       </div>
+    </div>
+  );
+}
+
+/** Titled group of menu links (kit "MAIN" / "OTHER"). */
+function NavSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/70">{title}</p>
+      <div className="space-y-1">{children}</div>
     </div>
   );
 }

@@ -1,14 +1,14 @@
 import type { HTMLAttributes } from 'react';
 import { cn } from '@/ui/lib/cn';
 
-/** Solid tinted pills, as in the mockup (no border). */
+/** Kit pills: soft tint of the state color with the state color as text. */
 const TONES = {
-  neutral: 'bg-line/70 text-muted',
-  info: 'bg-cy/15 text-cy',
-  accent: 'bg-pri/20 text-pri',
-  ok: 'bg-ok/15 text-ok',
-  warn: 'bg-warn/15 text-warn',
-  bad: 'bg-bad/15 text-bad',
+  neutral: 'bg-muted text-muted-foreground ring-1 ring-inset ring-border',
+  info: 'bg-info/10 text-info',
+  accent: 'bg-primary text-primary-foreground',
+  ok: 'bg-success/10 text-success',
+  warn: 'bg-warning/10 text-warning',
+  bad: 'bg-destructive/10 text-destructive',
 } as const;
 
 export type BadgeTone = keyof typeof TONES;
@@ -21,7 +21,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-semibold',
+        'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium',
         TONES[tone],
         className,
       )}

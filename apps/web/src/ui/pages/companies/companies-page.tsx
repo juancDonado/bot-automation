@@ -46,7 +46,7 @@ export function CompaniesPage() {
           </>
         }
       />
-      <Card>
+      <Card className="overflow-hidden">
         {query.isPending ? (
           <LoadingState label="Cargando empresas…" />
         ) : query.isError ? (
@@ -75,12 +75,12 @@ export function CompaniesPage() {
                     <Link
                       to="/companies/$tenantId"
                       params={{ tenantId: tenant.id }}
-                      className="font-bold hover:text-cy hover:underline"
+                      className="font-semibold hover:text-info hover:underline"
                     >
                       {tenant.name}
                     </Link>
                   </Td>
-                  <Td className="text-muted">
+                  <Td className="text-muted-foreground">
                     {tenant.channels.length === 0
                       ? '—'
                       : tenant.channels.map((channel) => CHANNEL_LABEL[channel]).join(' · ')}
@@ -91,10 +91,12 @@ export function CompaniesPage() {
                     {tenant.subscription ? (
                       <span className="flex items-center gap-2">
                         <SubscriptionBadge status={tenant.subscription.status} />
-                        <span className="tabular-nums text-muted">{formatUtcDay(tenant.subscription.expiresAt)}</span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {formatUtcDay(tenant.subscription.expiresAt)}
+                        </span>
                       </span>
                     ) : (
-                      <span className="text-muted">Sin suscripción</span>
+                      <span className="text-muted-foreground">Sin suscripción</span>
                     )}
                   </Td>
                   <Td>
@@ -106,7 +108,7 @@ export function CompaniesPage() {
                       params={{ tenantId: tenant.id }}
                       aria-label={`Editar ${tenant.name}`}
                       title="Editar"
-                      className="inline-grid h-8 w-8 place-items-center rounded-[7px] text-muted hover:bg-panel2 hover:text-text"
+                      className="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Pencil className="h-4 w-4" aria-hidden />
                     </Link>

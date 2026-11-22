@@ -26,10 +26,10 @@ export function CompanySwitcher({ tenantId }: { tenantId: string | undefined }) 
   const companies = useQuery({ queryKey: TENANTS_KEY, queryFn: () => tenants.list() });
 
   return (
-    <label className="relative mb-3.5 block rounded-lg border bg-panel2 px-2.5 py-2 text-xs text-muted focus-within:ring-2 focus-within:ring-cy/70">
+    <label className="relative mb-6 block rounded-md border border-sidebar-border bg-white/5 px-3 py-2 text-xs text-sidebar-foreground focus-within:ring-2 focus-within:ring-white/70">
       Empresa
       <select
-        className="block w-full cursor-pointer appearance-none truncate bg-transparent pr-5 text-[13px] text-text focus-visible:ring-0 [&>option]:bg-panel"
+        className="block w-full cursor-pointer appearance-none truncate bg-transparent pr-5 text-[13px] font-medium text-white focus-visible:ring-0 [&>option]:bg-card [&>option]:text-foreground"
         value={tenantId ?? ''}
         disabled={!companies.data}
         onChange={(event) => {
@@ -44,7 +44,10 @@ export function CompanySwitcher({ tenantId }: { tenantId: string | undefined }) 
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 text-text" aria-hidden />
+      <ChevronDown
+        className="pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 text-sidebar-foreground"
+        aria-hidden
+      />
     </label>
   );
 }

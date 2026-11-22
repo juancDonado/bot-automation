@@ -34,13 +34,15 @@ export function ToolsTable({ tenantId }: { tenantId: string }) {
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="p-4">
+    <Card role="region" aria-labelledby={titleId} className="p-6">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id={titleId} className="text-sm font-bold">
+          <h2 id={titleId} className="text-base font-semibold">
             Tools (n8n u otro)
           </h2>
-          <p className="mt-0.5 text-xs text-muted">Acciones que el bot puede ejecutar con workflows externos.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Acciones que el bot puede ejecutar con workflows externos.
+          </p>
         </div>
         <Button variant="outline" onClick={() => setEditing(null)}>
           + Agregar tool
@@ -70,13 +72,19 @@ export function ToolsTable({ tenantId }: { tenantId: string }) {
             {query.data.map((tool) => (
               <Tr key={tool.id}>
                 <Td className="font-mono text-xs">{tool.name}</Td>
-                <Td className="max-w-xs truncate text-muted" title={tool.description}>
+                <Td className="max-w-xs truncate text-muted-foreground" title={tool.description}>
                   {tool.description}
                 </Td>
-                <Td className="max-w-[220px] truncate font-mono text-xs text-muted" title={tool.webhookUrl}>
+                <Td className="max-w-[220px] truncate font-mono text-xs text-muted-foreground" title={tool.webhookUrl}>
                   {tool.webhookUrl}
                 </Td>
-                <Td>{tool.countsAsLead ? <Badge tone="accent">Lead</Badge> : <span className="text-muted">—</span>}</Td>
+                <Td>
+                  {tool.countsAsLead ? (
+                    <Badge tone="accent">Lead</Badge>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </Td>
                 <Td>
                   <ActiveBadge isActive={tool.isActive} />
                 </Td>

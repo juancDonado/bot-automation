@@ -55,12 +55,12 @@ export function HandoffWebhookForm({ tenantId, settings }: { tenantId: string; s
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="grid gap-3 p-4">
+    <Card role="region" aria-labelledby={titleId} className="grid gap-4 p-6">
       <div>
-        <h2 id={titleId} className="text-sm font-bold">
+        <h2 id={titleId} className="text-base font-semibold">
           Derivación a humano
         </h2>
-        <p className="mt-0.5 text-xs text-muted">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           Cuando el bot deriva una conversación, avisa a este webhook. Dejá la URL vacía para no avisar.
         </p>
       </div>
@@ -79,7 +79,7 @@ export function HandoffWebhookForm({ tenantId, settings }: { tenantId: string; s
           <Button type="submit" variant="outline" disabled={save.isPending}>
             {save.isPending ? 'Guardando…' : 'Guardar derivación'}
           </Button>
-          <span role="status" className="text-sm text-muted">
+          <span role="status" className="text-sm text-muted-foreground">
             {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
           </span>
         </div>

@@ -31,8 +31,8 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b px-[18px] py-3.5">
         <div>
-          <h2 className="text-sm font-bold">{name}</h2>
-          <p className="text-xs text-muted">
+          <h2 className="text-[15px] font-semibold">{name}</h2>
+          <p className="text-xs text-muted-foreground">
             {conversation.contact.externalId} · {CHANNEL_LABEL[conversation.channel]}
           </p>
         </div>

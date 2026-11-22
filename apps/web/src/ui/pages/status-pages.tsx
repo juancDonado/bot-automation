@@ -13,7 +13,7 @@ function StatusPage({ title, children }: { title: string; children: React.ReactN
 }
 
 const homeLink = (
-  <Link to="/" className="text-sm text-cy underline-offset-4 hover:underline">
+  <Link to="/" className="text-sm text-info underline-offset-4 hover:underline">
     Volver al inicio
   </Link>
 );
@@ -21,7 +21,7 @@ const homeLink = (
 export function ForbiddenPage() {
   return (
     <StatusPage title="No tenés acceso a esta sección">
-      <p className="text-sm text-muted">Si creés que deberías verla, pedile acceso al administrador.</p>
+      <p className="text-sm text-muted-foreground">Si creés que deberías verla, pedile acceso al administrador.</p>
       {homeLink}
     </StatusPage>
   );
@@ -30,7 +30,7 @@ export function ForbiddenPage() {
 export function NotFoundPage() {
   return (
     <StatusPage title="No encontramos esa página">
-      <p className="text-sm text-muted">Puede que el enlace esté mal o que ya no exista.</p>
+      <p className="text-sm text-muted-foreground">Puede que el enlace esté mal o que ya no exista.</p>
       {homeLink}
     </StatusPage>
   );
@@ -40,7 +40,7 @@ export function ErrorPage() {
   const router = useRouter();
   return (
     <StatusPage title="Algo salió mal">
-      <p className="text-sm text-muted">No pudimos mostrar esta pantalla. Probá de nuevo.</p>
+      <p className="text-sm text-muted-foreground">No pudimos mostrar esta pantalla. Probá de nuevo.</p>
       <div>
         <Button variant="outline" onClick={() => void router.invalidate()}>
           Reintentar
