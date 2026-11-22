@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type {
+  ConversationCounts,
   ConversationDetail,
   ConversationListFilter,
   ConversationPage,
@@ -9,7 +10,7 @@ import type {
   MessageContent,
   PortalConversationQueryPort,
 } from '../../domain';
-import { messagePreview } from '../../domain';
+import { AssignmentEventType, messagePreview, REPLY_WINDOW_MS } from '../../domain';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   toDomainChannelType,
@@ -39,9 +40,12 @@ export function decodeConversationCursor(cursor: string): CursorPosition | null 
   return id && !Number.isNaN(lastMessageAt.getTime()) ? { lastMessageAt, id } : null;
 }
 
-type ConversationRow = Prisma.ConversationGetPayload<{
-  include: { messages: { select: { content: true } } };
-}>;
+const SUMMARY_INCLUDE = {
+  messages: { select: { content: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+  assignedUser: { select: { id: true, name: true } },
+} satisfies Prisma.ConversationInclude;
+
+type ConversationRow = Prisma.ConversationGetPayload<{ include: typeof SUMMARY_INCLUDE }>;
 
 @Injectable()
 export class PrismaPortalConversationQuery implements PortalConversationQueryPort {
@@ -60,6 +64,8 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
         ],
       });
     }
+    if (filter.view === 'unassigned') where.push({ status: 'WAITING_HUMAN', assignedUserId: null });
+    if (filter.view === 'mine') where.push({ assignedUserId: filter.viewerUserId ?? '' });
     if (filter.onlyLeads) {
       where.push({ id: { in: await this.leadConversationIds(tenantId) } });
     }
@@ -77,7 +83,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       where: { AND: where },
       orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
       take: filter.limit + 1,
-      include: { messages: { select: { content: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
+      include: SUMMARY_INCLUDE,
     });
     const page = rows.slice(0, filter.limit);
     const flags = await this.flagsFor(
@@ -97,18 +103,18 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
   async detail(tenantId: string, conversationId: string): Promise<ConversationDetail | null> {
     const row = await this.prisma.conversation.findFirst({
       where: { id: conversationId, tenantId },
-      include: { messages: { select: { content: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
+      include: SUMMARY_INCLUDE,
     });
     if (!row) {
       return null;
     }
 
-    const [newestMessages, tools, handoffs] = await Promise.all([
+    const [newestMessages, tools, handoffs, assignments, lastInbound] = await Promise.all([
       this.prisma.message.findMany({
         where: { conversationId, tenantId },
         orderBy: { createdAt: 'desc' },
         take: MAX_TIMELINE_MESSAGES,
-        select: { id: true, direction: true, content: true, deliveryStatus: true, createdAt: true },
+        select: { id: true, direction: true, content: true, deliveryStatus: true, sentByName: true, createdAt: true },
       }),
       this.prisma.aiToolExecutionLog.findMany({
         where: { conversationId, tenantId },
@@ -116,6 +122,15 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       }),
       this.prisma.conversationHandoff.findMany({
         where: { conversationId, tenantId },
+        select: { createdAt: true },
+      }),
+      this.prisma.conversationAssignmentEvent.findMany({
+        where: { conversationId, tenantId },
+        select: { type: true, actorName: true, fromName: true, createdAt: true },
+      }),
+      this.prisma.message.findFirst({
+        where: { conversationId, tenantId, direction: 'INBOUND' },
+        orderBy: { createdAt: 'desc' },
         select: { createdAt: true },
       }),
     ]);
@@ -133,6 +148,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
         direction: toDomainMessageDirection(message.direction),
         content: message.content as unknown as MessageContent,
         deliveryStatus: toDomainMessageDeliveryStatus(message.deliveryStatus),
+        sentBy: message.sentByName ? { name: message.sentByName } : null,
         at: message.createdAt,
       })),
       ...tools.filter(shown).map((tool): ConversationTimelineItem => ({
@@ -145,13 +161,31 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       ...handoffs
         .filter(shown)
         .map((handoff): ConversationTimelineItem => ({ kind: 'handoff', at: handoff.createdAt })),
+      ...assignments.filter(shown).map((event): ConversationTimelineItem => ({
+        kind: 'assignment',
+        type: AssignmentEventType[event.type],
+        actorName: event.actorName,
+        fromName: event.fromName,
+        at: event.createdAt,
+      })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime());
 
     const flags = {
       leads: new Set(tools.some((tool) => tool.countedAsLead) ? [conversationId] : []),
       handoffs: new Set(handoffs.length > 0 ? [conversationId] : []),
     };
-    return { summary: this.toSummary(row, flags), timeline };
+    const replyWindowEndsAt = lastInbound ? new Date(lastInbound.createdAt.getTime() + REPLY_WINDOW_MS) : null;
+    return { summary: this.toSummary(row, flags), timeline, replyWindowEndsAt };
+  }
+
+  async counts(tenantId: string, viewerUserId: string): Promise<ConversationCounts> {
+    const [all, unassigned, mine, leads] = await Promise.all([
+      this.prisma.conversation.count({ where: { tenantId } }),
+      this.prisma.conversation.count({ where: { tenantId, status: 'WAITING_HUMAN', assignedUserId: null } }),
+      this.prisma.conversation.count({ where: { tenantId, status: 'WAITING_HUMAN', assignedUserId: viewerUserId } }),
+      this.leadConversationIds(tenantId),
+    ]);
+    return { all, unassigned, mine, leads: leads.length };
   }
 
   private async leadConversationIds(tenantId: string): Promise<string[]> {
@@ -199,6 +233,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       lastMessagePreview: last ? messagePreview(last.content as unknown as MessageContent) : null,
       hasLead: flags.leads.has(row.id),
       hasHandoff: flags.handoffs.has(row.id),
+      assignee: row.assignedUser ? { id: row.assignedUser.id, name: row.assignedUser.name } : null,
     };
   }
 }

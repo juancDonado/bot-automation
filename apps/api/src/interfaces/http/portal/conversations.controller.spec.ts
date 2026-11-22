@@ -1,5 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
-import type { GetPortalConversationUseCase, ListPortalConversationsUseCase } from '../../../application';
+import type {
+  CountPortalConversationsUseCase,
+  GetPortalConversationUseCase,
+  ListPortalConversationsUseCase,
+  PortalInboxUseCase,
+} from '../../../application';
+import type { User } from '../../../domain';
 import { ChannelType, ConversationStatus } from '../../../domain';
 import { ConversationsController } from './conversations.controller';
 
@@ -12,11 +18,19 @@ describe('ConversationsController', () => {
     controller = new ConversationsController(
       list as unknown as ListPortalConversationsUseCase,
       { execute: jest.fn() } as unknown as GetPortalConversationUseCase,
+      {} as unknown as PortalInboxUseCase,
+      {} as unknown as CountPortalConversationsUseCase,
     );
   });
 
+  const VIEWER = { id: 'u_1', name: 'Vera' } as User;
+
   it('parses the query: onlyLeads=true becomes a boolean and limit a number', async () => {
-    await controller.list('tenant_1', { onlyLeads: 'true', limit: '10', status: 'WAITING_HUMAN', channel: 'WHATSAPP' });
+    await controller.list(
+      'tenant_1',
+      { onlyLeads: 'true', limit: '10', status: 'WAITING_HUMAN', channel: 'WHATSAPP' },
+      VIEWER,
+    );
 
     expect(list.execute).toHaveBeenCalledWith('tenant_1', {
       onlyLeads: true,
@@ -27,7 +41,7 @@ describe('ConversationsController', () => {
   });
 
   it('rejects an unknown status with 400', async () => {
-    await expect(controller.list('tenant_1', { status: 'FOO' })).rejects.toThrow(BadRequestException);
+    await expect(controller.list('tenant_1', { status: 'FOO' }, VIEWER)).rejects.toThrow(BadRequestException);
   });
 
   it('serializes dates as ISO strings', async () => {
@@ -42,13 +56,75 @@ describe('ConversationsController', () => {
           lastMessagePreview: null,
           hasLead: false,
           hasHandoff: false,
+          assignee: null,
         },
       ],
       nextCursor: null,
     });
 
-    const body = await controller.list('tenant_1', {});
+    const body = await controller.list('tenant_1', {}, VIEWER);
 
     expect(body.conversations[0].lastMessageAt).toBe('2026-11-12T10:00:00.000Z');
+  });
+});
+
+describe('ConversationsController — human inbox', () => {
+  const ANA = { id: 'u_ana', name: 'Ana' } as User;
+  let list: { execute: jest.Mock };
+  let get: { execute: jest.Mock };
+  let inbox: { take: jest.Mock; reply: jest.Mock; release: jest.Mock };
+  let counts: { execute: jest.Mock };
+  let controller: ConversationsController;
+
+  beforeEach(() => {
+    list = { execute: jest.fn().mockResolvedValue({ items: [], nextCursor: null }) };
+    get = { execute: jest.fn() };
+    inbox = { take: jest.fn(), reply: jest.fn(), release: jest.fn() };
+    counts = { execute: jest.fn().mockResolvedValue({ all: 1, unassigned: 0, mine: 0, leads: 0 }) };
+    controller = new ConversationsController(
+      list as unknown as ListPortalConversationsUseCase,
+      get as unknown as GetPortalConversationUseCase,
+      inbox as unknown as PortalInboxUseCase,
+      counts as unknown as CountPortalConversationsUseCase,
+    );
+  });
+
+  it('passes the inbox view and who is looking to the list', async () => {
+    await controller.list('tenant_1', { view: 'mine' }, ANA);
+
+    expect(list.execute).toHaveBeenCalledWith('tenant_1', { view: 'mine', viewerUserId: 'u_ana' });
+  });
+
+  it('counts for the signed-in user', async () => {
+    await expect(controller.counts('tenant_1', ANA)).resolves.toEqual({ all: 1, unassigned: 0, mine: 0, leads: 0 });
+    expect(counts.execute).toHaveBeenCalledWith('tenant_1', 'u_ana');
+  });
+
+  it('rejects a blank reply with 400', async () => {
+    await expect(controller.reply('tenant_1', 'c1', { text: '   ' }, ANA)).rejects.toThrow(BadRequestException);
+    expect(inbox.reply).not.toHaveBeenCalled();
+  });
+
+  it('takes the conversation as the signed-in user', async () => {
+    inbox.take.mockResolvedValue({
+      summary: {
+        id: 'c1',
+        channel: ChannelType.WHATSAPP,
+        contact: { externalId: '1', displayName: null },
+        status: ConversationStatus.WAITING_HUMAN,
+        lastMessageAt: new Date('2026-11-12T10:00:00Z'),
+        lastMessagePreview: null,
+        hasLead: false,
+        hasHandoff: false,
+        assignee: { id: 'u_ana', name: 'Ana' },
+      },
+      timeline: [],
+      replyWindowEndsAt: new Date('2026-11-13T10:00:00Z'),
+    });
+
+    const body = await controller.take('tenant_1', 'c1', ANA);
+
+    expect(inbox.take).toHaveBeenCalledWith('tenant_1', 'c1', { userId: 'u_ana', name: 'Ana' });
+    expect(body.conversation.replyWindowEndsAt).toBe('2026-11-13T10:00:00.000Z');
   });
 });

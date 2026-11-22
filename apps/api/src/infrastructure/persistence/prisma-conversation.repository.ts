@@ -52,8 +52,41 @@ export class PrismaConversationRepository implements ConversationRepositoryPort 
 
     await this.prisma.conversation.upsert({
       where: { id: conversation.id },
-      create: { id: conversation.id, ...data },
-      update: data,
+      create: {
+        id: conversation.id,
+        ...data,
+        assignedUserId: conversation.assignedUserId,
+        assignedAt: conversation.assignedAt,
+      },
+      update: { lastMessageAt: data.lastMessageAt, contactDisplayName: data.contactDisplayName },
     });
+  }
+
+  async transitionIf(conversation: Conversation, expectedStatus: ConversationStatus): Promise<boolean> {
+    const result = await this.prisma.conversation.updateMany({
+      where: {
+        id: conversation.id,
+        tenantId: conversation.tenantId,
+        status: toPrismaConversationStatus(expectedStatus),
+      },
+      data: {
+        status: toPrismaConversationStatus(conversation.status),
+        assignedUserId: conversation.assignedUserId,
+        assignedAt: conversation.assignedAt,
+      },
+    });
+    return result.count === 1;
+  }
+
+  async assignIfUnchanged(conversation: Conversation, expectedAssigneeId: string | null): Promise<boolean> {
+    const result = await this.prisma.conversation.updateMany({
+      where: { id: conversation.id, tenantId: conversation.tenantId, assignedUserId: expectedAssigneeId },
+      data: {
+        status: toPrismaConversationStatus(conversation.status),
+        assignedUserId: conversation.assignedUserId,
+        assignedAt: conversation.assignedAt,
+      },
+    });
+    return result.count === 1;
   }
 }

@@ -9,4 +9,6 @@ export interface MessageRepositoryPort {
   findReplyTo(tenantId: string, inboundExternalMessageId: string): Promise<NormalizedMessage | null>;
   /** Flips a PENDING reply to SENT with the id and time the channel assigned. */
   markSent(tenantId: string, messageId: string, result: SendMessageResult): Promise<void>;
+  /** Removes a PENDING message nobody will resend (a person's message the channel rejected). */
+  discard(tenantId: string, messageId: string): Promise<void>;
 }

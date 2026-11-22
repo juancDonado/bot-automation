@@ -14,5 +14,7 @@ export function toDomainConversation(row: PrismaConversation): Conversation {
     },
     status: toDomainConversationStatus(row.status),
     lastMessageAt: row.lastMessageAt,
+    assignedUserId: row.assignedUserId,
+    assignedAt: row.assignedAt,
   });
 }

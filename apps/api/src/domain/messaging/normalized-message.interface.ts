@@ -24,4 +24,6 @@ export interface NormalizedMessage {
   readonly deliveryStatus?: MessageDeliveryStatus;
   /** For bot replies: externalMessageId of the inbound message being answered. */
   readonly inReplyToExternalMessageId?: string;
+  /** Outbound written by a person from the portal; absent = bot (or customer). */
+  readonly sentBy?: { readonly userId: string; readonly name: string };
 }

@@ -31,6 +31,8 @@ export * from './use-cases/portal-auth/resolve-session-user.use-case';
 export * from './use-cases/portal-auth/change-password.use-case';
 export * from './use-cases/portal-conversations/list-portal-conversations.use-case';
 export * from './use-cases/portal-conversations/get-portal-conversation.use-case';
+export * from './use-cases/portal-conversations/count-portal-conversations.use-case';
+export * from './use-cases/portal-inbox/portal-inbox.use-case';
 export * from './use-cases/portal-metrics/get-portal-metrics.use-case';
 export * from './use-cases/portal-channels/list-channels.use-case';
 export * from './use-cases/portal-channels/save-channel.use-case';

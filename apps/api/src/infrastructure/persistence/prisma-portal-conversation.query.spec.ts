@@ -23,15 +23,21 @@ function conversationRow(id: string, lastMessageAt = T0) {
     createdAt: T0,
     updatedAt: T0,
     messages: [{ content: { type: 'TEXT', text: 'hola' } }],
+    assignedUser: null as { id: string; name: string } | null,
   };
 }
 
 function prismaMock() {
   return {
-    conversation: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
-    message: { findMany: jest.fn().mockResolvedValue([]) },
+    conversation: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+    },
+    message: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     aiToolExecutionLog: { findMany: jest.fn().mockResolvedValue([]) },
     conversationHandoff: { findMany: jest.fn().mockResolvedValue([]) },
+    conversationAssignmentEvent: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
 
@@ -164,5 +170,107 @@ describe('messagePreview', () => {
     expect(messagePreview({ type: 'TEXT', text: 'hola' })).toBe('hola');
     expect(messagePreview({ type: 'IMAGE', mediaUrl: 'u', mimeType: 'image/png', caption: 'foto' })).toBe('foto');
     expect(messagePreview({ type: 'AUDIO', mediaUrl: 'u', mimeType: 'audio/ogg' })).toBe('[AUDIO]');
+  });
+});
+
+describe('PrismaPortalConversationQuery — human inbox', () => {
+  let prisma: ReturnType<typeof prismaMock>;
+  let query: PrismaPortalConversationQuery;
+
+  beforeEach(() => {
+    prisma = prismaMock();
+    query = new PrismaPortalConversationQuery(prisma as unknown as PrismaService);
+  });
+
+  function listWhere(): unknown[] {
+    const [args] = prisma.conversation.findMany.mock.calls[0] as [{ where: { AND: unknown[] } }];
+    return args.where.AND;
+  }
+
+  it('the unassigned view keeps conversations waiting for a person with nobody on them', async () => {
+    await query.list('tenant_A', { limit: 20, view: 'unassigned', viewerUserId: 'u1' });
+
+    expect(listWhere()).toContainEqual({ status: 'WAITING_HUMAN', assignedUserId: null });
+  });
+
+  it('the mine view keeps the conversations assigned to whoever looks', async () => {
+    await query.list('tenant_A', { limit: 20, view: 'mine', viewerUserId: 'u1' });
+
+    expect(listWhere()).toContainEqual({ assignedUserId: 'u1' });
+  });
+
+  it('a summary names its assignee, or null when nobody (or a deleted user) holds it', async () => {
+    prisma.conversation.findMany.mockResolvedValue([
+      { ...conversationRow('c1'), assignedUser: { id: 'u1', name: 'Ana' } },
+      conversationRow('c2'),
+    ]);
+
+    const page = await query.list('tenant_A', { limit: 20 });
+
+    expect(page.items.map((item) => item.assignee)).toEqual([{ id: 'u1', name: 'Ana' }, null]);
+  });
+
+  it('the reply window ends 24 h after the last message of the customer', async () => {
+    prisma.conversation.findFirst.mockResolvedValue(conversationRow('conv_1'));
+    prisma.message.findFirst.mockResolvedValue({ createdAt: at(0) });
+
+    const detail = await query.detail('tenant_A', 'conv_1');
+
+    expect(prisma.message.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { conversationId: 'conv_1', tenantId: 'tenant_A', direction: 'INBOUND' } }),
+    );
+    expect(detail?.replyWindowEndsAt).toEqual(new Date(at(0).getTime() + 24 * 60 * 60 * 1000));
+  });
+
+  it('has no reply window when the customer never wrote', async () => {
+    prisma.conversation.findFirst.mockResolvedValue(conversationRow('conv_1'));
+
+    expect((await query.detail('tenant_A', 'conv_1'))?.replyWindowEndsAt).toBeNull();
+  });
+
+  it('shows assignment marks in the timeline and who wrote each human message', async () => {
+    prisma.conversation.findFirst.mockResolvedValue(conversationRow('conv_1'));
+    prisma.message.findMany.mockResolvedValue([
+      {
+        id: 'm2',
+        direction: 'OUTBOUND',
+        content: { type: 'TEXT', text: 'te ayudo' },
+        deliveryStatus: 'SENT',
+        sentByName: 'Ana',
+        createdAt: at(10),
+      },
+      {
+        id: 'm1',
+        direction: 'OUTBOUND',
+        content: { type: 'TEXT', text: 'soy el bot' },
+        deliveryStatus: 'SENT',
+        sentByName: null,
+        createdAt: at(0),
+      },
+    ]);
+    prisma.conversationAssignmentEvent.findMany.mockResolvedValue([
+      { type: 'TRANSFERRED', actorName: 'Juan', fromName: 'Ana', createdAt: at(5) },
+    ]);
+
+    const detail = await query.detail('tenant_A', 'conv_1');
+
+    expect(detail?.timeline).toEqual([
+      expect.objectContaining({ kind: 'message', id: 'm1', sentBy: null }),
+      { kind: 'assignment', type: 'TRANSFERRED', actorName: 'Juan', fromName: 'Ana', at: at(5) },
+      expect.objectContaining({ kind: 'message', id: 'm2', sentBy: { name: 'Ana' } }),
+    ]);
+  });
+
+  it('counts all, unassigned, mine and leads for the viewer', async () => {
+    prisma.conversation.count.mockResolvedValueOnce(128).mockResolvedValueOnce(3).mockResolvedValueOnce(2);
+    prisma.aiToolExecutionLog.findMany.mockResolvedValue([{ conversationId: 'a' }, { conversationId: 'b' }]);
+
+    await expect(query.counts('tenant_A', 'u1')).resolves.toEqual({ all: 128, unassigned: 3, mine: 2, leads: 2 });
+    expect(prisma.conversation.count).toHaveBeenCalledWith({
+      where: { tenantId: 'tenant_A', status: 'WAITING_HUMAN', assignedUserId: null },
+    });
+    expect(prisma.conversation.count).toHaveBeenCalledWith({
+      where: { tenantId: 'tenant_A', status: 'WAITING_HUMAN', assignedUserId: 'u1' },
+    });
   });
 });

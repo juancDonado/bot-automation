@@ -58,3 +58,25 @@ export class AiEngineConfigInvalidError extends ApplicationError {
     super(`Invalid AI engine configuration (${field}): ${reason}`);
   }
 }
+
+/** Human inbox: someone else attends the conversation (the portal shows this message). */
+export class ConversationAssignedToOtherError extends ApplicationError {
+  constructor(readonly assigneeName: string) {
+    super(`La atiende ${assigneeName}: tomala para responder.`);
+  }
+}
+
+/** Meta's 24 h window after the customer's last message is over (or never opened). */
+export class ReplyWindowClosedError extends ApplicationError {
+  constructor() {
+    super(
+      'Pasaron más de 24 h desde el último mensaje del cliente: no se le puede escribir hasta que vuelva a escribir.',
+    );
+  }
+}
+
+export class ConversationClosedError extends ApplicationError {
+  constructor() {
+    super('La conversación está cerrada.');
+  }
+}

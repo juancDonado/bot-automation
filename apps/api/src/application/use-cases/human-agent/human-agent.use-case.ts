@@ -47,8 +47,8 @@ export class HumanAgentUseCase {
   /** WAITING_HUMAN -> OPEN: the bot answers the customer's next message again. */
   async release(tenantId: string, conversationId: string): Promise<Conversation> {
     const conversation = await this.findWithHuman(tenantId, conversationId);
-    const released = conversation.transitionTo(ConversationStatus.OPEN);
-    await this.conversationRepository.save(released);
+    const released = conversation.unassign().transitionTo(ConversationStatus.OPEN);
+    await this.conversationRepository.transitionIf(released, ConversationStatus.WAITING_HUMAN);
     return released;
   }
 

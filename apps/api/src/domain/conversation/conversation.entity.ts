@@ -31,6 +31,9 @@ export interface ConversationProps {
   readonly contact: MessageParticipant;
   readonly status: ConversationStatus;
   readonly lastMessageAt: Date;
+  /** Person of the tenant attending it from the portal; null/absent = nobody. */
+  readonly assignedUserId?: string | null;
+  readonly assignedAt?: Date | null;
 }
 
 export class Conversation {
@@ -66,6 +69,28 @@ export class Conversation {
 
   get lastMessageAt(): Date {
     return this.props.lastMessageAt;
+  }
+
+  get assignedUserId(): string | null {
+    return this.props.assignedUserId ?? null;
+  }
+
+  get assignedAt(): Date | null {
+    return this.props.assignedAt ?? null;
+  }
+
+  isAssignedTo(userId: string): boolean {
+    return this.assignedUserId === userId;
+  }
+
+  /** Hands the conversation to a person: the bot stops answering (WAITING_HUMAN). */
+  assignTo(userId: string, at: Date): Conversation {
+    const withHuman = this.isAwaitingHuman ? this : this.transitionTo(ConversationStatus.WAITING_HUMAN);
+    return new Conversation({ ...withHuman.props, assignedUserId: userId, assignedAt: at });
+  }
+
+  unassign(): Conversation {
+    return new Conversation({ ...this.props, assignedUserId: null, assignedAt: null });
   }
 
   /** True while a human agent owns the conversation: the bot must not reply. */

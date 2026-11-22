@@ -130,6 +130,8 @@ model User {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
+  assignedConversations Conversation[]
+
   @@index([tenantId])
   @@map("users")
 }
@@ -187,6 +189,10 @@ model Conversation {
   contactDisplayName     String?
   status                 ConversationStatus @default(OPEN)
   lastMessageAt          DateTime           @default(now())
+  /// Person of the tenant attending it from the portal (human inbox); null = nobody.
+  assignedUserId         String?
+  assignedUser           User?              @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  assignedAt             DateTime?
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
@@ -194,6 +200,7 @@ model Conversation {
 
   @@unique([tenantId, channel, externalConversationId])
   @@index([tenantId, status])
+  @@index([tenantId, status, assignedUserId])
   @@map("conversations")
 }
 
@@ -210,6 +217,10 @@ model Message {
   deliveryStatus             MessageDeliveryStatus @default(SENT)
   /// For bot replies: the externalMessageId of the inbound message being answered.
   inReplyToExternalMessageId String?
+  /// Outbound written by a person from the portal (null = bot). Plain id + name
+  /// snapshot so the history survives the user being deleted.
+  sentByUserId               String?
+  sentByName                 String?
   createdAt                  DateTime              @default(now())
 
   @@unique([tenantId, externalMessageId])
@@ -254,6 +265,28 @@ model AiToolExecutionLog {
   @@index([tenantId, conversationId])
   @@index([tenantId, createdAt])
   @@map("ai_tool_execution_logs")
+}
+
+enum AssignmentEventType {
+  TAKEN
+  TRANSFERRED
+  RELEASED
+}
+
+/// Who took, transferred or released a conversation in the portal (human
+/// inbox). Names are snapshots so the chat marks survive user deletion.
+model ConversationAssignmentEvent {
+  id             String              @id @default(cuid())
+  tenantId       String
+  conversationId String
+  type           AssignmentEventType
+  actorUserId    String
+  actorName      String
+  fromName       String?
+  createdAt      DateTime            @default(now())
+
+  @@index([tenantId, conversationId])
+  @@map("conversation_assignment_events")
 }
 
 /// One row each time a conversation is handed to a human (written by

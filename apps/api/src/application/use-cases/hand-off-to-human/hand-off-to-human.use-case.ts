@@ -44,7 +44,11 @@ export class HandOffToHumanUseCase {
       return { outcome: 'NOT_ALLOWED', status: conversation.status };
     }
 
-    await this.conversationRepository.save(conversation.transitionTo(ConversationStatus.WAITING_HUMAN));
+    // Unassigned (it waits for whoever takes it) and only if nobody changed it meanwhile.
+    const handedOff = conversation.unassign().transitionTo(ConversationStatus.WAITING_HUMAN);
+    if (!(await this.conversationRepository.transitionIf(handedOff, conversation.status))) {
+      return { outcome: 'ALREADY_WITH_HUMAN' };
+    }
     await this.handoffs.record({ tenantId: conversation.tenantId, conversationId: conversation.id });
     await this.handoffNotifier.notify({
       type: 'conversation.escalated',

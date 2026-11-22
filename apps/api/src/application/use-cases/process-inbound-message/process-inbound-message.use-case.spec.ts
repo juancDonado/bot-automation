@@ -93,6 +93,8 @@ describe('ProcessInboundMessageUseCase', () => {
       findById: jest.fn(),
       findByExternalId: jest.fn().mockResolvedValue(null),
       listByStatus: jest.fn(),
+      assignIfUnchanged: jest.fn().mockResolvedValue(true),
+      transitionIf: jest.fn().mockResolvedValue(true),
       save: jest.fn().mockResolvedValue(undefined),
     };
     handoffNotifier = { notify: jest.fn().mockResolvedValue(undefined) };
@@ -101,6 +103,7 @@ describe('ProcessInboundMessageUseCase', () => {
       listByConversation: jest.fn().mockResolvedValue([INBOUND]),
       findReplyTo: jest.fn().mockResolvedValue(null),
       markSent: jest.fn().mockResolvedValue(undefined),
+      discard: jest.fn().mockResolvedValue(undefined),
     };
     executionLog = { record: jest.fn().mockResolvedValue(undefined) };
     aiEngine = { decide: jest.fn() };
@@ -221,6 +224,32 @@ describe('ProcessInboundMessageUseCase', () => {
         inReplyToExternalMessageId: INBOUND.externalMessageId,
       };
     }
+
+    it('does not send the bot reply when a human took the conversation while the AI was thinking', async () => {
+      aiEngine.decide.mockResolvedValue({ type: 'MESSAGE', content: REPLY_TEXT });
+      conversationRepository.findById.mockImplementation((id: string) =>
+        Promise.resolve(
+          Conversation.create({
+            id,
+            tenantId: TENANT_ID,
+            channel: ChannelType.WHATSAPP,
+            externalConversationId: CONTACT.externalId,
+            contact: CONTACT,
+            status: ConversationStatus.WAITING_HUMAN,
+            lastMessageAt: RECEIVED_AT,
+          }),
+        ),
+      );
+
+      const result = await useCase.execute({ message: INBOUND });
+
+      expect(whatsapp.sendOutbound).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        conversationId: expect.any(String) as string,
+        outcome: 'AWAITING_HUMAN',
+        reason: 'Taken by a human while the bot was answering.',
+      });
+    });
 
     it('stores the reply as PENDING before sending, then marks it SENT', async () => {
       aiEngine.decide.mockResolvedValue({ type: 'MESSAGE', content: REPLY_TEXT });
@@ -353,8 +382,9 @@ describe('ProcessInboundMessageUseCase', () => {
       expect(getOrderStatus.execute).toHaveBeenCalledTimes(3);
       expect(result.outcome).toBe('ESCALATED');
       expect(result.reason).toMatch(/handed to a human agent/);
-      expect(conversationRepository.save).toHaveBeenLastCalledWith(
+      expect(conversationRepository.transitionIf).toHaveBeenLastCalledWith(
         expect.objectContaining({ id: 'conv_existing', status: ConversationStatus.WAITING_HUMAN }),
+        ConversationStatus.OPEN,
       );
       expect(handoffNotifier.notify).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'conversation.escalated', conversationId: 'conv_existing' }),

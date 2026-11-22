@@ -130,6 +130,16 @@ export class ProcessInboundMessageUseCase {
     }
 
     if (decision.type === 'MESSAGE') {
+      // A person may have taken the conversation from the portal while the AI was thinking:
+      // the customer must not get the bot's answer on top of theirs.
+      const latest = await this.conversationRepository.findById(conversation.id);
+      if (latest?.isAwaitingHuman) {
+        return {
+          conversationId: conversation.id,
+          outcome: 'AWAITING_HUMAN',
+          reason: 'Taken by a human while the bot was answering.',
+        };
+      }
       await this.replySender.send(tenantContext, conversation, decision.content, message.externalMessageId);
       return { conversationId: conversation.id, outcome: 'REPLIED' };
     }

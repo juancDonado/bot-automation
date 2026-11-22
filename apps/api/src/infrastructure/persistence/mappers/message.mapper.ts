@@ -31,6 +31,7 @@ export function toDomainNormalizedMessage(row: PrismaMessageWithConversation): N
     rawMetadata: (row.rawMetadata as Readonly<Record<string, unknown>> | null) ?? undefined,
     deliveryStatus: toDomainMessageDeliveryStatus(row.deliveryStatus),
     inReplyToExternalMessageId: row.inReplyToExternalMessageId ?? undefined,
+    ...(row.sentByUserId && row.sentByName ? { sentBy: { userId: row.sentByUserId, name: row.sentByName } } : {}),
   };
 }
 
