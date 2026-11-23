@@ -1,6 +1,6 @@
 import type { AIToolHandlerPort, BotTestExchangeRecord, NewBotTestExchange } from '../../../domain';
-import { AIEngineError } from '../../../domain';
-import { BotTestFailedError } from '../../errors/application.error';
+import { AIEngineError, type TenantRepositoryPort } from '../../../domain';
+import { BotTestFailedError, TenantNotFoundError } from '../../errors/application.error';
 import { type AiToolHandlerRegistryService, TenantToolset } from '../../services/ai-tool-handler-registry.service';
 import type { BotTurnService } from '../../services/bot-turn.service';
 import { TestBotUseCase } from './test-bot.use-case';
@@ -28,7 +28,8 @@ function saved(message: string, reply: string | null, index = 0): BotTestExchang
 describe('TestBotUseCase', () => {
   let run: jest.Mock;
   let stored: BotTestExchangeRecord[];
-  let exchanges: { append: jest.Mock; list: jest.Mock; clear: jest.Mock };
+  let exchanges: { append: jest.Mock; list: jest.Mock; clear: jest.Mock; keepLatest: jest.Mock };
+  let findById: jest.Mock;
   let useCase: TestBotUseCase;
 
   beforeEach(() => {
@@ -45,8 +46,16 @@ describe('TestBotUseCase', () => {
       append: jest.fn(async (exchange: NewBotTestExchange) => ({ id: 'new', ...exchange })),
       list: jest.fn(async (_t: string, _u: string, limit: number) => stored.slice(-limit)),
       clear: jest.fn(),
+      keepLatest: jest.fn(),
     };
-    useCase = new TestBotUseCase({ run } as unknown as BotTurnService, registry, exchanges, () => NOW);
+    findById = jest.fn().mockResolvedValue({ id: 'tenant_1' });
+    useCase = new TestBotUseCase(
+      { run } as unknown as BotTurnService,
+      registry,
+      exchanges,
+      { findById } as unknown as TenantRepositoryPort,
+      () => NOW,
+    );
   });
 
   const execute = (systemPrompt = 'Sos el bot de Acme.', message = '¿Hacen envíos?') =>
@@ -66,6 +75,7 @@ describe('TestBotUseCase', () => {
           { role: 'USER', content: '¿Hacen envíos?' },
         ],
         tools: [ESCALATE.definition],
+        recordEngineErrors: false,
       }),
     );
   });
@@ -152,5 +162,38 @@ describe('TestBotUseCase', () => {
     await expect(execute()).rejects.toBeInstanceOf(BotTestFailedError);
 
     expect(exchanges.append).not.toHaveBeenCalled();
+  });
+
+  it('says the company does not exist before calling the engine', async () => {
+    findById.mockResolvedValue(null);
+
+    await expect(execute()).rejects.toBeInstanceOf(TenantNotFoundError);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('reads enough saved exchanges to fill 19 turns even when some had no reply', async () => {
+    await execute();
+
+    expect(exchanges.list).toHaveBeenCalledWith('tenant_1', 'user_1', 19);
+  });
+
+  it('saves an empty reply as no reply', async () => {
+    run.mockResolvedValue({ decision: { type: 'MESSAGE', content: '   ' }, toolResults: [], loopExceeded: false });
+
+    const result = await execute();
+
+    expect(result).toMatchObject({ reply: null, outcome: 'NO_ACTION' });
+  });
+
+  it('answers even when trimming the old exchanges fails', async () => {
+    exchanges.keepLatest.mockRejectedValue(new Error('db down'));
+
+    await expect(execute()).resolves.toMatchObject({ id: 'new', reply: 'Sí, enviamos a todo el país.' });
+  });
+
+  it('keeps only the latest 100 exchanges of the chat', async () => {
+    await execute();
+
+    expect(exchanges.keepLatest).toHaveBeenCalledWith('tenant_1', 'user_1', 100);
   });
 });

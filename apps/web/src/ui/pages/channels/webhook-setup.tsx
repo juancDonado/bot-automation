@@ -17,7 +17,7 @@ function Row({ label, value, copyLabel }: { label: string; value: string; copyLa
 /** What the owner pastes in the webhook settings of the Meta app to start receiving messages. */
 export function WebhookSetup({ webhook }: { webhook: { callbackUrl: string; verifyToken: string } }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t pt-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <div>
         <h3 className="text-sm font-bold">Configurar el webhook en Meta</h3>
         <p className="text-xs text-muted-foreground">

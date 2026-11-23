@@ -59,4 +59,14 @@ describe('ReplySenderService', () => {
     ).rejects.toBeInstanceOf(ChannelDeliveryError);
     expect(messages.discard).toHaveBeenCalled();
   });
+
+  it('asks the channel to format the bot replies, never what a person typed', async () => {
+    whatsapp.sendOutbound.mockResolvedValue({ externalMessageId: 'wamid.out', sentAt: new Date() });
+
+    await sender.send(CONTEXT, CONVERSATION, '**Hola**', 'wamid.in1');
+    await sender.send(CONTEXT, CONVERSATION, '**Hola**', undefined, { userId: 'u_ana', name: 'Ana' });
+
+    expect(whatsapp.sendOutbound.mock.calls[0]?.[0]).toMatchObject({ formatMarkdown: true });
+    expect(whatsapp.sendOutbound.mock.calls[1]?.[0]).toMatchObject({ formatMarkdown: false });
+  });
 });

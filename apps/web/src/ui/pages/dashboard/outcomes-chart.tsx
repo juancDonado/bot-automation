@@ -27,44 +27,46 @@ export function OutcomesChart({ outcomes }: { outcomes: MetricsOutcomes }) {
   return (
     <>
       <h2 className="text-base font-semibold">{TITLE}</h2>
-      <div className="relative mx-auto my-5 h-[150px] w-[150px]" aria-hidden>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              dataKey="value"
-              nameKey="label"
-              innerRadius="74%"
-              outerRadius="100%"
-              startAngle={90}
-              endAngle={-270}
-              stroke={CHART_INK.surface}
-              strokeWidth={2}
-              isAnimationActive={false}
-            >
-              {data.map((outcome) => (
-                <Cell key={outcome.key} fill={outcome.color} />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-        <span className="absolute inset-0 grid place-items-center text-2xl font-semibold tabular-nums">
-          {share(outcomes.resolvedByBot, total)}%
-        </span>
+      <div className="mt-4 flex flex-wrap items-center gap-5">
+        <div className="relative mx-auto h-[120px] w-[120px] shrink-0" aria-hidden>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={data}
+                dataKey="value"
+                nameKey="label"
+                innerRadius="74%"
+                outerRadius="100%"
+                startAngle={90}
+                endAngle={-270}
+                stroke={CHART_INK.surface}
+                strokeWidth={2}
+                isAnimationActive={false}
+              >
+                {data.map((outcome) => (
+                  <Cell key={outcome.key} fill={outcome.color} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+          <span className="absolute inset-0 grid place-items-center text-2xl font-semibold tabular-nums">
+            {share(outcomes.resolvedByBot, total)}%
+          </span>
+        </div>
+        <ul aria-label={TITLE} className="grid min-w-[180px] flex-1 divide-y text-sm">
+          {data.map((outcome) => (
+            <li key={outcome.key} className="flex items-center justify-between gap-3 py-2">
+              <span className="flex items-center gap-2 text-muted-foreground">
+                <span className="h-2 w-2 rounded-full" style={{ background: outcome.color }} aria-hidden />
+                {outcome.label}
+              </span>
+              <span className="font-semibold tabular-nums">
+                {formatNumber(outcome.value)} · {share(outcome.value, total)}%
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul aria-label={TITLE} className="grid divide-y text-sm">
-        {data.map((outcome) => (
-          <li key={outcome.key} className="flex items-center justify-between gap-3 py-2">
-            <span className="flex items-center gap-2 text-muted-foreground">
-              <span className="h-2 w-2 rounded-full" style={{ background: outcome.color }} aria-hidden />
-              {outcome.label}
-            </span>
-            <span className="font-semibold tabular-nums">
-              {formatNumber(outcome.value)} · {share(outcome.value, total)}%
-            </span>
-          </li>
-        ))}
-      </ul>
     </>
   );
 }

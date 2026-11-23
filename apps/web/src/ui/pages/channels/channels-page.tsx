@@ -11,7 +11,7 @@ import { ChannelIcon } from './channel-icon';
 /** Announced, not available yet: shown so owners know it is coming. */
 function ComingSoonCard({ name }: { name: string }) {
   return (
-    <Card role="region" aria-label={name} className="grid content-start gap-3 p-6 opacity-60">
+    <Card role="region" aria-label={name} className="grid content-start gap-3 p-5 opacity-60">
       <div className="flex items-center gap-2">
         <ChannelIcon channel="MESSENGER" />
         <h2 className="text-base font-semibold">{name}</h2>
@@ -28,14 +28,15 @@ export function ChannelsPage() {
   const query = useQuery({ queryKey: ['channels', tenantId], queryFn: () => channels.list(tenantId) });
 
   return (
-    <>
+    // On desktop the screen fits the window: a long form scrolls inside its card.
+    <div className="flex flex-col xl:h-[calc(100dvh-4rem)]">
       <PageHeader title="Canales" description="Conectá los canales por donde te escriben tus clientes" />
       {query.isPending ? (
         <LoadingState label="Cargando canales…" />
       ) : query.isError ? (
         <ErrorState message="No pudimos cargar los canales" onRetry={() => void query.refetch()} />
       ) : (
-        <div className="grid items-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
+        <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {query.data.map((view) => (
             // Keyed by company too: a form never carries what was typed for another one.
             <ChannelCard key={`${tenantId}-${view.channel}`} tenantId={tenantId} view={view} />
@@ -43,6 +44,6 @@ export function ChannelsPage() {
           <ComingSoonCard name="Facebook Messenger" />
         </div>
       )}
-    </>
+    </div>
   );
 }

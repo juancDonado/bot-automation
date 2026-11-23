@@ -47,7 +47,8 @@ export function ConversationsPage() {
   );
 
   return (
-    <>
+    // Same height rule as every screen: on desktop it fits the window and the panes take what is left.
+    <div className="flex flex-col lg:h-[calc(100dvh-4rem)]">
       <PageHeader
         title="Conversaciones"
         description="Lo que el bot habló con tus clientes, y las que atiende tu equipo"
@@ -66,7 +67,7 @@ export function ConversationsPage() {
       <div className="mb-4">
         <InboxTabs tenantId={tenantId} filter={filter} onFilterChange={setFilter} />
       </div>
-      <div className="grid gap-3.5 lg:h-[calc(100vh-240px)] lg:min-h-[420px] lg:grid-cols-[320px_1fr]">
+      <div className="grid gap-3.5 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_1fr]">
         <Card className={cn('overflow-y-auto', conversationId !== undefined && 'hidden lg:block')}>
           <ConversationList tenantId={tenantId} filter={effectiveFilter} />
         </Card>
@@ -95,6 +96,6 @@ export function ConversationsPage() {
           )}
         </Card>
       </div>
-    </>
+    </div>
   );
 }

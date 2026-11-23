@@ -280,6 +280,7 @@ describe('ProcessInboundMessageUseCase', () => {
           recipient: CONTACT,
           content: { type: 'TEXT', text: REPLY_TEXT },
           inReplyToExternalMessageId: INBOUND.externalMessageId,
+          formatMarkdown: true,
         },
         TENANT_CONTEXT,
       );

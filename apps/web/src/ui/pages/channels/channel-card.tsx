@@ -19,6 +19,7 @@ import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { Input } from '@/ui/components/ui/input';
 import { Switch } from '@/ui/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/components/ui/tabs';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { ChannelIcon } from './channel-icon';
@@ -43,12 +44,16 @@ function initialValues(view: ChannelView): FormValues {
 
 export function ChannelCard({ tenantId, view }: { tenantId: string; view: ChannelView }) {
   const titleId = useId();
+  const formId = useId();
   const { channels } = useServices();
   const queryClient = useQueryClient();
   const fields = CHANNEL_FIELDS[view.channel];
   const state = STATE[channelState(view)];
   const form = useForm<FormValues>({ defaultValues: initialValues(view) });
   const [formError, setFormError] = useState<string | null>(null);
+  // Results and errors show in the credentials: acting from the webhook tab brings it back.
+  const [section, setSection] = useState<'credentials' | 'webhook'>('credentials');
+  const showCredentials = () => setSection('credentials');
 
   const store = (updated: ChannelView) =>
     queryClient.setQueryData<ChannelView[]>(['channels', tenantId], (current) =>
@@ -63,31 +68,61 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
       form.reset(initialValues(updated));
       test.reset();
     },
-    onError: (error) => setFormError(applyApiError(error, form.setError)),
+    onError: (error) => {
+      showCredentials();
+      setFormError(applyApiError(error, form.setError));
+    },
   });
   const toggle = useMutation({
     mutationFn: (isActive: boolean) => channels.setActive(tenantId, view.channel, isActive),
     onSuccess: store,
   });
-  const test = useMutation({ mutationFn: () => channels.test(tenantId, view.channel) });
+  const test = useMutation({ mutationFn: () => channels.test(tenantId, view.channel), onSettled: showCredentials });
 
   const submit = form.handleSubmit((values) => {
     setFormError(null);
     const result = buildChannelSave(view, values);
     if (!result.ok) {
+      showCredentials();
       for (const key of result.missing) form.setError(key, { message: 'Completá este campo' });
       return;
     }
     save.mutate(result.input);
-  });
+  }, showCredentials);
+
+  const credentials = (
+    <form id={formId} className="grid gap-3" noValidate onSubmit={(event) => void submit(event)}>
+      {formError ? <FormAlert>{formError}</FormAlert> : null}
+      {toggle.isError ? <FormAlert>No se pudo cambiar el estado del canal, probá de nuevo</FormAlert> : null}
+      {fields.public.map((field) => (
+        <Field key={field.key} label={field.label} error={form.formState.errors[field.key]?.message}>
+          <Input autoComplete="off" {...form.register(field.key)} />
+        </Field>
+      ))}
+      {fields.secret.map((field) => (
+        <SecretField
+          key={field.key}
+          label={field.label}
+          masked={view.maskedSecrets[field.key]}
+          error={form.formState.errors[field.key]?.message}
+          hintInPlaceholder
+          {...form.register(field.key)}
+        />
+      ))}
+      {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
+      {test.data ? (
+        test.data.ok ? (
+          <FormAlert tone="info">Conexión correcta</FormAlert>
+        ) : (
+          <FormAlert>Meta respondió: {test.data.reason}</FormAlert>
+        )
+      ) : null}
+    </form>
+  );
 
   return (
-    <Card
-      role="region"
-      aria-labelledby={titleId}
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 p-6"
-    >
-      <header className="grid gap-3">
+    <Card role="region" aria-labelledby={titleId} className="flex min-h-0 min-w-0 flex-col">
+      <header className="grid gap-3 border-b p-5">
         <div className="flex items-center gap-2">
           <ChannelIcon channel={view.channel} />
           <h2 id={titleId} className="text-base font-semibold">
@@ -110,29 +145,39 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
         ) : null}
       </header>
 
-      <form className="grid gap-3" noValidate onSubmit={(event) => void submit(event)}>
-        {formError ? <FormAlert>{formError}</FormAlert> : null}
-        {toggle.isError ? <FormAlert>No se pudo cambiar el estado del canal, probá de nuevo</FormAlert> : null}
-        {fields.public.map((field) => (
-          <Field key={field.key} label={field.label} error={form.formState.errors[field.key]?.message}>
-            <Input autoComplete="off" {...form.register(field.key)} />
-          </Field>
-        ))}
-        {fields.secret.map((field) => (
-          <SecretField
-            key={field.key}
-            label={field.label}
-            masked={view.maskedSecrets[field.key]}
-            error={form.formState.errors[field.key]?.message}
-            {...form.register(field.key)}
-          />
-        ))}
+      {view.webhook ? (
+        <Tabs
+          value={section}
+          onValueChange={(value) => setSection(value === 'webhook' ? 'webhook' : 'credentials')}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <TabsList aria-label={`Configuración de ${CHANNEL_LABEL[view.channel]}`} className="mx-5 mt-4 self-start">
+            <TabsTrigger value="credentials">Credenciales</TabsTrigger>
+            <TabsTrigger value="webhook">Webhook Meta</TabsTrigger>
+          </TabsList>
+          {/* Kept mounted: what was typed survives a look at the webhook. */}
+          <TabsContent
+            value="credentials"
+            forceMount
+            className="min-h-0 flex-1 overflow-y-auto p-5 data-[state=inactive]:hidden"
+          >
+            {credentials}
+          </TabsContent>
+          <TabsContent value="webhook" className="min-h-0 flex-1 overflow-y-auto p-5">
+            <WebhookSetup webhook={view.webhook} />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">{credentials}</div>
+      )}
+
+      <footer className="grid gap-2 border-t p-5">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Lock className="h-3 w-3" aria-hidden />
           Los secretos se guardan cifrados y nunca se vuelven a mostrar completos.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" form={formId} disabled={save.isPending}>
             {save.isPending ? 'Guardando…' : view.isConfigured ? 'Guardar' : 'Conectar'}
           </Button>
           {view.isConfigured ? (
@@ -144,17 +189,7 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
             {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
           </span>
         </div>
-        {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
-        {test.data ? (
-          test.data.ok ? (
-            <FormAlert tone="info">Conexión correcta</FormAlert>
-          ) : (
-            <FormAlert>Meta respondió: {test.data.reason}</FormAlert>
-          )
-        ) : null}
-      </form>
-
-      {view.webhook ? <WebhookSetup webhook={view.webhook} /> : null}
+      </footer>
     </Card>
   );
 }

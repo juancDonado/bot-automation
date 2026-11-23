@@ -653,4 +653,71 @@ describe('Probá tu bot', () => {
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(box.queryByText('Charla vieja')).not.toBeInTheDocument();
   });
+
+  it('shows what the bot sent to each tool', async () => {
+    botIs();
+    playground([
+      exchange('Quiero una remera', {
+        reply: 'Te la anoto.',
+        outcome: 'REPLIED',
+        actions: [
+          { tool: 'crear_pedido', arguments: { producto: 'remera', talle: 'M' }, simulated: true, succeeded: true },
+        ],
+      }),
+    ]);
+    renderApp('/t/tenant_1/bot');
+    const box = await region('Probá tu bot');
+
+    expect(await box.findByText('Llamaría a crear_pedido (simulado)')).toBeInTheDocument();
+    expect(box.getByText('producto: remera · talle: M')).toBeInTheDocument();
+  });
+
+  it('keeps what was typed meanwhile when a message fails', async () => {
+    botIs();
+    playground();
+    server.use(
+      http.post(`${BASE}/bot/test`, async () => {
+        await delay(300);
+        return HttpResponse.json({ message: 'No pudimos probar el bot.' }, { status: 502 });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot');
+    const box = await region('Probá tu bot');
+
+    await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
+    await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Otra pregunta');
+
+    expect(await box.findByText('No pudimos probar el bot.')).toBeInTheDocument();
+    expect(box.getByLabelText('Mensaje de prueba')).toHaveValue('Otra pregunta');
+  });
+
+  it('forgets a failed start over once a message goes through', async () => {
+    botIs();
+    playground([exchange('Hola', { reply: 'Hola, ¿en qué te ayudo?', outcome: 'REPLIED', actions: [] })]);
+    server.use(http.delete(`${BASE}/bot/test`, () => HttpResponse.json({}, { status: 500 })));
+    const app = renderApp('/t/tenant_1/bot');
+    const box = await region('Probá tu bot');
+    await box.findByText('Hola, ¿en qué te ayudo?');
+
+    await app.user.click(box.getByRole('button', { name: 'Reiniciar' }));
+    await box.findByText('No pudimos reiniciar la charla.');
+    await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Sigo{Enter}');
+
+    await waitFor(() => expect(box.queryByText('No pudimos reiniciar la charla.')).not.toBeInTheDocument());
+  });
+
+  it('says the saved chat is loading', async () => {
+    botIs();
+    playground();
+    server.use(
+      http.get(`${BASE}/bot/test`, async () => {
+        await delay(300);
+        return HttpResponse.json({ exchanges: [] });
+      }),
+    );
+    renderApp('/t/tenant_1/bot');
+    const box = await region('Probá tu bot');
+
+    expect(await box.findByText('Cargando charla…')).toBeInTheDocument();
+  });
 });

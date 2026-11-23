@@ -96,6 +96,16 @@ describe('AiEngineResolver', () => {
     expect(configs.recordError).toHaveBeenCalledWith(TENANT_ID, '401 invalid x-api-key');
   });
 
+  it('does not record the failure of a test turn as the engine error', async () => {
+    configs.find.mockResolvedValue(storedConfig(new Date('2026-11-18T10:00:00Z')));
+    jest.mocked(tenantEngine.decide).mockRejectedValue(new AIEngineError('400 context length exceeded', false));
+
+    const engine = await resolver.resolve(TENANT_ID, { recordErrors: false });
+
+    await expect(engine.decide({} as AIDecisionInput)).rejects.toThrow('400 context length exceeded');
+    expect(configs.recordError).not.toHaveBeenCalled();
+  });
+
   it('opens a new engine after invalidate, even with the same updatedAt', async () => {
     configs.find.mockResolvedValue(storedConfig(new Date('2026-11-18T10:00:00Z')));
 

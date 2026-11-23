@@ -22,6 +22,8 @@ export interface BotTurnInput {
   readonly tools: readonly AIToolDefinition[];
   /** Runs one tool call (the real executor logs it; the playground one simulates side effects). */
   readonly executeTool: (call: AIToolCall) => Promise<AIToolExecutionResult>;
+  /** False for test turns: their failures are not the company's engine error. Default true. */
+  readonly recordEngineErrors?: boolean;
 }
 
 export interface BotTurnResult {
@@ -41,7 +43,7 @@ export class BotTurnService {
   constructor(private readonly engines: AiEngineResolver) {}
 
   async run(input: BotTurnInput): Promise<BotTurnResult> {
-    const engine = await this.engines.resolve(input.tenantId);
+    const engine = await this.engines.resolve(input.tenantId, { recordErrors: input.recordEngineErrors ?? true });
     const decide = (history: readonly ConversationTurn[]) =>
       engine.decide({
         tenantId: input.tenantId,
