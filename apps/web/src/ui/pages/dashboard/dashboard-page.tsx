@@ -38,7 +38,8 @@ export function DashboardPage() {
 
   const data = query.data;
   return (
-    <>
+    // On desktop the dashboard fits the window: the daily chart takes whatever height is left.
+    <div className="flex flex-col lg:h-[calc(100dvh-4rem)]">
       <PageHeader title="Dashboard" description={`Últimos ${days} días`} actions={periodPicker} />
       {canManageBot ? (
         <div className="mb-4">
@@ -50,7 +51,7 @@ export function DashboardPage() {
       ) : query.isError || !data ? (
         <ErrorState message="No pudimos cargar las métricas" onRetry={() => void query.refetch()} />
       ) : (
-        <div className="grid gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               label="Conversaciones"
@@ -76,22 +77,24 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-                <Card className="p-6">
+              <div className="grid min-h-0 flex-1 gap-4 lg:min-h-[260px] lg:grid-cols-[2fr_1fr]">
+                <Card className="flex min-h-0 flex-col p-6">
                   <MessagesChart days={data.messagesPerDay} />
                 </Card>
-                <Card className="p-6">
+                <Card className="min-h-0 overflow-y-auto p-6">
                   <OutcomesChart outcomes={data.outcomes} />
                 </Card>
               </div>
-              <Card className="p-6">
-                <h2 className="mb-4 text-base font-semibold">Por canal</h2>
-                <ChannelTable channels={data.perChannel} />
+              <Card className="shrink-0 p-6">
+                <h2 className="mb-3 text-base font-semibold">Por canal</h2>
+                <div className="overflow-y-auto lg:max-h-40">
+                  <ChannelTable channels={data.perChannel} />
+                </div>
               </Card>
             </>
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }

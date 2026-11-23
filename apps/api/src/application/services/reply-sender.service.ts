@@ -85,6 +85,7 @@ export class ReplySenderService {
       recipient: conversation.contact,
       content: message.content,
       inReplyToExternalMessageId: message.inReplyToExternalMessageId,
+      formatMarkdown: !message.sentBy,
     };
 
     const result = await adapter.sendOutbound(outbound, tenantContext);

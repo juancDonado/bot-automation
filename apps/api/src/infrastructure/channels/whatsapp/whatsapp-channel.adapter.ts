@@ -9,6 +9,7 @@ import {
   type SendMessageResult,
   type TenantChannelContext,
 } from '../../../domain';
+import { toWhatsAppText } from '../shared/chat-text-format.util';
 import { GRAPH_API_BASE_URL } from '../shared/graph-api.constant';
 import { graphApiSendError } from '../shared/graph-api-error.util';
 import { verifyMetaSignature } from '../shared/meta-signature.util';
@@ -83,7 +84,10 @@ export class WhatsAppChannelAdapter implements ChannelAdapterPort {
   private toWhatsAppOutboundBody(message: OutboundMessage): Record<string, unknown> {
     switch (message.content.type) {
       case 'TEXT':
-        return { type: 'text', text: { body: message.content.text } };
+        return {
+          type: 'text',
+          text: { body: message.formatMarkdown ? toWhatsAppText(message.content.text) : message.content.text },
+        };
       case 'IMAGE':
       case 'VIDEO':
       case 'AUDIO':

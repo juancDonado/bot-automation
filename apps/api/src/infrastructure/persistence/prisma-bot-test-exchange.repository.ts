@@ -41,6 +41,25 @@ export class PrismaBotTestExchangeRepository implements BotTestExchangeRepositor
   async clear(tenantId: string, userId: string): Promise<void> {
     await this.prisma.botTestExchange.deleteMany({ where: { tenantId, userId } });
   }
+
+  async keepLatest(tenantId: string, userId: string, count: number): Promise<void> {
+    // The newest exchange past the limit is the cutoff: only it and older ones go, so an exchange
+    // saved meanwhile by another send is never touched. Under the limit there is nothing to do.
+    const cutoff = await this.prisma.botTestExchange.findFirst({
+      where: { tenantId, userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: count,
+      select: { id: true, createdAt: true },
+    });
+    if (!cutoff) return;
+    await this.prisma.botTestExchange.deleteMany({
+      where: {
+        tenantId,
+        userId,
+        OR: [{ createdAt: { lt: cutoff.createdAt } }, { createdAt: cutoff.createdAt, id: { lte: cutoff.id } }],
+      },
+    });
+  }
 }
 
 function toRecord(row: BotTestExchange): BotTestExchangeRecord {

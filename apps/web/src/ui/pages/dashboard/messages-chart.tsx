@@ -37,7 +37,7 @@ export function MessagesChart({ days }: { days: readonly DailyMessages[] }) {
       <div
         role="img"
         aria-label={`Mensajes por día: ${formatNumber(total)} recibidos en ${days.length} días`}
-        className="mt-5 h-72 w-full"
+        className="mt-5 h-72 w-full lg:h-auto lg:min-h-[140px] lg:flex-1"
       >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart

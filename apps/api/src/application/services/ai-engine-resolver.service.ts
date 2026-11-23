@@ -9,7 +9,9 @@ import {
 
 interface CachedEngine {
   readonly updatedAt: number;
+  /** Records non-retryable failures as the tenant last error. */
   readonly engine: AIEnginePort;
+  readonly inner: AIEnginePort;
 }
 
 /**
@@ -28,7 +30,11 @@ export class AiEngineResolver {
     @Inject(PLATFORM_AI_ENGINE) private readonly platformEngine: AIEnginePort,
   ) {}
 
-  async resolve(tenantId: string): Promise<AIEnginePort> {
+  /**
+   * `recordErrors: false` ("Probá tu bot"): a failure there comes from a draft, not from the engine
+   * the customers use, so it must not show up as the company's engine error.
+   */
+  async resolve(tenantId: string, { recordErrors = true }: { recordErrors?: boolean } = {}): Promise<AIEnginePort> {
     const config = await this.configs.find(tenantId);
     if (!config) {
       this.cache.delete(tenantId);
@@ -37,20 +43,17 @@ export class AiEngineResolver {
 
     const updatedAt = config.updatedAt.getTime();
     const cached = this.cache.get(tenantId);
-    if (cached?.updatedAt === updatedAt) return cached.engine;
+    if (cached?.updatedAt === updatedAt) return recordErrors ? cached.engine : cached.inner;
 
-    const engine = new ErrorRecordingEngine(
-      this.factory.create({
-        provider: config.provider,
-        model: config.model,
-        baseUrl: config.baseUrl,
-        apiKey: config.apiKey,
-      }),
-      tenantId,
-      this.configs,
-    );
-    this.cache.set(tenantId, { updatedAt, engine });
-    return engine;
+    const inner = this.factory.create({
+      provider: config.provider,
+      model: config.model,
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+    });
+    const engine = new ErrorRecordingEngine(inner, tenantId, this.configs);
+    this.cache.set(tenantId, { updatedAt, engine, inner });
+    return recordErrors ? engine : inner;
   }
 
   /** Drops the cached client: the next message opens a fresh one. */

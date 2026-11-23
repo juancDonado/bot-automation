@@ -51,7 +51,8 @@ describe('channels', () => {
     expect(whatsapp.getByText('Conectado')).toBeInTheDocument();
     expect(whatsapp.getByLabelText('ID del número de teléfono')).toHaveValue('123');
     expect(whatsapp.getByLabelText('Access token')).toHaveValue('');
-    expect(whatsapp.getByLabelText('Access token')).toHaveAttribute('placeholder', '••••oken');
+    expect(whatsapp.getByLabelText('Access token')).toHaveAttribute('placeholder', '••••oken · vacío = conservar');
+    expect(whatsapp.getAllByText(/se guardan cifrados/i)).toHaveLength(1);
 
     const instagram = await card('Instagram');
     expect(instagram.getByText('Sin configurar')).toBeInTheDocument();
@@ -65,10 +66,25 @@ describe('channels', () => {
     const app = renderApp('/t/tenant_1/channels');
 
     const whatsapp = await card('WhatsApp');
+    expect(whatsapp.queryByText('verify-abc')).not.toBeInTheDocument();
+    await app.user.click(whatsapp.getByRole('tab', { name: 'Webhook Meta' }));
     expect(whatsapp.getByText('https://bot.example.com/webhooks/whatsapp/tenant_1')).toBeInTheDocument();
     expect(whatsapp.getByText('verify-abc')).toBeInTheDocument();
     await app.user.click(whatsapp.getByRole('button', { name: 'Copiar URL de callback' }));
     await expect(navigator.clipboard.readText()).resolves.toBe('https://bot.example.com/webhooks/whatsapp/tenant_1');
+  });
+
+  it('keeps what was typed while looking at the Meta webhook', async () => {
+    channelsAre();
+    const app = renderApp('/t/tenant_1/channels');
+    const whatsapp = await card('WhatsApp');
+
+    await app.user.clear(whatsapp.getByLabelText('ID del número de teléfono'));
+    await app.user.type(whatsapp.getByLabelText('ID del número de teléfono'), '999');
+    await app.user.click(whatsapp.getByRole('tab', { name: 'Webhook Meta' }));
+    await app.user.click(whatsapp.getByRole('tab', { name: 'Credenciales' }));
+
+    expect(whatsapp.getByLabelText('ID del número de teléfono')).toHaveValue('999');
   });
 
   it('keeps the stored secrets when they are left empty', async () => {
@@ -98,7 +114,9 @@ describe('channels', () => {
     await app.user.type(whatsapp.getByLabelText('Access token'), 'EAAG-new-token-9999');
     await app.user.click(whatsapp.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(whatsapp.getByLabelText('Access token')).toHaveAttribute('placeholder', '••••9999'));
+    await waitFor(() =>
+      expect(whatsapp.getByLabelText('Access token')).toHaveAttribute('placeholder', '••••9999 · vacío = conservar'),
+    );
     expect(whatsapp.getByLabelText('Access token')).toHaveValue('');
     expect(bodies).toEqual([
       { publicFields: { phoneNumberId: '123' }, secrets: { accessToken: 'EAAG-new-token-9999' } },
@@ -151,6 +169,28 @@ describe('channels', () => {
 
     await app.user.click(whatsapp.getByRole('button', { name: 'Probar conexión' }));
     expect(await whatsapp.findByText('Conexión correcta')).toBeInTheDocument();
+  });
+
+  it('goes back to the credentials to show what happened when acting from the Meta webhook tab', async () => {
+    channelsAre();
+    server.use(http.post(`${BASE}/WHATSAPP/test`, () => HttpResponse.json({ ok: true })));
+    const app = renderApp('/t/tenant_1/channels');
+    const whatsapp = await card('WhatsApp');
+
+    await app.user.click(whatsapp.getByRole('tab', { name: 'Webhook Meta' }));
+    await app.user.click(whatsapp.getByRole('button', { name: 'Probar conexión' }));
+
+    expect(await whatsapp.findByText('Conexión correcta')).toBeInTheDocument();
+    expect(whatsapp.getByRole('tab', { name: 'Credenciales' })).toHaveAttribute('aria-selected', 'true');
+
+    await app.user.click(whatsapp.getByRole('tab', { name: 'Webhook Meta' }));
+    await app.user.clear(whatsapp.getByLabelText('ID del número de teléfono'));
+    await app.user.click(whatsapp.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() =>
+      expect(whatsapp.getByRole('tab', { name: 'Credenciales' })).toHaveAttribute('aria-selected', 'true'),
+    );
+    expect(whatsapp.getByText('Completá este campo')).toBeInTheDocument();
   });
 
   it('turns a channel off', async () => {

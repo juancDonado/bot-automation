@@ -9,6 +9,8 @@ export interface OutboundMessage {
   readonly recipient: MessageParticipant;
   readonly content: MessageContent;
   readonly inReplyToExternalMessageId?: string;
+  /** The text is the bot's Markdown: the channel adapts it to its own formatting. A person's text goes as typed. */
+  readonly formatMarkdown?: boolean;
 }
 
 export interface SendMessageResult {

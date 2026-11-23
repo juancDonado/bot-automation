@@ -394,7 +394,7 @@ model BotTestExchange {
   reply        String?
   /// REPLIED | NO_ACTION | WOULD_HAND_OFF
   outcome      String
-  /// SandboxAction[]
+  /// BotTestAction[]
   actions      Json
   createdAt    DateTime @default(now())
 

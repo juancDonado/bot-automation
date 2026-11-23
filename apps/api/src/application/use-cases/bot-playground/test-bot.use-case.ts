@@ -9,9 +9,10 @@ import {
   MessageDirection,
   type NormalizedMessage,
   systemClock,
+  type TenantRepositoryPort,
 } from '../../../domain';
-import { BotTestFailedError } from '../../errors/application.error';
-import { BOT_TEST_EXCHANGE_REPOSITORY_PORT, CLOCK } from '../../ports/injection-tokens';
+import { BotTestFailedError, TenantNotFoundError } from '../../errors/application.error';
+import { BOT_TEST_EXCHANGE_REPOSITORY_PORT, CLOCK, TENANT_REPOSITORY_PORT } from '../../ports/injection-tokens';
 import { ENGINE_MISCONFIGURED, ENGINE_UNAVAILABLE } from '../../errors/engine-messages';
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
 import { BotTurnService } from '../../services/bot-turn.service';
@@ -27,8 +28,10 @@ export interface TestBotInput {
 const HAND_OFF_TOOL = 'escalate_to_human';
 /** The real bot sees its last 20 messages including the new one: same here. */
 const PLAYGROUND_PRIOR_TURNS = 19;
-/** Enough saved exchanges (a message and a reply each) to cover those turns. */
-const HISTORY_EXCHANGES = 10;
+/** Saved exchanges read for the history: enough for 19 turns even if none had a reply. */
+const HISTORY_EXCHANGES = PLAYGROUND_PRIOR_TURNS;
+/** The saved test chat keeps its latest exchanges only (each one stores the whole prompt). */
+const KEPT_EXCHANGES = 100;
 const PLAYGROUND = 'playground';
 const CONTACT = { externalId: PLAYGROUND, displayName: 'Cliente de prueba' };
 
@@ -45,10 +48,12 @@ export class TestBotUseCase {
     private readonly botTurn: BotTurnService,
     private readonly tools: AiToolHandlerRegistryService,
     @Inject(BOT_TEST_EXCHANGE_REPOSITORY_PORT) private readonly exchanges: BotTestExchangeRepositoryPort,
+    @Inject(TENANT_REPOSITORY_PORT) private readonly tenants: TenantRepositoryPort,
     @Optional() @Inject(CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
   async execute(input: TestBotInput): Promise<BotTestExchangeRecord> {
+    if (!(await this.tenants.findById(input.tenantId))) throw new TenantNotFoundError(input.tenantId);
     const toolset = await this.tools.toolsFor(input.tenantId);
     const saved = await this.exchanges.list(input.tenantId, input.userId, HISTORY_EXCHANGES);
     const sandbox = new SandboxToolExecutor(toolset, {
@@ -70,6 +75,7 @@ export class TestBotUseCase {
         incomingMessage: incoming(input.tenantId, input.message),
         tools: toolset.definitions(),
         executeTool: (call) => sandbox.execute(call),
+        recordEngineErrors: false,
       });
     } catch (error) {
       if (error instanceof AIEngineError) {
@@ -80,9 +86,9 @@ export class TestBotUseCase {
     }
 
     const actions = sandbox.actions();
-    const reply = turn.decision.type === 'MESSAGE' ? turn.decision.content : null;
+    const reply = turn.decision.type === 'MESSAGE' && turn.decision.content.trim() ? turn.decision.content : null;
     const handOff = turn.loopExceeded || actions.some((action) => action.tool === HAND_OFF_TOOL);
-    return this.exchanges.append({
+    const exchange = await this.exchanges.append({
       tenantId: input.tenantId,
       userId: input.userId,
       systemPrompt: input.systemPrompt,
@@ -92,6 +98,13 @@ export class TestBotUseCase {
       actions,
       at: this.clock(),
     });
+    // Best effort: the exchange is saved and answered even if the old ones stay a bit longer.
+    try {
+      await this.exchanges.keepLatest(input.tenantId, input.userId, KEPT_EXCHANGES);
+    } catch (error) {
+      this.logger.warn(`Could not trim the test chat of tenant ${input.tenantId}: ${String(error)}`);
+    }
+    return exchange;
   }
 }
 

@@ -31,13 +31,26 @@ function Bubble({ from, text }: { from: 'customer' | 'bot'; text: string }) {
   );
 }
 
+/** What the bot sent to the tool, short: `producto: remera · talle: M`. */
+function argumentsText(args: PlaygroundAction['arguments']): string {
+  return Object.entries(args)
+    .map(([key, value]) => {
+      const text = typeof value === 'string' ? value : JSON.stringify(value);
+      return `${key}: ${text.length > 40 ? `${text.slice(0, 40)}…` : text}`;
+    })
+    .join(' · ');
+}
+
 function Exchange({ exchange }: { exchange: PlaygroundExchange }) {
   return (
     <>
       <Bubble from="customer" text={exchange.message} />
       {exchange.actions.map((action, index) => (
-        <li key={index} className="text-center text-xs font-medium text-warning">
-          {actionText(action)}
+        <li key={index} className="text-center text-xs">
+          <span className="block font-medium text-warning">{actionText(action)}</span>
+          {Object.keys(action.arguments).length > 0 ? (
+            <span className="block text-muted-foreground">{argumentsText(action.arguments)}</span>
+          ) : null}
         </li>
       ))}
       {exchange.reply ? <Bubble from="bot" text={exchange.reply} /> : null}
@@ -62,13 +75,15 @@ export function BotPlayground({ tenantId, systemPrompt }: { tenantId: string; sy
     mutationFn: (message: string) => botPlayground.send(tenantId, { systemPrompt, message }),
     // A chat still loading was read before this exchange (or the reset): drop it so it cannot overwrite.
     onSuccess: async (exchange) => {
+      clear.reset();
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<PlaygroundExchange[]>(queryKey, (current = []) => [
         ...current.filter((saved) => saved.id !== exchange.id),
         exchange,
       ]);
     },
-    onError: (_error, message) => setText(message),
+    // The text comes back to the box, unless something else was typed meanwhile.
+    onError: (_error, message) => setText((current) => (current.trim() ? current : message)),
   });
   const clear = useMutation({
     mutationFn: () => botPlayground.clear(tenantId),
@@ -118,6 +133,7 @@ export function BotPlayground({ tenantId, systemPrompt }: { tenantId: string; sy
         aria-label="Charla de prueba"
         className="flex max-h-96 min-h-[200px] flex-1 flex-col gap-2 overflow-y-auto lg:max-h-none rounded-md bg-muted p-3"
       >
+        {chat.isPending ? <li className="text-xs text-muted-foreground">Cargando charla…</li> : null}
         {exchanges.map((exchange) => (
           <Exchange key={exchange.id} exchange={exchange} />
         ))}
