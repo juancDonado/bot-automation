@@ -1,4 +1,4 @@
-import type { AIToolHandlerPort } from '../../../domain';
+import type { AIToolHandlerPort, BotTestExchangeRecord, NewBotTestExchange } from '../../../domain';
 import { AIEngineError } from '../../../domain';
 import { BotTestFailedError } from '../../errors/application.error';
 import { type AiToolHandlerRegistryService, TenantToolset } from '../../services/ai-tool-handler-registry.service';
@@ -9,9 +9,26 @@ const ESCALATE: AIToolHandlerPort = {
   definition: { name: 'escalate_to_human', description: 'deriva', parametersSchema: {} },
   execute: jest.fn(),
 };
+const NOW = new Date('2026-11-23T10:00:00.000Z');
+
+function saved(message: string, reply: string | null, index = 0): BotTestExchangeRecord {
+  return {
+    id: `x${index}`,
+    tenantId: 'tenant_1',
+    userId: 'user_1',
+    systemPrompt: 'Sos el bot de Acme.',
+    message,
+    reply,
+    outcome: reply === null ? 'NO_ACTION' : 'REPLIED',
+    actions: [],
+    at: NOW,
+  };
+}
 
 describe('TestBotUseCase', () => {
   let run: jest.Mock;
+  let stored: BotTestExchangeRecord[];
+  let exchanges: { append: jest.Mock; list: jest.Mock; clear: jest.Mock };
   let useCase: TestBotUseCase;
 
   beforeEach(() => {
@@ -23,23 +40,22 @@ describe('TestBotUseCase', () => {
     const registry = {
       toolsFor: jest.fn().mockResolvedValue(new TenantToolset([ESCALATE])),
     } as unknown as AiToolHandlerRegistryService;
-    useCase = new TestBotUseCase({ run } as unknown as BotTurnService, registry);
+    stored = [saved('Hola', '¡Hola! ¿En qué te ayudo?')];
+    exchanges = {
+      append: jest.fn(async (exchange: NewBotTestExchange) => ({ id: 'new', ...exchange })),
+      list: jest.fn(async (_t: string, _u: string, limit: number) => stored.slice(-limit)),
+      clear: jest.fn(),
+    };
+    useCase = new TestBotUseCase({ run } as unknown as BotTurnService, registry, exchanges, () => NOW);
   });
 
-  const execute = (systemPrompt = 'Sos el bot de Acme.') =>
-    useCase.execute({
-      tenantId: 'tenant_1',
-      systemPrompt,
-      history: [
-        { from: 'customer', text: 'Hola' },
-        { from: 'bot', text: '¡Hola! ¿En qué te ayudo?' },
-      ],
-      message: '¿Hacen envíos?',
-    });
+  const execute = (systemPrompt = 'Sos el bot de Acme.', message = '¿Hacen envíos?') =>
+    useCase.execute({ tenantId: 'tenant_1', userId: 'user_1', systemPrompt, message });
 
-  it('runs the bot with the draft prompt, even an empty one, and the test history', async () => {
+  it('builds the history from the saved chat: each message, then its reply', async () => {
     await execute('');
 
+    expect(exchanges.list).toHaveBeenCalledWith('tenant_1', 'user_1', expect.any(Number));
     expect(run).toHaveBeenCalledWith(
       expect.objectContaining({
         tenantId: 'tenant_1',
@@ -54,12 +70,44 @@ describe('TestBotUseCase', () => {
     );
   });
 
-  it('answers with the reply', async () => {
-    await expect(execute()).resolves.toEqual({
+  it('skips the reply of an exchange where the bot did not answer', async () => {
+    stored = [saved('x', null)];
+
+    await execute();
+
+    const [input] = run.mock.calls[0] as [{ history: unknown[] }];
+    expect(input.history).toEqual([
+      { role: 'USER', content: 'x' },
+      { role: 'USER', content: '¿Hacen envíos?' },
+    ]);
+  });
+
+  it('sees the last 19 saved turns plus the new message', async () => {
+    stored = Array.from({ length: 15 }, (_, index) => saved(`pregunta ${index}`, `respuesta ${index}`, index));
+
+    await execute(undefined, 'el último');
+
+    const [input] = run.mock.calls[0] as [{ history: { role: string; content: string }[] }];
+    expect(input.history).toHaveLength(20);
+    expect(input.history[0]).toEqual({ role: 'ASSISTANT', content: 'respuesta 5' });
+    expect(input.history.at(-1)).toEqual({ role: 'USER', content: 'el último' });
+  });
+
+  it('saves the exchange with its prompt, reply, outcome and actions, and returns it', async () => {
+    const result = await execute();
+
+    const expected = {
+      tenantId: 'tenant_1',
+      userId: 'user_1',
+      systemPrompt: 'Sos el bot de Acme.',
+      message: '¿Hacen envíos?',
       reply: 'Sí, enviamos a todo el país.',
       outcome: 'REPLIED',
       actions: [],
-    });
+      at: NOW,
+    };
+    expect(exchanges.append).toHaveBeenCalledWith(expected);
+    expect(result).toEqual({ id: 'new', ...expected });
   });
 
   it('says it would hand off when the bot asked for a person, keeping its text and never running the tool', async () => {
@@ -75,7 +123,7 @@ describe('TestBotUseCase', () => {
     const result = await execute();
 
     expect(ESCALATE.execute).not.toHaveBeenCalled();
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       reply: 'Te paso con alguien.',
       outcome: 'WOULD_HAND_OFF',
       actions: [
@@ -98,17 +146,11 @@ describe('TestBotUseCase', () => {
     expect(error.message).toBe('No pudimos probar el bot: revisá la configuración del motor de IA de la empresa.');
   });
 
-  it('sees as much of the chat as the real bot: the last 19 turns plus the new message', async () => {
-    const history = Array.from({ length: 30 }, (_, index) => ({
-      from: index % 2 === 0 ? ('customer' as const) : ('bot' as const),
-      text: `turno ${index}`,
-    }));
+  it('saves nothing when the engine fails', async () => {
+    run.mockRejectedValue(new AIEngineError('timeout', true));
 
-    await useCase.execute({ tenantId: 'tenant_1', systemPrompt: 'x', history, message: 'el último' });
+    await expect(execute()).rejects.toBeInstanceOf(BotTestFailedError);
 
-    const [input] = run.mock.calls[0] as [{ history: { role: string; content: string }[] }];
-    expect(input.history).toHaveLength(20);
-    expect(input.history[0]).toEqual({ role: 'ASSISTANT', content: 'turno 11' });
-    expect(input.history.at(-1)).toEqual({ role: 'USER', content: 'el último' });
+    expect(exchanges.append).not.toHaveBeenCalled();
   });
 });

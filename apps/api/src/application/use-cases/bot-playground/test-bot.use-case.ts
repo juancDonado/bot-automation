@@ -1,44 +1,41 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   AIEngineError,
+  type BotTestExchangeRecord,
+  type BotTestExchangeRepositoryPort,
   ChannelType,
+  type Clock,
   type ConversationTurn,
   MessageDirection,
   type NormalizedMessage,
+  systemClock,
 } from '../../../domain';
 import { BotTestFailedError } from '../../errors/application.error';
+import { BOT_TEST_EXCHANGE_REPOSITORY_PORT, CLOCK } from '../../ports/injection-tokens';
 import { ENGINE_MISCONFIGURED, ENGINE_UNAVAILABLE } from '../../errors/engine-messages';
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
 import { BotTurnService } from '../../services/bot-turn.service';
-import { type SandboxAction, SandboxToolExecutor } from '../../services/sandbox-tool-executor';
-
-export interface PlaygroundTurn {
-  readonly from: 'customer' | 'bot';
-  readonly text: string;
-}
+import { SandboxToolExecutor } from '../../services/sandbox-tool-executor';
 
 export interface TestBotInput {
   readonly tenantId: string;
+  readonly userId: string;
   readonly systemPrompt: string;
-  readonly history: readonly PlaygroundTurn[];
   readonly message: string;
-}
-
-export interface TestBotResult {
-  readonly reply: string | null;
-  readonly outcome: 'REPLIED' | 'NO_ACTION' | 'WOULD_HAND_OFF';
-  readonly actions: readonly SandboxAction[];
 }
 
 const HAND_OFF_TOOL = 'escalate_to_human';
 /** The real bot sees its last 20 messages including the new one: same here. */
 const PLAYGROUND_PRIOR_TURNS = 19;
+/** Enough saved exchanges (a message and a reply each) to cover those turns. */
+const HISTORY_EXCHANGES = 10;
 const PLAYGROUND = 'playground';
 const CONTACT = { externalId: PLAYGROUND, displayName: 'Cliente de prueba' };
 
 /**
  * "Probá tu bot": one turn of the company's bot with the prompt being edited (saved or not), its
- * engine and its tools in sandbox mode. Stores nothing, sends nothing, counts nothing.
+ * engine and its tools in sandbox mode. Only the exchange is saved, in the admin's own test chat:
+ * nothing reaches real conversations, customers or metrics.
  */
 @Injectable()
 export class TestBotUseCase {
@@ -47,10 +44,13 @@ export class TestBotUseCase {
   constructor(
     private readonly botTurn: BotTurnService,
     private readonly tools: AiToolHandlerRegistryService,
+    @Inject(BOT_TEST_EXCHANGE_REPOSITORY_PORT) private readonly exchanges: BotTestExchangeRepositoryPort,
+    @Optional() @Inject(CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
-  async execute(input: TestBotInput): Promise<TestBotResult> {
+  async execute(input: TestBotInput): Promise<BotTestExchangeRecord> {
     const toolset = await this.tools.toolsFor(input.tenantId);
+    const saved = await this.exchanges.list(input.tenantId, input.userId, HISTORY_EXCHANGES);
     const sandbox = new SandboxToolExecutor(toolset, {
       tenantId: input.tenantId,
       conversationId: PLAYGROUND,
@@ -66,10 +66,7 @@ export class TestBotUseCase {
         conversationId: PLAYGROUND,
         systemPrompt: input.systemPrompt,
         // The engines read the conversation from the history: the new message is its last USER turn.
-        history: [
-          ...input.history.slice(-PLAYGROUND_PRIOR_TURNS).map(toTurn),
-          { role: 'USER', content: input.message },
-        ],
+        history: [...saved.flatMap(toTurns).slice(-PLAYGROUND_PRIOR_TURNS), { role: 'USER', content: input.message }],
         incomingMessage: incoming(input.tenantId, input.message),
         tools: toolset.definitions(),
         executeTool: (call) => sandbox.execute(call),
@@ -85,12 +82,22 @@ export class TestBotUseCase {
     const actions = sandbox.actions();
     const reply = turn.decision.type === 'MESSAGE' ? turn.decision.content : null;
     const handOff = turn.loopExceeded || actions.some((action) => action.tool === HAND_OFF_TOOL);
-    return { reply, outcome: handOff ? 'WOULD_HAND_OFF' : reply === null ? 'NO_ACTION' : 'REPLIED', actions };
+    return this.exchanges.append({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      systemPrompt: input.systemPrompt,
+      message: input.message,
+      reply,
+      outcome: handOff ? 'WOULD_HAND_OFF' : reply === null ? 'NO_ACTION' : 'REPLIED',
+      actions,
+      at: this.clock(),
+    });
   }
 }
 
-function toTurn(turn: PlaygroundTurn): ConversationTurn {
-  return { role: turn.from === 'customer' ? 'USER' : 'ASSISTANT', content: turn.text };
+function toTurns(exchange: BotTestExchangeRecord): ConversationTurn[] {
+  const customer: ConversationTurn = { role: 'USER', content: exchange.message };
+  return exchange.reply === null ? [customer] : [customer, { role: 'ASSISTANT', content: exchange.reply }];
 }
 
 function incoming(tenantId: string, text: string): NormalizedMessage {

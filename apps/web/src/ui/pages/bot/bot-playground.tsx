@@ -1,18 +1,13 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, Send } from 'lucide-react';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { ApiError } from '@/application/errors';
-import type { PlaygroundAction, PlaygroundTurn } from '@/application/ports/bot-playground.port';
+import type { PlaygroundAction, PlaygroundExchange } from '@/application/ports/bot-playground.port';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { Textarea } from '@/ui/components/ui/textarea';
 import { cn } from '@/ui/lib/cn';
 import { useServices } from '@/ui/services-context';
-
-/** The server keeps the last 19 turns (as the real bot): never send more than that. */
-const SENT_TURNS = 19;
-
-type Entry = { kind: 'turn'; turn: PlaygroundTurn } | { kind: 'action'; action: PlaygroundAction };
 
 function actionText(action: PlaygroundAction): string {
   const failed = action.succeeded ? '' : ' (falló)';
@@ -21,33 +16,75 @@ function actionText(action: PlaygroundAction): string {
   return `Llamaría a ${action.tool} (simulado)`;
 }
 
-/** "Probá tu bot": chats with the company's bot using the prompt being edited. Nothing reaches customers. */
+function Bubble({ from, text }: { from: 'customer' | 'bot'; text: string }) {
+  return (
+    <li className={cn('flex', from === 'customer' ? 'justify-start' : 'justify-end')}>
+      <span
+        className={cn(
+          'max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm',
+          from === 'customer' ? 'border bg-card' : 'bg-bot',
+        )}
+      >
+        {text}
+      </span>
+    </li>
+  );
+}
+
+function Exchange({ exchange }: { exchange: PlaygroundExchange }) {
+  return (
+    <>
+      <Bubble from="customer" text={exchange.message} />
+      {exchange.actions.map((action, index) => (
+        <li key={index} className="text-center text-xs font-medium text-warning">
+          {actionText(action)}
+        </li>
+      ))}
+      {exchange.reply ? <Bubble from="bot" text={exchange.reply} /> : null}
+    </>
+  );
+}
+
+/**
+ * "Probá tu bot": chats with the company's bot using the prompt being edited. The chat is saved per
+ * admin and company, so it survives reloads; nothing reaches customers.
+ */
 export function BotPlayground({ tenantId, systemPrompt }: { tenantId: string; systemPrompt: string }) {
   const titleId = useId();
   const { botPlayground } = useServices();
-  const [entries, setEntries] = useState<Entry[]>([]);
+  const queryClient = useQueryClient();
+  const queryKey = ['bot-playground', tenantId];
+  const chat = useQuery({ queryKey, queryFn: () => botPlayground.chat(tenantId) });
+  const exchanges = chat.data ?? [];
   const [text, setText] = useState('');
-  const [promptAtStart, setPromptAtStart] = useState<string | null>(null);
-  const history = entries.flatMap((entry) => (entry.kind === 'turn' ? [entry.turn] : []));
 
   const send = useMutation({
-    mutationFn: (message: string) =>
-      botPlayground.send(tenantId, { systemPrompt, history: history.slice(-SENT_TURNS), message }),
-    onSuccess: (answer, message) => {
-      setEntries((current) => [
-        ...current,
-        { kind: 'turn', turn: { from: 'customer', text: message } },
-        ...answer.actions.map((action): Entry => ({ kind: 'action', action })),
-        ...(answer.reply ? [{ kind: 'turn', turn: { from: 'bot', text: answer.reply } } as Entry] : []),
+    mutationFn: (message: string) => botPlayground.send(tenantId, { systemPrompt, message }),
+    // A chat still loading was read before this exchange (or the reset): drop it so it cannot overwrite.
+    onSuccess: async (exchange) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<PlaygroundExchange[]>(queryKey, (current = []) => [
+        ...current.filter((saved) => saved.id !== exchange.id),
+        exchange,
       ]);
-      setPromptAtStart((current) => current ?? systemPrompt);
     },
     onError: (_error, message) => setText(message),
   });
+  const clear = useMutation({
+    mutationFn: () => botPlayground.clear(tenantId),
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<PlaygroundExchange[]>(queryKey, []);
+      send.reset();
+    },
+  });
+
+  const promptAtStart = exchanges[0]?.systemPrompt ?? null;
+  const busy = send.isPending || clear.isPending;
 
   const submit = () => {
     const message = text.trim();
-    if (!message || send.isPending) return;
+    if (!message || busy) return;
     setText('');
     send.mutate(message);
   };
@@ -59,26 +96,17 @@ export function BotPlayground({ tenantId, systemPrompt }: { tenantId: string; sy
   };
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="grid gap-3 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+    <Card role="region" aria-labelledby={titleId} className="flex min-h-0 flex-col gap-3 p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 id={titleId} className="text-base font-semibold">
             Probá tu bot
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Usa el texto del editor, aunque no esté guardado. Nada llega a tus clientes.
+            Probás el prompt tal como está en el editor, aunque no esté guardado. Nada llega a tus clientes.
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={send.isPending}
-          onClick={() => {
-            setEntries([]);
-            setPromptAtStart(null);
-            send.reset();
-          }}
-        >
+        <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => clear.mutate()}>
           <RotateCcw className="h-3.5 w-3.5" aria-hidden />
           Reiniciar
         </Button>
@@ -86,27 +114,30 @@ export function BotPlayground({ tenantId, systemPrompt }: { tenantId: string; sy
       {promptAtStart !== null && promptAtStart !== systemPrompt ? (
         <p className="text-xs text-warning">El prompt cambió: reiniciá para probar desde cero.</p>
       ) : null}
-      <ol aria-label="Charla de prueba" className="grid max-h-80 gap-2 overflow-y-auto rounded-md bg-muted p-3">
-        {entries.map((entry, index) =>
-          entry.kind === 'action' ? (
-            <li key={index} className="text-center text-xs font-medium text-warning">
-              {actionText(entry.action)}
-            </li>
-          ) : (
-            <li key={index} className={cn('flex', entry.turn.from === 'customer' ? 'justify-start' : 'justify-end')}>
-              <span
-                className={cn(
-                  'max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm',
-                  entry.turn.from === 'customer' ? 'border bg-card' : 'bg-bot',
-                )}
-              >
-                {entry.turn.text}
-              </span>
-            </li>
-          ),
-        )}
-        {send.isPending ? <li className="text-xs text-muted-foreground">escribiendo…</li> : null}
+      <ol
+        aria-label="Charla de prueba"
+        className="flex max-h-96 min-h-[200px] flex-1 flex-col gap-2 overflow-y-auto lg:max-h-none rounded-md bg-muted p-3"
+      >
+        {exchanges.map((exchange) => (
+          <Exchange key={exchange.id} exchange={exchange} />
+        ))}
+        {send.isPending ? (
+          <>
+            <Bubble from="customer" text={send.variables} />
+            <li className="text-xs text-muted-foreground">escribiendo…</li>
+          </>
+        ) : null}
       </ol>
+      {chat.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          No pudimos cargar la charla de prueba.
+        </p>
+      ) : null}
+      {clear.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          No pudimos reiniciar la charla.
+        </p>
+      ) : null}
       {send.isError ? (
         <p role="alert" className="text-sm text-destructive">
           {send.error instanceof ApiError && send.error.message ? send.error.message : 'No pudimos probar el bot.'}
@@ -123,7 +154,7 @@ export function BotPlayground({ tenantId, systemPrompt }: { tenantId: string; sy
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
         />
-        <Button aria-label="Enviar mensaje de prueba" disabled={send.isPending || !text.trim()} onClick={submit}>
+        <Button aria-label="Enviar mensaje de prueba" disabled={busy || !text.trim()} onClick={submit}>
           <Send className="h-4 w-4" aria-hidden />
         </Button>
       </div>

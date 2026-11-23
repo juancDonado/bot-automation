@@ -38,6 +38,7 @@ export * from './use-cases/portal-inbox/portal-inbox.use-case';
 export * from './use-cases/conversation-summary/summarize-conversation.use-case';
 export * from './use-cases/conversation-summary/request-conversation-summary.use-case';
 export * from './use-cases/bot-playground/test-bot.use-case';
+export * from './use-cases/bot-playground/bot-test-chat.use-cases';
 export * from './use-cases/portal-metrics/get-portal-metrics.use-case';
 export * from './use-cases/portal-channels/list-channels.use-case';
 export * from './use-cases/portal-channels/save-channel.use-case';

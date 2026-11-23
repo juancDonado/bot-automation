@@ -5,6 +5,7 @@ import {
   TENANT_AI_CONFIG_REPOSITORY_PORT,
   CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT,
   CONVERSATION_SUMMARY_REPOSITORY_PORT,
+  BOT_TEST_EXCHANGE_REPOSITORY_PORT,
   CONVERSATION_HANDOFF_REPOSITORY_PORT,
   CONVERSATION_REPOSITORY_PORT,
   MESSAGE_REPOSITORY_PORT,
@@ -27,6 +28,7 @@ import { PrismaAiToolExecutionLogRepository } from './prisma-ai-tool-execution-l
 import { PrismaConversationAssignmentEventRepository } from './prisma-conversation-assignment-event.repository';
 import { PrismaConversationHandoffRepository } from './prisma-conversation-handoff.repository';
 import { PrismaConversationSummaryRepository } from './prisma-conversation-summary.repository';
+import { PrismaBotTestExchangeRepository } from './prisma-bot-test-exchange.repository';
 import { PrismaConversationRepository } from './prisma-conversation.repository';
 import { PrismaMessageRepository } from './prisma-message.repository';
 import { PrismaOrderRepository } from './prisma-order.repository';
@@ -53,6 +55,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     { provide: CONVERSATION_HANDOFF_REPOSITORY_PORT, useClass: PrismaConversationHandoffRepository },
     { provide: CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT, useClass: PrismaConversationAssignmentEventRepository },
     { provide: CONVERSATION_SUMMARY_REPOSITORY_PORT, useClass: PrismaConversationSummaryRepository },
+    { provide: BOT_TEST_EXCHANGE_REPOSITORY_PORT, useClass: PrismaBotTestExchangeRepository },
     { provide: PORTAL_CONVERSATION_QUERY_PORT, useClass: PrismaPortalConversationQuery },
     { provide: PORTAL_METRICS_QUERY_PORT, useClass: PrismaPortalMetricsQuery },
     { provide: CHANNEL_CONFIG_REPOSITORY_PORT, useClass: PrismaChannelConfigRepository },
@@ -73,6 +76,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     CONVERSATION_HANDOFF_REPOSITORY_PORT,
     CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT,
     CONVERSATION_SUMMARY_REPOSITORY_PORT,
+    BOT_TEST_EXCHANGE_REPOSITORY_PORT,
     PORTAL_CONVERSATION_QUERY_PORT,
     PORTAL_METRICS_QUERY_PORT,
     CHANNEL_CONFIG_REPOSITORY_PORT,

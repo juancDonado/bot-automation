@@ -39,6 +39,8 @@ export * from './ai/ai-tool-handler.port';
 export * from './ai/workflow-tool-config.interface';
 export * from './ai/ai-provider';
 export * from './ai/ai-engine-connection';
+export * from './ai/bot-test-exchange';
+export * from './ports/bot-test-exchange-repository.port';
 
 // Ports
 export * from './ports/channel-adapter.port';

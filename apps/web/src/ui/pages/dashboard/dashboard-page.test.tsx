@@ -138,7 +138,10 @@ describe('dashboard of the platform admin', () => {
 
     const alert = await screen.findByText(/El motor de IA de esta empresa está fallando/);
     expect(alert).toHaveTextContent('HTTP 401 — invalid x-api-key');
-    expect(screen.getByRole('link', { name: 'Revisar el motor de IA' })).toHaveAttribute('href', '/t/tenant_1/bot');
+    expect(screen.getByRole('link', { name: 'Revisar el motor de IA' })).toHaveAttribute(
+      'href',
+      '/t/tenant_1/bot?tab=engine',
+    );
   });
 
   it('says nothing while the engine works', async () => {

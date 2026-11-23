@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Workflow } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { Tool } from '@/domain/tool';
 import { FormAlert } from '@/ui/components/form-alert';
@@ -9,13 +9,43 @@ import { Badge } from '@/ui/components/ui/badge';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { Dialog, DialogActions } from '@/ui/components/ui/dialog';
-import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
 import { GENERIC_SAVE_ERROR } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { ToolFormDialog } from './tool-form-dialog';
 
-/** What the company's bot can do through external workflows. */
-export function ToolsTable({ tenantId }: { tenantId: string }) {
+function ToolItem({ tool, onEdit, onRemove }: { tool: Tool; onEdit: () => void; onRemove: () => void }) {
+  return (
+    <li aria-label={tool.name} className="flex min-w-0 items-start gap-3 rounded-lg border bg-card px-4 py-3">
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted" aria-hidden>
+        <Workflow className="h-4 w-4 text-muted-foreground" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm font-medium">{tool.name}</span>
+          {tool.countsAsLead ? <Badge tone="accent">Lead</Badge> : null}
+          <ActiveBadge isActive={tool.isActive} />
+        </div>
+        <p className="mt-0.5 truncate text-sm text-muted-foreground" title={tool.description}>
+          {tool.description}
+        </p>
+        <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground" title={tool.webhookUrl}>
+          {tool.webhookUrl}
+        </p>
+      </div>
+      <span className="flex shrink-0 gap-1">
+        <Button variant="ghost" size="icon" aria-label={`Editar ${tool.name}`} onClick={onEdit}>
+          <Pencil className="h-4 w-4" aria-hidden />
+        </Button>
+        <Button variant="ghost" size="icon" aria-label={`Eliminar ${tool.name}`} onClick={onRemove}>
+          <Trash2 className="h-4 w-4" aria-hidden />
+        </Button>
+      </span>
+    </li>
+  );
+}
+
+/** What the company's bot can do through external workflows, as a compact list. */
+export function ToolsList({ tenantId }: { tenantId: string }) {
   const titleId = useId();
   const { tools } = useServices();
   const queryClient = useQueryClient();
@@ -34,8 +64,8 @@ export function ToolsTable({ tenantId }: { tenantId: string }) {
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="p-6">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <Card role="region" aria-labelledby={titleId} className="flex max-h-full min-h-0 flex-col gap-4 p-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={titleId} className="text-base font-semibold">
             Tools (n8n u otro)
@@ -55,63 +85,11 @@ export function ToolsTable({ tenantId }: { tenantId: string }) {
       ) : query.data.length === 0 ? (
         <EmptyState message="Esta empresa todavía no tiene tools" />
       ) : (
-        <Table aria-label="Tools">
-          <thead>
-            <Tr>
-              <Th>Nombre</Th>
-              <Th>Descripción</Th>
-              <Th>Webhook</Th>
-              <Th>Lead</Th>
-              <Th>Estado</Th>
-              <Th>
-                <span className="sr-only">Acciones</span>
-              </Th>
-            </Tr>
-          </thead>
-          <tbody>
-            {query.data.map((tool) => (
-              <Tr key={tool.id}>
-                <Td className="font-mono text-xs">{tool.name}</Td>
-                <Td className="max-w-xs truncate text-muted-foreground" title={tool.description}>
-                  {tool.description}
-                </Td>
-                <Td className="max-w-[220px] truncate font-mono text-xs text-muted-foreground" title={tool.webhookUrl}>
-                  {tool.webhookUrl}
-                </Td>
-                <Td>
-                  {tool.countsAsLead ? (
-                    <Badge tone="accent">Lead</Badge>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </Td>
-                <Td>
-                  <ActiveBadge isActive={tool.isActive} />
-                </Td>
-                <Td>
-                  <span className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Editar ${tool.name}`}
-                      onClick={() => setEditing(tool)}
-                    >
-                      <Pencil className="h-4 w-4" aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Eliminar ${tool.name}`}
-                      onClick={() => setRemoving(tool)}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden />
-                    </Button>
-                  </span>
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+        <ul aria-label="Tools" className="grid min-h-0 grid-cols-1 gap-2 overflow-y-auto">
+          {query.data.map((tool) => (
+            <ToolItem key={tool.id} tool={tool} onEdit={() => setEditing(tool)} onRemove={() => setRemoving(tool)} />
+          ))}
+        </ul>
       )}
 
       <ToolFormDialog

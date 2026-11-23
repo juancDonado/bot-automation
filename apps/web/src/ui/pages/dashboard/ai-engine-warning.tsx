@@ -21,7 +21,7 @@ export function AiEngineWarning({ tenantId }: { tenantId: string }) {
     >
       <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">El motor de IA de esta empresa está fallando: {lastError.message}</span>
-      <Link to="/t/$tenantId/bot" params={{ tenantId }} className="font-semibold underline">
+      <Link to="/t/$tenantId/bot" params={{ tenantId }} search={{ tab: 'engine' }} className="font-semibold underline">
         Revisar el motor de IA
       </Link>
     </div>

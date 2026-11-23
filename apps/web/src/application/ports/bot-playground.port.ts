@@ -1,8 +1,3 @@
-export interface PlaygroundTurn {
-  readonly from: 'customer' | 'bot';
-  readonly text: string;
-}
-
 export interface PlaygroundAction {
   readonly tool: string;
   readonly arguments: Readonly<Record<string, unknown>>;
@@ -10,16 +5,23 @@ export interface PlaygroundAction {
   readonly succeeded: boolean;
 }
 
-export interface PlaygroundReply {
+/** One exchange of the admin's saved test chat: the test message and what the bot did. */
+export interface PlaygroundExchange {
+  readonly id: string;
+  /** The (draft) prompt the bot answered with. */
+  readonly systemPrompt: string;
+  readonly message: string;
   readonly reply: string | null;
   readonly outcome: 'REPLIED' | 'NO_ACTION' | 'WOULD_HAND_OFF';
   readonly actions: readonly PlaygroundAction[];
+  readonly at: Date;
 }
 
-/** "Probá tu bot": one turn of the company's bot with a draft prompt (platform admin only). */
+/** "Probá tu bot": the admin's saved test chat with a company's bot (platform admin only). */
 export interface BotPlaygroundPort {
-  send(
-    tenantId: string,
-    input: { systemPrompt: string; history: readonly PlaygroundTurn[]; message: string },
-  ): Promise<PlaygroundReply>;
+  chat(tenantId: string): Promise<PlaygroundExchange[]>;
+  /** One turn with the draft prompt; the server keeps the chat and answers with the saved exchange. */
+  send(tenantId: string, input: { systemPrompt: string; message: string }): Promise<PlaygroundExchange>;
+  /** "Reiniciar": forgets the saved chat. */
+  clear(tenantId: string): Promise<void>;
 }
