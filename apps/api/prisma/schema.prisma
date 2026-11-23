@@ -73,6 +73,7 @@ model Tenant {
   subscription         TenantSubscription?
   subscriptionPayments SubscriptionPayment[]
   aiConfig             TenantAiConfig?
+  botTestExchanges     BotTestExchange[]
 
   @@map("tenants")
 }
@@ -131,6 +132,7 @@ model User {
   updatedAt          DateTime  @updatedAt
 
   assignedConversations Conversation[]
+  botTestExchanges      BotTestExchange[]
 
   @@index([tenantId])
   @@map("users")
@@ -377,4 +379,25 @@ model SubscriptionPayment {
 
   @@index([tenantId, paidAt])
   @@map("subscription_payments")
+}
+
+/// One exchange of "Probá tu bot" (platform admin testing a draft prompt): the test message,
+/// the bot reply and its sandboxed tool actions. Never part of real conversations or metrics.
+model BotTestExchange {
+  id           String   @id @default(cuid())
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  systemPrompt String
+  message      String
+  reply        String?
+  /// REPLIED | NO_ACTION | WOULD_HAND_OFF
+  outcome      String
+  /// SandboxAction[]
+  actions      Json
+  createdAt    DateTime @default(now())
+
+  @@index([tenantId, userId, createdAt])
+  @@map("bot_test_exchanges")
 }

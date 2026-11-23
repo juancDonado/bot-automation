@@ -76,7 +76,7 @@ export function HandoffWebhookForm({ tenantId, settings }: { tenantId: string; s
           {...form.register('secret')}
         />
         <div className="flex items-center gap-3">
-          <Button type="submit" variant="outline" disabled={save.isPending}>
+          <Button type="submit" disabled={save.isPending}>
             {save.isPending ? 'Guardando…' : 'Guardar derivación'}
           </Button>
           <span role="status" className="text-sm text-muted-foreground">

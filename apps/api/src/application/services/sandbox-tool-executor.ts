@@ -1,14 +1,8 @@
-import type { AIToolCall, AIToolExecutionContext, AIToolExecutionResult } from '../../domain';
+import type { AIToolCall, AIToolExecutionContext, AIToolExecutionResult, BotTestAction } from '../../domain';
 import type { TenantToolset } from './ai-tool-handler-registry.service';
 
 /** What the bot did during a playground turn, for the portal to show. */
-export interface SandboxAction {
-  readonly tool: string;
-  readonly arguments: Readonly<Record<string, unknown>>;
-  /** True when the tool has side effects and was only pretended. */
-  readonly simulated: boolean;
-  readonly succeeded: boolean;
-}
+export type SandboxAction = BotTestAction;
 
 /** What a simulated tool tells the AI, so the conversation goes on as it would for real. */
 export const SIMULATED_OUTPUT = { ok: true, simulated: true } as const;

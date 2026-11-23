@@ -15,10 +15,13 @@ import { useServices } from '@/ui/services-context';
 export function PromptEditor({
   tenantId,
   prompt,
+  draft,
   onDraftChange,
 }: {
   tenantId: string;
   prompt: string;
+  /** Text being edited before this editor was shown (e.g. coming back from another tab). */
+  draft?: string;
   /** The text being edited, saved or not ("Probá tu bot" uses it). */
   onDraftChange?: (text: string) => void;
 }) {
@@ -27,7 +30,7 @@ export function PromptEditor({
   const counterId = useId();
   const { tenants } = useServices();
   const queryClient = useQueryClient();
-  const [text, setText] = useState(prompt);
+  const [text, setText] = useState(draft ?? prompt);
   const tooLong = text.length > MAX_AI_SYSTEM_PROMPT_LENGTH;
 
   const save = useMutation({
@@ -36,7 +39,7 @@ export function PromptEditor({
   });
 
   return (
-    <Card role="region" aria-labelledby={titleId} className="grid gap-4 p-6">
+    <Card role="region" aria-labelledby={titleId} className="flex min-h-0 flex-col gap-4 p-6">
       <div>
         <h2 id={titleId} className="text-base font-semibold">
           Prompt del negocio
@@ -47,11 +50,11 @@ export function PromptEditor({
         </p>
       </div>
       {save.isError ? <FormAlert>{GENERIC_SAVE_ERROR}</FormAlert> : null}
-      <div className="grid gap-1.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5">
         <Label htmlFor={inputId}>Prompt</Label>
         <Textarea
           id={inputId}
-          className="min-h-[220px] leading-relaxed"
+          className="min-h-[220px] flex-1 resize-none leading-relaxed"
           value={text}
           aria-invalid={tooLong || undefined}
           aria-describedby={counterId}

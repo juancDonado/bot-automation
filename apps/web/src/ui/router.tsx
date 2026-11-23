@@ -14,6 +14,7 @@ import { AppLayout } from './layout/app-layout';
 import { ChangePasswordPage } from './pages/auth/change-password-page';
 import { LoginPage } from './pages/auth/login-page';
 import { BotPage } from './pages/bot/bot-page';
+import { type BotSearch, isBotTab } from './pages/bot/bot-tabs';
 import { ChannelsPage } from './pages/channels/channels-page';
 import { CompaniesPage } from './pages/companies/companies-page';
 import { CompanyDetailPage } from './pages/companies/company-detail-page';
@@ -172,6 +173,8 @@ const botRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'bot',
   beforeLoad: requireAction('bot.manage'),
+  validateSearch: (search: Record<string, unknown>): BotSearch =>
+    isBotTab(search.tab) && search.tab !== 'prompt' ? { tab: search.tab } : {},
   component: BotPage,
 });
 
