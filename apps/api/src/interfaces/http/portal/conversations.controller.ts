@@ -35,6 +35,7 @@ const listQuerySchema = z.object({
     .transform((value) => value === 'true')
     .optional(),
   view: z.enum(['all', 'unassigned', 'mine']).optional(),
+  sort: z.enum(['newest', 'oldest']).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().optional(),
 });

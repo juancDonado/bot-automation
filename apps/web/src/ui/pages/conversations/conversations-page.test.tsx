@@ -74,6 +74,9 @@ describe('conversations', () => {
       expect(queries.at(-1)).toEqual({ onlyLeads: 'true', status: 'WAITING_HUMAN', channel: 'INSTAGRAM' }),
     );
 
+    await chooseOption(app.user, screen.getByRole('button', { name: 'Ordenar' }), 'Más antiguas');
+    await waitFor(() => expect(queries.at(-1)).toMatchObject({ sort: 'oldest' }));
+
     await app.user.type(screen.getByLabelText('Buscar'), 'laura');
     await waitFor(() => expect(queries.at(-1)).toMatchObject({ search: 'laura' }));
     // Typing is debounced: one request for the whole word, not one per letter.
@@ -205,6 +208,13 @@ describe('conversations', () => {
     expect(panel.getByText('WhatsApp')).toBeInTheDocument();
     expect(panel.getByText('Mensajes del cliente').nextSibling).toHaveTextContent('4');
     expect(panel.getByText('presupuesto').nextSibling).toHaveTextContent('1200');
+
+    // It folds away to give the chat more room, and the choice is remembered.
+    await app.user.click(screen.getByRole('button', { name: 'Ocultar contacto' }));
+    expect(screen.queryByRole('complementary', { name: 'Datos del contacto' })).not.toBeInTheDocument();
+    expect(localStorage.getItem('inbox-contact-panel')).toBe('closed');
+    await app.user.click(screen.getByRole('button', { name: 'Mostrar contacto' }));
+    expect(await screen.findByRole('complementary', { name: 'Datos del contacto' })).toBeInTheDocument();
 
     // Below 1280 px the same data opens from the chat header.
     await app.user.click(screen.getByRole('button', { name: 'Contacto' }));

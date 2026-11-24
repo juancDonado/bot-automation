@@ -48,6 +48,13 @@ describe('ConversationsController', () => {
     });
   });
 
+  it('passes the sort through and rejects an unknown one', async () => {
+    await controller.list('tenant_1', { sort: 'oldest' }, VIEWER);
+    expect(list.execute).toHaveBeenCalledWith('tenant_1', { sort: 'oldest' });
+
+    await expect(controller.list('tenant_1', { sort: 'name' }, VIEWER)).rejects.toThrow(BadRequestException);
+  });
+
   it('rejects an unknown status with 400', async () => {
     await expect(controller.list('tenant_1', { status: 'FOO' }, VIEWER)).rejects.toThrow(BadRequestException);
   });

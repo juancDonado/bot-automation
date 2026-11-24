@@ -15,6 +15,9 @@ export const REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Human inbox views: everything, waiting for a person with nobody on it, or assigned to the viewer. */
 export type ConversationView = 'all' | 'unassigned' | 'mine';
 
+/** By last activity: newest first (default) or oldest first (who has waited longest). */
+export type ConversationSort = 'newest' | 'oldest';
+
 export interface ConversationCounts {
   readonly all: number;
   readonly unassigned: number;
@@ -32,7 +35,8 @@ export interface ConversationListFilter {
   readonly view?: ConversationView;
   /** Who is looking (needed by the "mine" view). */
   readonly viewerUserId?: string;
-  /** Opaque cursor from a previous page's nextCursor. */
+  readonly sort?: ConversationSort;
+  /** Opaque cursor from a previous page's nextCursor (of the same sort). */
   readonly cursor?: string;
   readonly limit: number;
 }

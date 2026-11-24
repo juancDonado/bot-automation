@@ -149,6 +149,18 @@ describe('PrismaPortalConversationQuery', () => {
     expect(decodeConversationCursor(page.nextCursor ?? '')).toEqual({ lastMessageAt: at(20), id: 'c2' });
   });
 
+  it('lists the oldest first when asked, and pages forward from the cursor', async () => {
+    const cursor = encodeConversationCursor({ lastMessageAt: at(20), id: 'c2' });
+
+    await query.list('tenant_A', { limit: 2, sort: 'oldest', cursor });
+
+    const [args] = prisma.conversation.findMany.mock.calls[0] as [{ where: { AND: unknown[] }; orderBy: unknown }];
+    expect(args.orderBy).toEqual([{ lastMessageAt: 'asc' }, { id: 'asc' }]);
+    expect(args.where.AND).toContainEqual({
+      OR: [{ lastMessageAt: { gt: at(20) } }, { lastMessageAt: at(20), id: { gt: 'c2' } }],
+    });
+  });
+
   it('maps a summary with the last message preview and status', async () => {
     prisma.conversation.findMany.mockResolvedValue([conversationRow('c1')]);
 

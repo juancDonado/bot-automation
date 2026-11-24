@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { IdCard } from 'lucide-react';
+import { IdCard, PanelRightClose } from 'lucide-react';
 import { Channel, CHANNEL_LABEL } from '@/domain/channel';
 import { contactName, type ContactProfile } from '@/domain/conversation';
 import { ErrorState, LoadingState } from '@/ui/components/query-states';
@@ -72,10 +72,44 @@ function ContactBody({ tenantId, conversationId }: { tenantId: string; conversat
   return <ContactDetails profile={query.data} />;
 }
 
-/** Column next to the chat on wide screens (from 1280 px). */
-export function ContactPanel({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
+interface ContactPanelProps {
+  tenantId: string;
+  conversationId: string;
+  open: boolean;
+  onToggle: () => void;
+}
+
+/** Column next to the chat on wide screens (from 1280 px); folds into a thin rail. */
+export function ContactPanel({ tenantId, conversationId, open, onToggle }: ContactPanelProps) {
+  if (!open) {
+    return (
+      <div className="flex justify-center py-3">
+        <button
+          type="button"
+          aria-label="Mostrar contacto"
+          title="Mostrar contacto"
+          className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          onClick={onToggle}
+        >
+          <IdCard className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+    );
+  }
   return (
-    <aside aria-label="Datos del contacto" className="p-[18px]">
+    <aside aria-label="Datos del contacto" className="p-[18px] pt-3">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contacto</h2>
+        <button
+          type="button"
+          aria-label="Ocultar contacto"
+          title="Ocultar contacto"
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+          onClick={onToggle}
+        >
+          <PanelRightClose className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
       <ContactBody tenantId={tenantId} conversationId={conversationId} />
     </aside>
   );

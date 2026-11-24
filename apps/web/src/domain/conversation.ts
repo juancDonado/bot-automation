@@ -82,7 +82,11 @@ export interface ConversationFilter {
   readonly channel?: Channel;
   readonly onlyLeads?: boolean;
   readonly view?: ConversationView;
+  /** By last activity; newest first unless 'oldest'. */
+  readonly sort?: ConversationSort;
 }
+
+export type ConversationSort = 'newest' | 'oldest';
 
 /** One entry of a conversation: a message, something the bot ran, or a hand-off to a person. */
 export type TimelineItem =

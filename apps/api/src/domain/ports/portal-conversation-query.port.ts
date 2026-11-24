@@ -11,7 +11,7 @@ import type {
  * tenantId: an id of another tenant behaves exactly like an unknown id.
  */
 export interface PortalConversationQueryPort {
-  /** Most recently active first. */
+  /** Most recently active first, or oldest first with sort: 'oldest'. */
   list(tenantId: string, filter: ConversationListFilter): Promise<ConversationPage>;
   detail(tenantId: string, conversationId: string): Promise<ConversationDetail | null>;
   /** Numbers of the inbox views for whoever looks. */
