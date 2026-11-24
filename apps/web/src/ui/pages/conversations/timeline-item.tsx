@@ -1,5 +1,6 @@
 import { ArrowRightLeft, Bot, Hand, UserRound, Wrench, type LucideIcon } from 'lucide-react';
 import { toolMark, type TimelineItem } from '@/domain/conversation';
+import { ChatText } from '@/ui/components/chat-text';
 import { cn } from '@/ui/lib/cn';
 import { formatDateTime } from '@/ui/lib/format';
 
@@ -50,7 +51,7 @@ export function TimelineEntry({ item }: { item: TimelineItem }) {
           item.pending && 'opacity-70',
         )}
       >
-        <p className="whitespace-pre-wrap break-words">{item.text}</p>
+        <ChatText text={item.text} />
         <p className={cn('mt-1 text-[11px]', fromPerson ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
           {who} · {formatDateTime(item.at)}
           {item.pending ? ' · enviando' : ''}

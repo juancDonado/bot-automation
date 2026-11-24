@@ -4,6 +4,7 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { ApiError } from '@/application/errors';
 import type { PlaygroundAction, PlaygroundExchange } from '@/application/ports/bot-playground.port';
 import { Button } from '@/ui/components/ui/button';
+import { ChatText } from '@/ui/components/chat-text';
 import { Card } from '@/ui/components/ui/card';
 import { Textarea } from '@/ui/components/ui/textarea';
 import { cn } from '@/ui/lib/cn';
@@ -19,14 +20,11 @@ function actionText(action: PlaygroundAction): string {
 function Bubble({ from, text }: { from: 'customer' | 'bot'; text: string }) {
   return (
     <li className={cn('flex', from === 'customer' ? 'justify-start' : 'justify-end')}>
-      <span
-        className={cn(
-          'max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm',
-          from === 'customer' ? 'border bg-card' : 'bg-bot',
-        )}
+      <div
+        className={cn('max-w-[85%] rounded-xl px-3 py-2 text-sm', from === 'customer' ? 'border bg-card' : 'bg-bot')}
       >
-        {text}
-      </span>
+        <ChatText text={text} />
+      </div>
     </li>
   );
 }
