@@ -1,0 +1,62 @@
+{
+  "name": "Bot - buscar productos",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "buscar-productos",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5c1d7e2a-3b4f-4a6c-8d9e-0f1a2b3c4d01",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [0, 0],
+      "webhookId": "8b3f6a1c-2d4e-4f5a-9b6c-7d8e9f0a1b2c",
+      "credentials": {
+        "httpHeaderAuth": { "id": "ROKHuGKJlgRZDM4Y", "name": "Header Auth account" }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Catálogo de ejemplo de Casa Nébula. Reemplaza este nodo por la fuente real de la empresa\n// (Shopify, WooCommerce, Google Sheets, una Data Table...) que devuelva un item por producto\n// con: name, category, price, stock, url.\nconst products = [\n  { name: 'Auriculares inalámbricos Nébula Buds', category: 'Audio', price: 89, stock: 14, url: 'https://casanebula.example/p/nebula-buds' },\n  { name: 'Parlante portátil Orbit', category: 'Audio', price: 129, stock: 6, url: 'https://casanebula.example/p/orbit' },\n  { name: 'Auriculares de estudio Pulsar', category: 'Audio', price: 159, stock: 0, url: 'https://casanebula.example/p/pulsar' },\n  { name: 'Foco LED inteligente (pack x2)', category: 'Hogar inteligente', price: 35, stock: 40, url: 'https://casanebula.example/p/foco-led' },\n  { name: 'Enchufe inteligente', category: 'Hogar inteligente', price: 25, stock: 22, url: 'https://casanebula.example/p/enchufe' },\n  { name: 'Cámara de seguridad interior Halo', category: 'Hogar inteligente', price: 79, stock: 3, url: 'https://casanebula.example/p/halo' },\n  { name: 'Freidora de aire 4 L', category: 'Cocina', price: 149, stock: 9, url: 'https://casanebula.example/p/freidora' },\n  { name: 'Cafetera de cápsulas Lumen', category: 'Cocina', price: 119, stock: 0, url: 'https://casanebula.example/p/lumen' },\n  { name: 'Licuadora 1,5 L', category: 'Cocina', price: 69, stock: 11, url: 'https://casanebula.example/p/licuadora' },\n  { name: 'Teclado mecánico K2', category: 'Computación', price: 99, stock: 7, url: 'https://casanebula.example/p/k2' },\n  { name: 'Mouse inalámbrico', category: 'Computación', price: 29, stock: 30, url: 'https://casanebula.example/p/mouse' },\n  { name: 'Hub USB-C 6 en 1', category: 'Computación', price: 45, stock: 18, url: 'https://casanebula.example/p/hub-usb-c' }\n];\nreturn products.map((product) => ({ json: product }));"
+      },
+      "id": "6d2e8f3b-4c5a-4b7d-9e0f-1a2b3c4d5e02",
+      "name": "Catálogo (reemplazar)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Busca lo que pidió el cliente en el catálogo y devuelve como máximo 5 productos.\n// Sin tildes ni mayúsculas, y por palabras: \"auriculares inalambricos\" encuentra \"Auriculares inalámbricos Nébula Buds\".\nconst normalize = (text) => String(text ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\nconst query = normalize($('Webhook').first().json.body.input.query);\nconst words = query.split(/[^a-z0-9]+/).filter((word) => word.length > 2);\n\nconst ranked = $input.all()\n  .map((item) => item.json)\n  .map((product) => {\n    const haystack = normalize(`${product.name} ${product.category}`);\n    return { product, score: words.filter((word) => haystack.includes(word)).length };\n  })\n  .filter(({ score }) => score > 0)\n  .sort((a, b) => b.score - a.score)\n  .slice(0, 5)\n  .map(({ product }) => ({\n    name: product.name,\n    price: product.price,\n    inStock: Number(product.stock) > 0,\n    stock: product.stock,\n    url: product.url,\n  }));\n\nreturn [{ json: { found: ranked.length > 0, query, products: ranked } }];"
+      },
+      "id": "7e3f9a4c-5d6b-4c8e-8f1a-2b3c4d5e6f03",
+      "name": "Buscar (máx. 5)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "8f4a0b5d-6e7c-4d9f-9a2b-3c4d5e6f7a04",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [720, 0]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Catálogo (reemplazar)", "type": "main", "index": 0 }]] },
+    "Catálogo (reemplazar)": { "main": [[{ "node": "Buscar (máx. 5)", "type": "main", "index": 0 }]] },
+    "Buscar (máx. 5)": { "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

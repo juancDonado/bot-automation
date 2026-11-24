@@ -57,6 +57,30 @@ const LEAD_WORKFLOW = {
 };
 
 /**
+ * Read-only catalog search backed by a local n8n workflow: the company's catalog stays in its own
+ * system (here an n8n Data Table), never in our database. Override with N8N_CATALOG_WEBHOOK_URL.
+ */
+const CATALOG_WORKFLOW = {
+  name: 'buscar_productos',
+  description:
+    'Searches the store catalog. Call it when the customer asks whether a product exists, its price or ' +
+    'its stock. Pass what the customer is looking for in their own words. Answer only with the products ' +
+    'it returns; if it finds nothing, say so and never invent products, prices or stock.',
+  parametersSchema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string', description: 'What the customer is looking for (product, brand, category).' },
+    },
+    required: ['query'],
+    additionalProperties: false,
+  },
+  webhookUrl: process.env.N8N_CATALOG_WEBHOOK_URL ?? 'http://localhost:5678/webhook/buscar-productos',
+  webhookSecret: 'local_dev_n8n_secret',
+  timeoutMs: 10_000,
+  isActive: true,
+};
+
+/**
  * Where the demo tenant is notified of hand-offs to a human (Phase 5): a local
  * n8n workflow. Override with N8N_HANDOFF_WEBHOOK_URL. The secret is a local
  * placeholder.
@@ -128,8 +152,19 @@ async function main(): Promise<void> {
     update: leadWorkflow,
   });
 
+  const catalogWorkflow = {
+    ...CATALOG_WORKFLOW,
+    webhookSecret: cipher.encrypt(CATALOG_WORKFLOW.webhookSecret),
+    readOnly: true,
+  };
+  await prisma.tenantWorkflowTool.upsert({
+    where: { tenantId_name: { tenantId: TENANT_ID, name: CATALOG_WORKFLOW.name } },
+    create: { tenantId: TENANT_ID, ...catalogWorkflow },
+    update: catalogWorkflow,
+  });
+
   console.log(
-    `Seeded tenant "${TENANT_ID}" (WhatsApp channel config + order "ORD-1234" + workflow tool "${LEAD_WORKFLOW.name}").`,
+    `Seeded tenant "${TENANT_ID}" (WhatsApp channel config + order "ORD-1234" + workflow tools "${LEAD_WORKFLOW.name}", "${CATALOG_WORKFLOW.name}").`,
   );
   console.log(
     `Lead workflow webhook: ${LEAD_WORKFLOW.webhookUrl} (X-Webhook-Secret: "${LEAD_WORKFLOW.webhookSecret}")`,

@@ -33,6 +33,7 @@ describe('ToolsController', () => {
       timeoutMs: 10_000,
       isActive: true,
       countsAsLead: false,
+      readOnly: false,
     });
   });
 

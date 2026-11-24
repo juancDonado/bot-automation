@@ -12,6 +12,7 @@ const toolSchema = z.object({
   timeoutMs: z.number(),
   isActive: z.boolean(),
   countsAsLead: z.boolean(),
+  readOnly: z.boolean(),
 });
 
 export function createToolsApi(client: ApiClient): ToolsPort {

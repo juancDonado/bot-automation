@@ -14,6 +14,7 @@ export function toDomainWorkflowToolConfig(row: PrismaTenantWorkflowTool, cipher
     webhookSecret: cipher.decrypt(row.webhookSecret),
     timeoutMs: row.timeoutMs,
     countsAsLead: row.countsAsLead,
+    readOnly: row.readOnly,
   };
 }
 
@@ -29,5 +30,6 @@ export function toToolView(row: PrismaTenantWorkflowTool, cipher: SecretCipher):
     timeoutMs: row.timeoutMs,
     isActive: row.isActive,
     countsAsLead: row.countsAsLead,
+    readOnly: row.readOnly,
   };
 }

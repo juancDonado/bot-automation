@@ -17,6 +17,7 @@ const LEAD_TOOL = {
   timeoutMs: 10000,
   isActive: true,
   countsAsLead: true,
+  readOnly: false,
 };
 
 function botIs(view: object = ADMIN_VIEW, tools: object[] = [LEAD_TOOL]) {
@@ -181,6 +182,7 @@ describe('bot settings', () => {
     await app.user.type(form.getByLabelText('Descripción'), 'Consulta el stock');
     await app.user.type(form.getByLabelText('URL del webhook'), 'http://n8n:5678/webhook/stock');
     await app.user.type(form.getByLabelText('Secreto del webhook'), 'stock-secret');
+    await app.user.click(form.getByLabelText('Solo consulta'));
     await app.user.click(form.getByRole('button', { name: 'Crear tool' }));
 
     expect(await screen.findByRole('listitem', { name: 'consultar_stock' })).toBeInTheDocument();
@@ -193,6 +195,7 @@ describe('bot settings', () => {
       timeoutMs: 10000,
       isActive: true,
       countsAsLead: false,
+      readOnly: true,
     });
   });
 

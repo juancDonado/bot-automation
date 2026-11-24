@@ -16,6 +16,7 @@ const toolFields = {
   timeoutMs: z.number().int().min(MIN_TOOL_TIMEOUT_MS).max(MAX_TOOL_TIMEOUT_MS),
   isActive: z.boolean(),
   countsAsLead: z.boolean(),
+  readOnly: z.boolean(),
 };
 
 const createBodySchema = z
@@ -24,6 +25,7 @@ const createBodySchema = z
     timeoutMs: toolFields.timeoutMs.default(10_000),
     isActive: toolFields.isActive.default(true),
     countsAsLead: toolFields.countsAsLead.default(false),
+    readOnly: toolFields.readOnly.default(false),
   })
   .strict();
 

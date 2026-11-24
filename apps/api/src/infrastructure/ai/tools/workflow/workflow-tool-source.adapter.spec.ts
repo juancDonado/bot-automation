@@ -13,6 +13,7 @@ function config(overrides: Partial<WorkflowToolConfig> = {}): WorkflowToolConfig
     webhookSecret: 'secret',
     timeoutMs: 10_000,
     countsAsLead: false,
+    readOnly: false,
     ...overrides,
   };
 }

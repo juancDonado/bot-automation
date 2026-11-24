@@ -12,6 +12,8 @@ export interface ToolInput {
   readonly isActive: boolean;
   /** Successful runs count as a lead in the metrics. */
   readonly countsAsLead: boolean;
+  /** Only reads data (a catalog search): "Prueba tu bot" runs it for real. */
+  readonly readOnly: boolean;
 }
 
 export interface Tool extends Omit<ToolInput, 'webhookSecret'> {
