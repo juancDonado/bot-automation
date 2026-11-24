@@ -127,7 +127,8 @@ export class ProcessInboundMessageUseCase {
       };
     }
 
-    if (decision.type === 'MESSAGE') {
+    // A blank reply is no reply: the channel would reject it and the job would retry it for nothing.
+    if (decision.type === 'MESSAGE' && decision.content.trim()) {
       // A person may have taken the conversation from the portal while the AI was thinking:
       // the customer must not get the bot's answer on top of theirs.
       const latest = await this.conversationRepository.findById(conversation.id);
@@ -145,7 +146,7 @@ export class ProcessInboundMessageUseCase {
     return {
       conversationId: conversation.id,
       outcome: 'NO_ACTION',
-      reason: decision.reason,
+      reason: decision.type === 'MESSAGE' ? 'The AI answered with blank text.' : decision.reason,
     };
   }
 

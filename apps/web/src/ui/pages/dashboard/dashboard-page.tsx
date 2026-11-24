@@ -39,7 +39,7 @@ export function DashboardPage() {
   const data = query.data;
   return (
     // On desktop the dashboard fits the window: the daily chart takes whatever height is left.
-    <div className="flex flex-col lg:h-[calc(100dvh-4rem)]">
+    <div className="flex flex-col lg:h-full">
       <PageHeader title="Dashboard" description={`Últimos ${days} días`} actions={periodPicker} />
       {canManageBot ? (
         <div className="mb-4">
@@ -77,7 +77,7 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <div className="grid min-h-0 flex-1 gap-4 lg:min-h-[260px] lg:grid-cols-[2fr_1fr]">
+              <div className="grid min-h-0 flex-1 gap-4 lg:min-h-[220px] lg:grid-cols-[2fr_1fr]">
                 <Card className="flex min-h-0 flex-col p-6">
                   <MessagesChart days={data.messagesPerDay} />
                 </Card>

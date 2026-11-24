@@ -11,6 +11,8 @@ interface SecretFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
   hintInPlaceholder?: boolean;
 }
 
+const KEEP_HINT = 'Dejalo vacío para conservar el actual';
+
 /**
  * Input for a write-only secret. The stored value is never shown: only its
  * mask, as a placeholder. Leaving it empty keeps the stored one.
@@ -20,7 +22,14 @@ export const SecretField = forwardRef<HTMLInputElement, SecretFieldProps>(
     <Field
       label={label}
       error={error}
-      hint={masked && !hintInPlaceholder ? 'Dejalo vacío para conservar el actual' : undefined}
+      hint={
+        !masked ? undefined : hintInPlaceholder ? (
+          // The placeholder says it on screen; screen readers get it here (they may skip placeholders).
+          <span className="sr-only">{KEEP_HINT}</span>
+        ) : (
+          KEEP_HINT
+        )
+      }
     >
       <Input
         ref={ref}

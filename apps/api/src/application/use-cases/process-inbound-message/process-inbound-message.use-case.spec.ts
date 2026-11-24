@@ -331,6 +331,15 @@ describe('ProcessInboundMessageUseCase', () => {
     });
   });
 
+  it('does not send a blank reply', async () => {
+    aiEngine.decide.mockResolvedValue({ type: 'MESSAGE', content: '  \n ' });
+
+    const result = await useCase.execute({ message: INBOUND });
+
+    expect(result.outcome).toBe('NO_ACTION');
+    expect(whatsapp.sendOutbound).not.toHaveBeenCalled();
+  });
+
   it('does not reply on a NO_ACTION decision', async () => {
     aiEngine.decide.mockResolvedValue({ type: 'NO_ACTION', reason: 'Message is a reaction.' });
 

@@ -23,6 +23,14 @@ describe('ErrorRecordingEngine', () => {
     expect(configs.recordError).toHaveBeenCalledWith('tenant_1', expect.not.stringContaining('sk-ant-abc123secret'));
   });
 
+  it('still fails with the engine error when recording it fails', async () => {
+    const failure = new AIEngineError('401 invalid x-api-key', false);
+    configs.recordError.mockRejectedValue(new Error('db down'));
+    const engine = new ErrorRecordingEngine({ decide: jest.fn().mockRejectedValue(failure) }, 'tenant_1', configs);
+
+    await expect(engine.decide(INPUT)).rejects.toBe(failure);
+  });
+
   it('does not record a temporary failure that the worker retries', async () => {
     const engine = new ErrorRecordingEngine(
       { decide: jest.fn().mockRejectedValue(new AIEngineError('timeout', true)) },
@@ -51,6 +59,9 @@ describe('sanitizeEngineError', () => {
     ['invalid key sk-ant-api03-XyZ', 'sk-ant-api03-XyZ'],
     ['Authorization: Bearer abc.def.ghi rejected', 'abc.def.ghi'],
     ['cannot reach https://user:hunter2@ollama.example.com/v1', 'hunter2'],
+    ['API key not valid: AIzaSyD-1a2b3c4d5e6f7g8h9i0j', 'AIzaSyD-1a2b3c4d5e6f7g8h9i0j'],
+    ['Invalid API Key gsk_abc123DEF456ghi789', 'gsk_abc123DEF456ghi789'],
+    ['request to https://api.example.com/v1?key=s3cr3t-value failed', 's3cr3t-value'],
   ])('hides the credential in "%s"', (message, secret) => {
     expect(sanitizeEngineError(message)).not.toContain(secret);
   });

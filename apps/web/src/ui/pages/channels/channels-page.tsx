@@ -29,7 +29,7 @@ export function ChannelsPage() {
 
   return (
     // On desktop the screen fits the window: a long form scrolls inside its card.
-    <div className="flex flex-col xl:h-[calc(100dvh-4rem)]">
+    <div className="flex flex-col xl:h-full">
       <PageHeader title="Canales" description="Conectá los canales por donde te escriben tus clientes" />
       {query.isPending ? (
         <LoadingState label="Cargando canales…" />

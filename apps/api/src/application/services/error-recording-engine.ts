@@ -13,6 +13,9 @@ const MASK = '••••';
 export function sanitizeEngineError(message: string): string {
   return message
     .replace(/\bsk-[A-Za-z0-9_-]+/g, MASK)
+    .replace(/\bAIza[A-Za-z0-9_-]+/g, MASK)
+    .replace(/\bgsk_[A-Za-z0-9_-]+/g, MASK)
+    .replace(/([?&](?:key|api_key|apikey|access_token)=)[^&\s]+/gi, `$1${MASK}`)
     .replace(/\bBearer\s+\S+/gi, `Bearer ${MASK}`)
     .replace(/\/\/[^/\s@]+:[^/\s@]+@/g, `//${MASK}@`)
     .slice(0, MAX_LENGTH);
@@ -35,7 +38,12 @@ export class ErrorRecordingEngine implements AIEnginePort {
       return await this.inner.decide(input);
     } catch (error) {
       if (error instanceof AIEngineError && !error.retryable) {
-        await this.configs.recordError(this.tenantId, sanitizeEngineError(error.message));
+        // Best effort: failing to record it must not turn a final failure into a retried one.
+        try {
+          await this.configs.recordError(this.tenantId, sanitizeEngineError(error.message));
+        } catch {
+          // Ignored on purpose: the engine failure below is what matters.
+        }
       }
       throw error;
     }

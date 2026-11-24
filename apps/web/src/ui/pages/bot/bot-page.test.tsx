@@ -382,6 +382,50 @@ describe('AI engine', () => {
     ).toBeInTheDocument();
   });
 
+  const OPENAI = { provider: 'OPENAI', model: 'gpt-4o-mini', baseUrl: null, apiKeyMasked: '••••1234', lastError: null };
+
+  it('says "Guardado" after changing only the model', async () => {
+    aiEngineIs(OPENAI);
+    enginePuts({ ...OPENAI, model: 'gpt-4.1-mini' });
+    const app = renderApp('/t/tenant_1/bot?tab=engine');
+    const engine = await region('Motor de IA');
+
+    await app.user.clear(await engine.findByLabelText('Modelo'));
+    await app.user.type(engine.getByLabelText('Modelo'), 'gpt-4.1-mini');
+    await app.user.click(engine.getByRole('button', { name: 'Guardar motor' }));
+
+    expect(await engine.findByText('Guardado')).toBeInTheDocument();
+  });
+
+  it('asks to save before testing changes, since the test uses what is saved', async () => {
+    aiEngineIs(OPENAI);
+    const app = renderApp('/t/tenant_1/bot?tab=engine');
+    const engine = await region('Motor de IA');
+
+    await app.user.clear(await engine.findByLabelText('Modelo'));
+    await app.user.type(engine.getByLabelText('Modelo'), 'gpt-4.1-mini');
+
+    expect(engine.getByRole('button', { name: 'Probar conexión' })).toBeDisabled();
+    expect(engine.getByText('Guardá los cambios para probarlos.')).toBeInTheDocument();
+  });
+
+  it('shows the error a failed test left on the engine', async () => {
+    let view: object = OPENAI;
+    server.use(
+      http.get(`${BASE}/ai-engine`, () => HttpResponse.json(view)),
+      http.post(`${BASE}/ai-engine/test`, () => {
+        view = { ...OPENAI, lastError: { at: '2026-11-23T10:00:00.000Z', message: 'HTTP 401 — invalid api key' } };
+        return HttpResponse.json({ ok: false, reason: 'HTTP 401 — invalid api key' });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/bot?tab=engine');
+    const engine = await region('Motor de IA');
+
+    await app.user.click(await engine.findByRole('button', { name: 'Probar conexión' }));
+
+    expect(await engine.findByText(/Último error/)).toBeInTheDocument();
+  });
+
   it('shows the last error of the engine', async () => {
     aiEngineIs({
       provider: 'OPENAI',
