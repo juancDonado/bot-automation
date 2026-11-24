@@ -74,6 +74,7 @@ model Tenant {
   subscriptionPayments SubscriptionPayment[]
   aiConfig             TenantAiConfig?
   botTestExchanges     BotTestExchange[]
+  quickReplies         QuickReply[]
 
   @@map("tenants")
 }
@@ -402,4 +403,19 @@ model BotTestExchange {
 
   @@index([tenantId, userId, createdAt])
   @@map("bot_test_exchanges")
+}
+
+/// Canned answers of a company that its agents insert in the inbox reply box (⚡ or /).
+/// Any member who can reply manages them; the title is unique per company.
+model QuickReply {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, title])
+  @@map("quick_replies")
 }

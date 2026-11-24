@@ -1,17 +1,26 @@
-import { Send } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { Send, Sparkles, Zap } from 'lucide-react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { ApiError } from '@/application/errors';
 import { replyWindowLabel } from '@/domain/conversation';
+import { matchQuickReplies, slashQuery, type QuickReply } from '@/domain/quick-reply';
 import { Button } from '@/ui/components/ui/button';
 import { Textarea } from '@/ui/components/ui/textarea';
 import { cn } from '@/ui/lib/cn';
+import { useServices } from '@/ui/services-context';
+import { QuickRepliesPanel } from './quick-replies-panel';
+import { useQuickReplies } from './use-quick-replies';
 
 const MAX_LENGTH = 4096;
 const NEVER_WROTE =
   'El cliente todavía no escribió: Meta no permite iniciar la conversación desde acá, hay que esperar su mensaje.';
 const WINDOW_CLOSED =
   'Pasaron más de 24 h desde el último mensaje del cliente: Meta no permite escribirle hasta que vuelva a escribir.';
+const SUGGEST_FAILED = 'No pudimos sugerir una respuesta. Probá de nuevo.';
 
 interface ReplyBoxProps {
+  tenantId: string;
+  conversationId: string;
   replyWindowEndsAt: Date | null;
   sending: boolean;
   error: string | null;
@@ -21,12 +30,55 @@ interface ReplyBoxProps {
   onSend: (text: string) => Promise<boolean>;
 }
 
-/** Where the agent writes to the customer: Enter sends, Shift+Enter adds a line. */
-export function ReplyBox({ replyWindowEndsAt, sending, error, blockedReason = null, onSend }: ReplyBoxProps) {
+/**
+ * Where the agent writes to the customer: Enter sends, Shift+Enter adds a line. "/" or ⚡ bring
+ * the company's quick replies; "Sugerir con IA" drafts the reply. Nothing is sent without Enviar.
+ */
+export function ReplyBox({
+  tenantId,
+  conversationId,
+  replyWindowEndsAt,
+  sending,
+  error,
+  blockedReason = null,
+  onSend,
+}: ReplyBoxProps) {
+  const { conversations } = useServices();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
+  const [browsing, setBrowsing] = useState(false);
+  const [browseSearch, setBrowseSearch] = useState('');
+  const [active, setActive] = useState(0);
   const window = replyWindowLabel(replyWindowEndsAt, new Date());
   const writable = window.open && blockedReason === null;
   const canSend = writable && !sending && text.trim().length > 0;
+
+  const slash = writable && !browsing ? slashQuery(text) : null;
+  const panelOpen = writable && (browsing || slash !== null);
+  const replies = useQuickReplies(tenantId, panelOpen);
+  const matches = matchQuickReplies(replies.data ?? [], slash ?? browseSearch);
+  const activeIndex = Math.min(active, Math.max(matches.length - 1, 0));
+
+  const suggest = useMutation({
+    mutationFn: () => conversations.suggestReply(tenantId, conversationId),
+    onSuccess: (draft) => {
+      setText(draft);
+      textareaRef.current?.focus();
+    },
+  });
+
+  const closePanel = () => {
+    setBrowsing(false);
+    setBrowseSearch('');
+    setActive(0);
+  };
+
+  const insert = (reply: QuickReply) => {
+    // From "/": the shortcut is replaced; from ⚡: added after what was already written.
+    setText((draft) => (slash !== null || !draft.trim() ? reply.body : `${draft.trimEnd()} ${reply.body}`));
+    closePanel();
+    textareaRef.current?.focus();
+  };
 
   const send = async () => {
     if (!canSend) return;
@@ -34,29 +86,84 @@ export function ReplyBox({ replyWindowEndsAt, sending, error, blockedReason = nu
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (slash !== null && matches.length > 0) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        setActive((activeIndex + step + matches.length) % matches.length);
+        return;
+      }
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        const chosen = matches[activeIndex];
+        if (chosen) insert(chosen);
+        return;
+      }
+    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       void send();
     }
   };
 
+  const suggestError = suggest.isError
+    ? suggest.error instanceof ApiError && suggest.error.message
+      ? suggest.error.message
+      : SUGGEST_FAILED
+    : null;
+
   return (
     <div className="grid gap-2 border-t bg-card px-[18px] py-3">
-      {error ? (
+      {error || suggestError ? (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {error ?? suggestError}
         </p>
       ) : null}
+      {panelOpen ? (
+        <QuickRepliesPanel
+          tenantId={tenantId}
+          matches={matches}
+          loading={replies.isPending}
+          failed={replies.isError}
+          activeIndex={slash !== null ? activeIndex : -1}
+          search={browsing ? { value: browseSearch, onChange: setBrowseSearch } : undefined}
+          onPick={insert}
+          onClose={() => {
+            closePanel();
+            if (slash !== null) setText('');
+          }}
+        />
+      ) : null}
+      <div className="flex flex-wrap items-center gap-1">
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-pressed={browsing}
+          disabled={!writable}
+          onClick={() => (browsing ? closePanel() : setBrowsing(true))}
+        >
+          <Zap className="h-3.5 w-3.5" aria-hidden />
+          Respuestas rápidas
+        </Button>
+        <Button size="sm" variant="ghost" disabled={!writable || suggest.isPending} onClick={() => suggest.mutate()}>
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          {suggest.isPending ? 'Sugiriendo…' : 'Sugerir con IA'}
+        </Button>
+      </div>
       <div className="flex items-end gap-2">
         <Textarea
+          ref={textareaRef}
           aria-label="Respuesta"
-          placeholder={window.open ? 'Escribí tu respuesta…' : 'Ventana cerrada'}
+          placeholder={window.open ? 'Escribí tu respuesta… ("/" para respuestas rápidas)' : 'Ventana cerrada'}
           className="min-h-11 flex-1 resize-none"
           rows={2}
           maxLength={MAX_LENGTH}
           disabled={!writable}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            setActive(0);
+          }}
           onKeyDown={onKeyDown}
         />
         <Button disabled={!canSend} onClick={() => void send()}>

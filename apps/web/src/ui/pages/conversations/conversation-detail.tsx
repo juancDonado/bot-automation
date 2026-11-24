@@ -127,6 +127,8 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
       {!canReply ? null : withHuman ? (
         // Stays mounted when someone else takes it: the draft is kept, only locked.
         <ReplyBox
+          tenantId={tenantId}
+          conversationId={conversationId}
           replyWindowEndsAt={replyWindowEndsAt}
           blockedReason={
             heldByOther ? `La atiende ${conversation.assignee?.name ?? 'otra persona'}: tomala para responder.` : null

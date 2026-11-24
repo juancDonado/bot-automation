@@ -41,6 +41,7 @@ export const PUBLIC_API_BASE_URL = Symbol('PUBLIC_API_BASE_URL');
 /** Admin portal: companies. */
 export const TENANT_ADMIN_REPOSITORY_PORT = Symbol('TENANT_ADMIN_REPOSITORY_PORT');
 export const WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT = Symbol('WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT');
+export const QUICK_REPLY_REPOSITORY_PORT = Symbol('QUICK_REPLY_REPOSITORY_PORT');
 
 /** Admin portal: plans and manual subscriptions. SUBSCRIPTION_GRACE_DAYS is a number. */
 export const PLAN_REPOSITORY_PORT = Symbol('PLAN_REPOSITORY_PORT');

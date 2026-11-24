@@ -23,6 +23,9 @@ import {
   InvalidCredentialsError,
   PlanNameTakenError,
   PlanNotFoundError,
+  QuickReplyNotFoundError,
+  QuickReplyTitleTakenError,
+  ReplySuggestionFailedError,
   ReplyWindowClosedError,
   SessionInvalidError,
   SummaryFailedError,
@@ -44,12 +47,14 @@ const NOT_FOUND = [
   ToolNotFoundError,
   PlanNotFoundError,
   SubscriptionNotFoundError,
+  QuickReplyNotFoundError,
 ];
 const CONFLICT = [
   EmailAlreadyInUseError,
   AdminAlreadyExistsError,
   ToolNameTakenError,
   PlanNameTakenError,
+  QuickReplyTitleTakenError,
   UserChangedConcurrentlyError,
   ConversationAssignedToOtherError,
   ReplyWindowClosedError,
@@ -78,7 +83,11 @@ export function toPortalHttpError(error: unknown): unknown {
   if (error instanceof ChannelDeliveryError) {
     return new BadGatewayException('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.');
   }
-  if (error instanceof SummaryFailedError || error instanceof BotTestFailedError) {
+  if (
+    error instanceof SummaryFailedError ||
+    error instanceof BotTestFailedError ||
+    error instanceof ReplySuggestionFailedError
+  ) {
     return new BadGatewayException(error.message);
   }
   if (isOneOf(error, NOT_FOUND)) return new NotFoundException(error.message);

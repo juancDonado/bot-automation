@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { ConversationsPort } from '@/application/ports/conversations.port';
 import type { ApiClient } from './api-client';
 import {
@@ -31,6 +32,8 @@ export function createConversationsApi(client: ApiClient): ConversationsPort {
       client.post(`${one(tenantId, conversationId)}/messages`, sentMessageSchema, { text }),
     summarize: (tenantId, conversationId) =>
       client.post(`${one(tenantId, conversationId)}/summary`, summaryResponseSchema),
+    suggestReply: async (tenantId, conversationId) =>
+      (await client.post(`${one(tenantId, conversationId)}/suggest-reply`, z.object({ text: z.string() }))).text,
     release: (tenantId, conversationId) =>
       client.post(`${one(tenantId, conversationId)}/release`, conversationDetailSchema),
   };

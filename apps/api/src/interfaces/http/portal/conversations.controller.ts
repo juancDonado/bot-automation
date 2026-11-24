@@ -6,6 +6,7 @@ import {
   ListPortalConversationsUseCase,
   PortalInboxUseCase,
   RequestConversationSummaryUseCase,
+  SuggestReplyUseCase,
   type InboxActor,
 } from '../../../application';
 import type {
@@ -117,6 +118,7 @@ export class ConversationsController {
     private readonly inbox: PortalInboxUseCase,
     private readonly countConversations: CountPortalConversationsUseCase,
     private readonly requestSummary: RequestConversationSummaryUseCase,
+    private readonly suggest: SuggestReplyUseCase,
   ) {}
 
   @Get()
@@ -193,6 +195,17 @@ export class ConversationsController {
     @CurrentUser() user: User,
   ): Promise<{ summary: SummaryView }> {
     return { summary: toSummaryView(await this.requestSummary.execute(tenantId, conversationId, actorOf(user))) };
+  }
+
+  /** A draft for the reply box: never sent, never runs tools. */
+  @Post(':conversationId/suggest-reply')
+  @HttpCode(200)
+  @PortalAccess('conversations.reply')
+  async suggestReply(
+    @Param('tenantId') tenantId: string,
+    @Param('conversationId') conversationId: string,
+  ): Promise<{ text: string }> {
+    return { text: await this.suggest.execute(tenantId, conversationId) };
   }
 
   @Post(':conversationId/release')

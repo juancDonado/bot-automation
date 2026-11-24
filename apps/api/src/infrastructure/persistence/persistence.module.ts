@@ -18,6 +18,7 @@ import {
   TENANT_REPOSITORY_PORT,
   USER_REPOSITORY_PORT,
   WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT,
+  QUICK_REPLY_REPOSITORY_PORT,
   WORKFLOW_TOOL_CONFIG_REPOSITORY_PORT,
 } from '../../application';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -40,6 +41,7 @@ import { PrismaTenantAdminRepository } from './prisma-tenant-admin.repository';
 import { PrismaTenantRepository } from './prisma-tenant.repository';
 import { PrismaUserRepository } from './prisma-user.repository';
 import { PrismaWorkflowToolAdminRepository } from './prisma-workflow-tool-admin.repository';
+import { PrismaQuickReplyRepository } from './prisma-quick-reply.repository';
 import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-config.repository';
 
 @Module({
@@ -62,6 +64,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     { provide: TENANT_AI_CONFIG_REPOSITORY_PORT, useClass: PrismaTenantAiConfigRepository },
     { provide: TENANT_ADMIN_REPOSITORY_PORT, useClass: PrismaTenantAdminRepository },
     { provide: WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT, useClass: PrismaWorkflowToolAdminRepository },
+    { provide: QUICK_REPLY_REPOSITORY_PORT, useClass: PrismaQuickReplyRepository },
     { provide: PLAN_REPOSITORY_PORT, useClass: PrismaPlanRepository },
     { provide: SUBSCRIPTION_REPOSITORY_PORT, useClass: PrismaSubscriptionRepository },
   ],
@@ -83,6 +86,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     TENANT_AI_CONFIG_REPOSITORY_PORT,
     TENANT_ADMIN_REPOSITORY_PORT,
     WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT,
+    QUICK_REPLY_REPOSITORY_PORT,
     PLAN_REPOSITORY_PORT,
     SUBSCRIPTION_REPOSITORY_PORT,
   ],
