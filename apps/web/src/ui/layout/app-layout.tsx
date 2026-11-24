@@ -18,7 +18,7 @@ export function AppLayout() {
   const alerts = useInboxAlerts(user.tenantId ?? params.tenantId, can(user, 'conversations.reply'));
 
   return (
-    <div className="min-h-screen md:pl-[260px]">
+    <div className="min-h-screen md:pl-[260px] lg:flex lg:h-dvh lg:flex-col">
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-40 w-[260px] transition-transform md:translate-x-0',
@@ -58,7 +58,8 @@ export function AppLayout() {
         </span>
       </div>
       <SubscriptionBanner />
-      <main className="mx-auto w-full max-w-7xl p-4 md:p-8">
+      {/* On desktop the banner and the page share the window: a page that fits uses h-full, longer ones scroll here. */}
+      <main className="mx-auto w-full max-w-7xl p-4 md:p-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <Outlet />
       </main>
     </div>

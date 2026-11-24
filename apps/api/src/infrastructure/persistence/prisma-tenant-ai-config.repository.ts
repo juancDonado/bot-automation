@@ -42,11 +42,14 @@ export class PrismaTenantAiConfigRepository implements TenantAiConfigRepositoryP
     await this.prisma.tenantAiConfig.deleteMany({ where: { tenantId } });
   }
 
+  /**
+   * Raw on purpose: Prisma would bump `updatedAt`, which the engine resolver reads as "the
+   * configuration changed" and rebuilds the client after every recorded error.
+   */
   async recordError(tenantId: string, message: string): Promise<void> {
-    await this.prisma.tenantAiConfig.updateMany({
-      where: { tenantId },
-      data: { lastError: message, lastErrorAt: new Date() },
-    });
+    await this.prisma.$executeRaw`
+      UPDATE "tenant_ai_configs" SET "lastError" = ${message}, "lastErrorAt" = ${new Date()}
+      WHERE "tenantId" = ${tenantId}`;
   }
 
   private toStored(row: TenantAiConfig): StoredTenantAiConfig {

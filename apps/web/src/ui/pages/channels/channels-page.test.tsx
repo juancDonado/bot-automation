@@ -53,6 +53,9 @@ describe('channels', () => {
     expect(whatsapp.getByLabelText('Access token')).toHaveValue('');
     expect(whatsapp.getByLabelText('Access token')).toHaveAttribute('placeholder', '••••oken · vacío = conservar');
     expect(whatsapp.getAllByText(/se guardan cifrados/i)).toHaveLength(1);
+    expect(whatsapp.getByLabelText('Access token')).toHaveAccessibleDescription(
+      'Dejalo vacío para conservar el actual',
+    );
 
     const instagram = await card('Instagram');
     expect(instagram.getByText('Sin configurar')).toBeInTheDocument();

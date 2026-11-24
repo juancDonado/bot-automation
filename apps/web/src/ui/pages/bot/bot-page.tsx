@@ -34,7 +34,7 @@ export function BotPage() {
 
   return (
     // On desktop the whole screen fits the window: long content scrolls inside its card.
-    <div className="flex flex-col lg:h-[calc(100dvh-4rem)]">
+    <div className="flex flex-col lg:h-full">
       <PageHeader
         title="Configuración del bot"
         description={query.data ? `${query.data.name} · solo el administrador` : 'Solo el administrador'}

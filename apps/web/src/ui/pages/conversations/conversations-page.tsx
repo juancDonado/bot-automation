@@ -48,7 +48,7 @@ export function ConversationsPage() {
 
   return (
     // Same height rule as every screen: on desktop it fits the window and the panes take what is left.
-    <div className="flex flex-col lg:h-[calc(100dvh-4rem)]">
+    <div className="flex flex-col lg:h-full">
       <PageHeader
         title="Conversaciones"
         description="Lo que el bot habló con tus clientes, y las que atiende tu equipo"

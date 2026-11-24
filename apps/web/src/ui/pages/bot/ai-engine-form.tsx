@@ -80,11 +80,19 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
     mutationFn: (input: AiEngineSaveInput) => aiEngine.save(tenantId, input),
     onSuccess: (saved) => {
       queryClient.setQueryData(aiEngineKey(tenantId), saved);
+      // Saving only the model or URL keeps this form mounted: start again from what was saved.
+      form.reset(formValues(saved));
       test.reset();
     },
     onError: (error) => setFormError(applyApiError(error, form.setError, { fields: ['model', 'baseUrl', 'apiKey'] })),
   });
-  const test = useMutation({ mutationFn: () => aiEngine.test(tenantId) });
+  const test = useMutation({
+    mutationFn: () => aiEngine.test(tenantId),
+    // A failed test records the engine's last error: show it here and on the dashboard.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: aiEngineKey(tenantId) }),
+  });
+  // The test uses the saved configuration, not what is being edited.
+  const unsaved = form.formState.isDirty;
 
   const submit = form.handleSubmit((values) => {
     setFormError(null);
@@ -155,13 +163,14 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? 'Guardando…' : 'Guardar motor'}
         </Button>
-        <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
+        <Button variant="outline" disabled={test.isPending || unsaved} onClick={() => test.mutate()}>
           {test.isPending ? 'Probando…' : 'Probar conexión'}
         </Button>
         <span role="status" className="text-sm text-muted-foreground">
           {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
         </span>
       </div>
+      {unsaved ? <p className="text-xs text-muted-foreground">Guardá los cambios para probarlos.</p> : null}
       {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
       {test.data ? (
         test.data.ok ? (
