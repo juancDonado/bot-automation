@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { ADMIN, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
+import { chooseOption } from '@/test/select-menu';
 import { ADMIN_VIEW, BASIC_PLAN, PAYMENT, PRO_PLAN, subscriptionDetails } from '@/test/subscription-mocks';
 
 const BASE = '/portal/tenants/tenant_1';
@@ -100,7 +101,7 @@ describe('company detail', () => {
     const subscription = await section('Suscripción');
 
     expect(subscription.getByText('Esta empresa no tiene suscripción: no vence nunca.')).toBeInTheDocument();
-    await app.user.selectOptions(subscription.getByLabelText('Plan'), 'Pro');
+    await chooseOption(app.user, subscription.getByLabelText('Plan'), 'Pro');
     await app.user.clear(subscription.getByLabelText('Desde'));
     await app.user.type(subscription.getByLabelText('Desde'), '2026-11-01');
     await app.user.clear(subscription.getByLabelText('Vence'));

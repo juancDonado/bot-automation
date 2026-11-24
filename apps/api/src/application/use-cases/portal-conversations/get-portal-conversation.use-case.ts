@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ConversationDetail, PortalConversationQueryPort } from '../../../domain';
+import type { ConversationContactProfile, ConversationDetail, PortalConversationQueryPort } from '../../../domain';
 import { ConversationNotFoundError } from '../../errors/application.error';
 import { PORTAL_CONVERSATION_QUERY_PORT } from '../../ports/injection-tokens';
 
@@ -13,5 +13,13 @@ export class GetPortalConversationUseCase {
       throw new ConversationNotFoundError(tenantId, conversationId);
     }
     return detail;
+  }
+
+  async contactProfile(tenantId: string, conversationId: string): Promise<ConversationContactProfile> {
+    const profile = await this.query.contactProfile(tenantId, conversationId);
+    if (!profile) {
+      throw new ConversationNotFoundError(tenantId, conversationId);
+    }
+    return profile;
   }
 }

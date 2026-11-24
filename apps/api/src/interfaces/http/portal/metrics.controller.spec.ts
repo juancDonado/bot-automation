@@ -16,7 +16,7 @@ describe('MetricsController', () => {
         totals: ZERO,
         previousTotals: ZERO,
         messagesPerDay: [{ day: '2026-11-02', inbound: 4, botReplies: 3 }],
-        outcomes: { handedOff: 0, lead: 0, resolvedByBot: 0 },
+        outcomes: { handedOff: 0, lead: 0, resolvedByBot: 0, other: 0 },
         perChannel: [],
       }),
     );

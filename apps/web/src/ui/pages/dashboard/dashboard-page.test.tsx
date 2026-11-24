@@ -13,7 +13,7 @@ const METRICS = {
     { day: '2026-11-13', inbound: 20, botReplies: 18 },
     { day: '2026-11-14', inbound: 30, botReplies: 29 },
   ],
-  outcomes: { handedOff: 3, lead: 5, resolvedByBot: 4 },
+  outcomes: { handedOff: 3, lead: 5, resolvedByBot: 4, other: 4 },
   perChannel: [
     { channel: 'WHATSAPP', conversations: 11, leads: 5, medianResponseSeconds: 8 },
     { channel: 'INSTAGRAM', conversations: 1, leads: 0, medianResponseSeconds: null },
@@ -25,7 +25,7 @@ const EMPTY = {
   totals: { conversations: 0, inboundMessages: 0, leads: 0, handoffs: 0 },
   previousTotals: { conversations: 0, inboundMessages: 0, leads: 0, handoffs: 0 },
   messagesPerDay: [],
-  outcomes: { handedOff: 0, lead: 0, resolvedByBot: 0 },
+  outcomes: { handedOff: 0, lead: 0, resolvedByBot: 0, other: 0 },
   perChannel: [],
 };
 
@@ -86,10 +86,12 @@ describe('dashboard', () => {
 
     const outcomes = within(await screen.findByRole('list', { name: 'Cómo terminan las conversaciones' }));
     expect(outcomes.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Resueltas por el bot4 · 33%',
-      'Terminaron en lead5 · 42%',
-      'Derivadas a humano3 · 25%',
+      'Resueltas por el bot4 · 25%',
+      'Terminaron en lead5 · 31%',
+      'Derivadas a humano3 · 19%',
+      'Agente o sin respuesta del bot4 · 25%',
     ]);
+    expect(screen.getByText(/el bot respondió y ningún agente escribió/)).toBeInTheDocument();
 
     const rows = within(screen.getByRole('table', { name: 'Por canal' })).getAllByRole('row');
     expect(rows.slice(1).map((row) => row.textContent)).toEqual(['WhatsApp1158 s', 'Instagram10—']);

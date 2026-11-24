@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import { ChevronDown } from 'lucide-react';
+import { useId } from 'react';
+import { SelectMenu } from '@/ui/components/ui/select-menu';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
@@ -24,30 +25,21 @@ export function CompanySwitcher({ tenantId }: { tenantId: string | undefined }) 
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const companies = useQuery({ queryKey: TENANTS_KEY, queryFn: () => tenants.list() });
+  const labelId = useId();
 
   return (
-    <label className="relative mb-6 block rounded-md border border-sidebar-border bg-white/5 px-3 py-2 text-xs text-sidebar-foreground focus-within:ring-2 focus-within:ring-white/70">
-      Empresa
-      <select
-        className="block w-full cursor-pointer appearance-none truncate bg-transparent pr-5 text-[13px] font-medium text-white focus-visible:ring-0 [&>option]:bg-card [&>option]:text-foreground"
+    <div className="mb-6 grid gap-1.5 text-xs text-sidebar-foreground">
+      <span id={labelId}>Empresa</span>
+      <SelectMenu
+        aria-labelledby={labelId}
+        variant="sidebar"
         value={tenantId ?? ''}
         disabled={!companies.data}
-        onChange={(event) => {
-          if (!event.target.value) return;
-          void navigate({ to: SECTION_ROUTES[currentSection(pathname)], params: { tenantId: event.target.value } });
-        }}
-      >
-        <option value="">{companies.isError ? 'No se pudieron cargar' : 'Elegí una empresa'}</option>
-        {companies.data?.map((company) => (
-          <option key={company.id} value={company.id}>
-            {company.name}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 text-sidebar-foreground"
-        aria-hidden
+        placeholder={companies.isError ? 'No se pudieron cargar' : 'Elegí una empresa'}
+        searchPlaceholder="Buscar empresa…"
+        options={companies.data?.map((company) => ({ value: company.id, label: company.name })) ?? []}
+        onChange={(id) => void navigate({ to: SECTION_ROUTES[currentSection(pathname)], params: { tenantId: id } })}
       />
-    </label>
+    </div>
   );
 }

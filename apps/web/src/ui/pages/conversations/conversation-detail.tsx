@@ -10,6 +10,7 @@ import { conversationCountsKey } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { AssignmentActions } from './assignment-actions';
+import { ContactButton } from './contact-panel';
 import { LIVE_DETAIL } from './live';
 import { ReplyBox } from './reply-box';
 import { SummaryCard } from './summary-card';
@@ -93,15 +94,18 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
             {conversation.contact.externalId} · {CHANNEL_LABEL[conversation.channel]}
           </p>
         </div>
-        {canReply ? (
-          <AssignmentActions
-            conversation={conversation}
-            myUserId={user.id}
-            busy={take.isPending || release.isPending}
-            onTake={() => take.mutate()}
-            onRelease={() => release.mutate()}
-          />
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <ContactButton tenantId={tenantId} conversationId={conversationId} />
+          {canReply ? (
+            <AssignmentActions
+              conversation={conversation}
+              myUserId={user.id}
+              busy={take.isPending || release.isPending}
+              onTake={() => take.mutate()}
+              onRelease={() => release.mutate()}
+            />
+          ) : null}
+        </div>
       </header>
       {canReply ? (
         <SummaryCard

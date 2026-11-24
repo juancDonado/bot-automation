@@ -4,6 +4,7 @@ import { ConfirmByTypingDialog } from './confirm-by-typing-dialog';
 import { CopyButton } from './copy-button';
 import { SecretField } from './secret-field';
 import { Button } from './ui/button';
+import { SelectMenu } from './ui/select-menu';
 
 describe('ConfirmByTypingDialog', () => {
   function setup() {
@@ -82,5 +83,54 @@ describe('Button', () => {
   it('renders the secondary variant', () => {
     render(<Button variant="secondary">Guardar</Button>);
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  });
+});
+
+describe('SelectMenu', () => {
+  const COMPANIES = [
+    'Casa Nébula',
+    'Dental Sonrisa',
+    'Ferretería Ñandú',
+    'Gym Pulso',
+    'Hotel Brisa',
+    'Iris Spa',
+    'Juguetes Ola',
+  ];
+
+  function setup(value = 'Casa Nébula') {
+    const onChange = vi.fn();
+    render(
+      <SelectMenu
+        aria-label="Empresa"
+        value={value}
+        onChange={onChange}
+        options={COMPANIES.map((name) => ({ value: name, label: name, count: name.length }))}
+      />,
+    );
+    return { onChange, user: userEvent.setup() };
+  }
+
+  it('shows the chosen option with a check, and picks another', async () => {
+    const { onChange, user } = setup();
+    expect(screen.getByRole('button', { name: 'Empresa' })).toHaveTextContent('Casa Nébula');
+
+    await user.click(screen.getByRole('button', { name: 'Empresa' }));
+    expect(screen.getByRole('menuitemradio', { name: /Casa Nébula/ })).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('menuitemradio', { name: /Gym Pulso/ }));
+
+    expect(onChange).toHaveBeenCalledWith('Gym Pulso');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('long lists get a search that ignores accents, and Enter picks the first match', async () => {
+    const { onChange, user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Empresa' }));
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar…' }), 'nandu');
+    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['Ferretería Ñandú16']);
+    expect(screen.getByText('Resultados: 1')).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+
+    expect(onChange).toHaveBeenCalledWith('Ferretería Ñandú');
   });
 });

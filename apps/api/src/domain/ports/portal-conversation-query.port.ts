@@ -1,5 +1,6 @@
 import type {
   ConversationCounts,
+  ConversationContactProfile,
   ConversationDetail,
   ConversationListFilter,
   ConversationPage,
@@ -15,4 +16,5 @@ export interface PortalConversationQueryPort {
   detail(tenantId: string, conversationId: string): Promise<ConversationDetail | null>;
   /** Numbers of the inbox views for whoever looks. */
   counts(tenantId: string, viewerUserId: string): Promise<ConversationCounts>;
+  contactProfile(tenantId: string, conversationId: string): Promise<ConversationContactProfile | null>;
 }

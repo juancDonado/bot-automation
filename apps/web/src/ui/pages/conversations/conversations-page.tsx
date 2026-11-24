@@ -10,6 +10,7 @@ import { Card } from '@/ui/components/ui/card';
 import { cn } from '@/ui/lib/cn';
 import { useDebounced } from '@/ui/lib/use-debounced';
 import { useTenantId } from '@/ui/tenant';
+import { ContactPanel } from './contact-panel';
 import { ConversationDetail } from './conversation-detail';
 import { ConversationFilters } from './conversation-filters';
 import { ConversationList } from './conversation-list';
@@ -67,7 +68,13 @@ export function ConversationsPage() {
       <div className="mb-4">
         <InboxTabs tenantId={tenantId} filter={filter} onFilterChange={setFilter} />
       </div>
-      <div className="grid gap-3.5 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_1fr]">
+      <div
+        className={cn(
+          'grid gap-3.5 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_1fr]',
+          // With a chat open, wide screens also fit the contact panel.
+          conversationId !== undefined && 'xl:grid-cols-[300px_1fr_260px]',
+        )}
+      >
         <Card className={cn('overflow-y-auto', conversationId !== undefined && 'hidden lg:block')}>
           <ConversationList tenantId={tenantId} filter={effectiveFilter} />
         </Card>
@@ -95,6 +102,11 @@ export function ConversationsPage() {
             </>
           )}
         </Card>
+        {conversationId === undefined ? null : (
+          <Card className="hidden overflow-y-auto xl:block">
+            <ContactPanel key={conversationId} tenantId={tenantId} conversationId={conversationId} />
+          </Card>
+        )}
       </div>
     </div>
   );

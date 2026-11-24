@@ -9,6 +9,7 @@ import {
   type InboxActor,
 } from '../../../application';
 import type {
+  ConversationContactProfile,
   ConversationCounts,
   ConversationDetail,
   ConversationSummary,
@@ -48,6 +49,10 @@ type SummaryView = {
   readonly requestedByName: string | null;
   readonly at: string;
 };
+type ContactProfileView = Omit<ConversationContactProfile, 'firstContactAt' | 'latestLead'> & {
+  readonly firstContactAt: string;
+  readonly latestLead: (Omit<NonNullable<ConversationContactProfile['latestLead']>, 'at'> & { at: string }) | null;
+};
 type DetailView = { conversation: DetailConversationView; timeline: TimelineView[]; summary: SummaryView | null };
 
 function toSummaryView(record: ConversationSummaryRecord): SummaryView {
@@ -75,6 +80,14 @@ function toDetailView(detail: ConversationDetail): DetailView {
     },
     timeline: detail.timeline.map(toTimelineView),
     summary: detail.aiSummary ? toSummaryView(detail.aiSummary) : null,
+  };
+}
+
+function toContactProfileView(profile: ConversationContactProfile): ContactProfileView {
+  return {
+    ...profile,
+    firstContactAt: profile.firstContactAt.toISOString(),
+    latestLead: profile.latestLead ? { ...profile.latestLead, at: profile.latestLead.at.toISOString() } : null,
   };
 }
 
@@ -135,6 +148,15 @@ export class ConversationsController {
     @Param('conversationId') conversationId: string,
   ): Promise<DetailView> {
     return toDetailView(await this.getConversation.execute(tenantId, conversationId));
+  }
+
+  @Get(':conversationId/contact')
+  @PortalAccess('conversations.read')
+  async contact(
+    @Param('tenantId') tenantId: string,
+    @Param('conversationId') conversationId: string,
+  ): Promise<{ contact: ContactProfileView }> {
+    return { contact: toContactProfileView(await this.getConversation.contactProfile(tenantId, conversationId)) };
   }
 
   @Post(':conversationId/take')

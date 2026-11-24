@@ -52,6 +52,22 @@ export interface ConversationCounts {
 
 export type AssignmentEventType = 'TAKEN' | 'TRANSFERRED' | 'RELEASED';
 
+/** What the agent knows about the customer of a conversation (panel next to the chat). */
+export interface ContactProfile {
+  readonly contact: Contact;
+  readonly channel: Channel;
+  /** When the customer first wrote on this channel. */
+  readonly firstContactAt: Date;
+  readonly inboundMessages: number;
+  readonly leads: number;
+  /** What the newest lead-counting tool captured, as label → text; null without leads. */
+  readonly latestLead: {
+    readonly toolName: string;
+    readonly fields: Readonly<Record<string, string>>;
+    readonly at: Date;
+  } | null;
+}
+
 /** AI summary of a conversation: made on hand-off, or asked for from the inbox. */
 export interface ConversationSummaryView {
   readonly text: string;
@@ -89,7 +105,12 @@ export type TimelineItem =
       readonly countedAsLead: boolean;
       readonly at: Date;
     }
-  | { readonly kind: 'handoff'; readonly at: Date }
+  | {
+      readonly kind: 'handoff';
+      /** Why the bot handed it off; null on hand-offs recorded before reasons were stored. */
+      readonly reason: string | null;
+      readonly at: Date;
+    }
   | {
       readonly kind: 'assignment';
       readonly type: AssignmentEventType;

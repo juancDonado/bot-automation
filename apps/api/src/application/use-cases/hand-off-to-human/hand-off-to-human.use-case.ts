@@ -54,7 +54,7 @@ export class HandOffToHumanUseCase {
     if (!(await this.conversationRepository.transitionIf(handedOff, conversation.status))) {
       return { outcome: 'ALREADY_WITH_HUMAN' };
     }
-    await this.handoffs.record({ tenantId: conversation.tenantId, conversationId: conversation.id });
+    await this.handoffs.record({ tenantId: conversation.tenantId, conversationId: conversation.id, reason });
     await this.handoffNotifier.notify({
       type: 'conversation.escalated',
       tenantId: conversation.tenantId,

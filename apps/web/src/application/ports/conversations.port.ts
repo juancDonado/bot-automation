@@ -1,4 +1,5 @@
 import type {
+  ContactProfile,
   ConversationCounts,
   ConversationFilter,
   ConversationSummary,
@@ -25,6 +26,8 @@ export interface ConversationsPort {
   list(tenantId: string, filter: ConversationFilter, cursor?: string): Promise<ConversationPage>;
   detail(tenantId: string, conversationId: string): Promise<ConversationDetail>;
   counts(tenantId: string): Promise<ConversationCounts>;
+  /** Who the customer is: first contact, messages and the data of their newest lead. */
+  contact(tenantId: string, conversationId: string): Promise<ContactProfile>;
   /** Assigns it to the signed-in user (the bot goes quiet). */
   take(tenantId: string, conversationId: string): Promise<ConversationDetail>;
   /** Sends text to the customer in the signed-in user's name. */

@@ -31,7 +31,10 @@ function assignmentMark(item: AssignmentItem): { icon: LucideIcon; text: string 
 
 export function TimelineEntry({ item }: { item: TimelineItem }) {
   if (item.kind === 'tool') return <EventMark icon={Wrench} text={toolMark(item)} at={item.at} />;
-  if (item.kind === 'handoff') return <EventMark icon={UserRound} text="Derivada a humano" at={item.at} />;
+  if (item.kind === 'handoff') {
+    const text = item.reason ? `El bot derivó: ${item.reason}` : 'Derivada a humano';
+    return <EventMark icon={UserRound} text={text} at={item.at} />;
+  }
   if (item.kind === 'assignment') return <EventMark {...assignmentMark(item)} at={item.at} />;
 
   const fromPerson = !item.fromCustomer && item.author !== null;

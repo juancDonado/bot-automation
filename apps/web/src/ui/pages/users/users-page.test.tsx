@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { ADMIN, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
+import { chooseOption } from '@/test/select-menu';
 
 const userView = (overrides: object = {}) => ({
   id: 'user_owner',
@@ -76,8 +77,7 @@ describe('users', () => {
     await screen.findByText('Ana Torres');
 
     const filter = screen.getByLabelText('Filtrar por empresa');
-    await within(filter).findByRole('option', { name: 'Dental Sonrisa' });
-    await app.user.selectOptions(filter, 'Dental Sonrisa');
+    await chooseOption(app.user, filter, 'Dental Sonrisa');
 
     await waitFor(() => expect(queries.at(-1)).toEqual({ tenantId: 'tenant_2' }));
   });
@@ -104,7 +104,7 @@ describe('users', () => {
     const form = await openCreate(app);
     await app.user.type(form.getByLabelText('Nombre'), 'Carla Ruiz');
     await app.user.type(form.getByLabelText('Email'), 'carla@casanebula.com');
-    await app.user.selectOptions(form.getByLabelText('Empresa'), 'Casa Nébula');
+    await chooseOption(app.user, form.getByLabelText('Empresa'), 'Casa Nébula');
     await app.user.click(form.getByRole('button', { name: 'Crear usuario' }));
 
     const secret = within(await screen.findByRole('dialog', { name: 'Contraseña temporal' }));
@@ -134,7 +134,7 @@ describe('users', () => {
     const form = await openCreate(app);
     await app.user.type(form.getByLabelText('Nombre'), 'Ana');
     await app.user.type(form.getByLabelText('Email'), 'ana@casanebula.com');
-    await app.user.selectOptions(form.getByLabelText('Empresa'), 'Casa Nébula');
+    await chooseOption(app.user, form.getByLabelText('Empresa'), 'Casa Nébula');
     await app.user.click(form.getByRole('button', { name: 'Crear usuario' }));
 
     expect(await form.findByRole('alert')).toHaveTextContent('Ya existe un usuario con ese email');
@@ -155,7 +155,7 @@ describe('users', () => {
     const form = await openCreate(app);
     await app.user.type(form.getByLabelText('Nombre'), 'Otra Admin');
     await app.user.type(form.getByLabelText('Email'), 'otra@botportal.test');
-    await app.user.selectOptions(form.getByLabelText('Rol'), 'Administrador');
+    await chooseOption(app.user, form.getByLabelText('Rol'), 'Administrador');
     expect(form.queryByLabelText('Empresa')).not.toBeInTheDocument();
     await app.user.click(form.getByRole('button', { name: 'Crear usuario' }));
 
@@ -226,7 +226,7 @@ describe('users', () => {
     expect(form.getByLabelText('Email')).toBeDisabled();
     await app.user.clear(form.getByLabelText('Nombre'));
     await app.user.type(form.getByLabelText('Nombre'), 'Ana T.');
-    await app.user.selectOptions(form.getByLabelText('Rol'), 'Agente — ve mensajes y métricas');
+    await chooseOption(app.user, form.getByLabelText('Rol'), 'Agente — ve mensajes y métricas');
     await app.user.click(form.getByRole('button', { name: 'Guardar' }));
 
     expect(await (await row('Ana T.')).findByText('Agente')).toBeInTheDocument();

@@ -65,7 +65,9 @@ export class PrismaPortalMetricsQuery implements PortalMetricsQueryPort {
   }
 
   async outcomes(tenantId: string, { from, to }: MetricsPeriod): Promise<MetricsOutcomes> {
-    const [row] = await this.prisma.$queryRaw<{ handed_off: bigint; lead: bigint; bot: bigint }[]>(Prisma.sql`
+    const [row] = await this.prisma.$queryRaw<
+      { handed_off: bigint; lead: bigint; bot: bigint; other: bigint }[]
+    >(Prisma.sql`
       WITH convs AS (
         SELECT DISTINCT "conversationId" AS id FROM "messages"
         WHERE "tenantId" = ${tenantId} AND "direction" = 'INBOUND'
@@ -77,16 +79,39 @@ export class PrismaPortalMetricsQuery implements PortalMetricsQueryPort {
         SELECT DISTINCT "conversationId" AS id FROM "ai_tool_execution_logs"
         WHERE "tenantId" = ${tenantId} AND "countedAsLead"
           AND "createdAt" >= ${from} AND "createdAt" < ${to}
+      ), replies AS (
+        SELECT "conversationId" AS id,
+          BOOL_OR("sentByUserId" IS NULL AND "deliveryStatus" = 'SENT') AS bot,
+          BOOL_OR("sentByUserId" IS NOT NULL) AS agent
+        FROM "messages"
+        WHERE "tenantId" = ${tenantId} AND "direction" = 'OUTBOUND'
+          AND "createdAt" >= ${from} AND "createdAt" < ${to}
+        GROUP BY 1
+      ), outcome AS (
+        SELECT CASE
+          WHEN handed.id IS NOT NULL THEN 'handed_off'
+          WHEN leads.id IS NOT NULL THEN 'lead'
+          WHEN COALESCE(replies.bot, false) AND NOT COALESCE(replies.agent, false) THEN 'bot'
+          ELSE 'other'
+        END AS kind
+        FROM convs
+        LEFT JOIN handed ON handed.id = convs.id
+        LEFT JOIN leads ON leads.id = convs.id
+        LEFT JOIN replies ON replies.id = convs.id
       )
       SELECT
-        COUNT(*) FILTER (WHERE handed.id IS NOT NULL) AS handed_off,
-        COUNT(*) FILTER (WHERE handed.id IS NULL AND leads.id IS NOT NULL) AS lead,
-        COUNT(*) FILTER (WHERE handed.id IS NULL AND leads.id IS NULL) AS bot
-      FROM convs
-      LEFT JOIN handed ON handed.id = convs.id
-      LEFT JOIN leads ON leads.id = convs.id
+        COUNT(*) FILTER (WHERE kind = 'handed_off') AS handed_off,
+        COUNT(*) FILTER (WHERE kind = 'lead') AS lead,
+        COUNT(*) FILTER (WHERE kind = 'bot') AS bot,
+        COUNT(*) FILTER (WHERE kind = 'other') AS other
+      FROM outcome
     `);
-    return { handedOff: toNumber(row?.handed_off), lead: toNumber(row?.lead), resolvedByBot: toNumber(row?.bot) };
+    return {
+      handedOff: toNumber(row?.handed_off),
+      lead: toNumber(row?.lead),
+      resolvedByBot: toNumber(row?.bot),
+      other: toNumber(row?.other),
+    };
   }
 
   async perChannel(tenantId: string, { from, to }: MetricsPeriod): Promise<readonly ChannelMetrics[]> {

@@ -29,6 +29,9 @@ import type { ProcessInboundMessageResult } from './process-inbound-message.resu
 
 const HISTORY_LIMIT = 20;
 
+/** Hand-off reason when the bot keeps calling tools without answering: the agent and the business webhook read it. */
+export const LOOP_EXCEEDED_HANDOFF_REASON = 'El bot no logró resolverlo: superó el límite de pasos con herramientas.';
+
 /**
  * Slow-path orchestrator, run off the BullMQ worker (see InboundMessageQueuePort).
  * Owns the full agentic loop: resolve tenant -> resolve conversation -> persist
@@ -116,7 +119,7 @@ export class ProcessInboundMessageUseCase {
 
     if (loopExceeded || decision.type === 'TOOL_CALL') {
       const exceeded = `Tool-call loop exceeded ${MAX_TOOL_ITERATIONS} iterations`;
-      const handOff = await this.handOffToHuman.execute(conversation.id, `${exceeded}.`);
+      const handOff = await this.handOffToHuman.execute(conversation.id, LOOP_EXCEEDED_HANDOFF_REASON);
       return {
         conversationId: conversation.id,
         outcome: 'ESCALATED',
@@ -157,8 +160,11 @@ export class ProcessInboundMessageUseCase {
       message.externalConversationId,
     );
 
+    // The inbox sorts by this: when the message reached us, not the channel's own clock (Meta's
+    // dashboard samples and late retries carry old timestamps and would sink to the bottom).
+    const arrivedAt = new Date();
     const conversation = existing
-      ? existing.withLastMessageAt(message.timestamp)
+      ? existing.withLastMessageAt(arrivedAt)
       : Conversation.create({
           id: randomUUID(),
           tenantId: message.tenantId,
@@ -166,7 +172,7 @@ export class ProcessInboundMessageUseCase {
           externalConversationId: message.externalConversationId,
           contact: message.sender,
           status: ConversationStatus.OPEN,
-          lastMessageAt: message.timestamp,
+          lastMessageAt: arrivedAt,
         });
 
     await this.conversationRepository.save(conversation);

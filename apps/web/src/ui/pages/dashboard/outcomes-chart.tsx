@@ -10,6 +10,8 @@ const OUTCOMES = [
   { key: 'resolvedByBot', label: 'Resueltas por el bot', color: SERIES[2] },
   { key: 'lead', label: 'Terminaron en lead', color: SERIES[0] },
   { key: 'handedOff', label: 'Derivadas a humano', color: SERIES[1] },
+  // Not an outcome of its own, so a neutral color instead of a fourth hue.
+  { key: 'other', label: 'Agente o sin respuesta del bot', color: CHART_INK.axis },
 ] as const satisfies readonly { key: keyof MetricsOutcomes; label: string; color: string }[];
 
 function share(value: number, total: number): number {
@@ -27,7 +29,10 @@ export function OutcomesChart({ outcomes }: { outcomes: MetricsOutcomes }) {
   return (
     <>
       <h2 className="text-base font-semibold">{TITLE}</h2>
-      <div className="mt-4 flex flex-wrap items-center gap-5">
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Resueltas por el bot: el bot respondió y ningún agente escribió.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-5">
         <div className="relative mx-auto h-[120px] w-[120px] shrink-0" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>

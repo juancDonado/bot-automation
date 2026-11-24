@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Pencil, Power, PowerOff } from 'lucide-react';
+import { Building2, KeyRound, Pencil, Power, PowerOff } from 'lucide-react';
 import { useState } from 'react';
 import { Role, ROLE_LABEL, type PortalUser } from '@/domain/user';
 import { FormAlert } from '@/ui/components/form-alert';
@@ -10,6 +10,7 @@ import { Badge } from '@/ui/components/ui/badge';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { Dialog, DialogActions } from '@/ui/components/ui/dialog';
+import { SelectMenu } from '@/ui/components/ui/select-menu';
 import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
 import { GENERIC_SAVE_ERROR } from '@/ui/lib/form-errors';
 import { formatDateTime } from '@/ui/lib/format';
@@ -18,8 +19,6 @@ import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { TemporaryPasswordDialog } from './temporary-password-dialog';
 import { UserFormDialog } from './user-form-dialog';
-import { SELECT_CLASS } from '@/ui/components/ui/field-class';
-import { cn } from '@/ui/lib/cn';
 
 type Shown = { userName: string; password: string } | null;
 
@@ -59,19 +58,17 @@ export function UsersPage() {
   });
 
   const companyFilter = (
-    <select
+    <SelectMenu
       aria-label="Filtrar por empresa"
-      className={cn(SELECT_CLASS, 'w-auto')}
+      className="h-9 w-auto min-w-[210px]"
       value={tenantId}
-      onChange={(event) => setTenantId(event.target.value)}
-    >
-      <option value="">Todas las empresas</option>
-      {companies.data?.map((company) => (
-        <option key={company.id} value={company.id}>
-          {company.name}
-        </option>
-      ))}
-    </select>
+      searchPlaceholder="Buscar empresa…"
+      options={[
+        { value: '', label: 'Todas las empresas', icon: <Building2 className="h-4 w-4" aria-hidden /> },
+        ...(companies.data?.map((company) => ({ value: company.id, label: company.name })) ?? []),
+      ]}
+      onChange={setTenantId}
+    />
   );
 
   return (

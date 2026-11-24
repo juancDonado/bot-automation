@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type {
+  ConversationContactProfile,
   ConversationCounts,
   ConversationSummaryRecord,
   ConversationDetail,
@@ -123,7 +124,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       }),
       this.prisma.conversationHandoff.findMany({
         where: { conversationId, tenantId },
-        select: { createdAt: true },
+        select: { reason: true, createdAt: true },
       }),
       this.prisma.conversationAssignmentEvent.findMany({
         where: { conversationId, tenantId },
@@ -163,9 +164,11 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
         countedAsLead: tool.countedAsLead,
         at: tool.createdAt,
       })),
-      ...handoffs
-        .filter(shown)
-        .map((handoff): ConversationTimelineItem => ({ kind: 'handoff', at: handoff.createdAt })),
+      ...handoffs.filter(shown).map((handoff): ConversationTimelineItem => ({
+        kind: 'handoff',
+        reason: handoff.reason,
+        at: handoff.createdAt,
+      })),
       ...assignments.filter(shown).map((event): ConversationTimelineItem => ({
         kind: 'assignment',
         type: AssignmentEventType[event.type],
@@ -196,6 +199,35 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       this.countLeadConversations(tenantId),
     ]);
     return { all, unassigned, mine, leads };
+  }
+
+  async contactProfile(tenantId: string, conversationId: string): Promise<ConversationContactProfile | null> {
+    const row = await this.prisma.conversation.findFirst({
+      where: { id: conversationId, tenantId },
+      select: { channel: true, contactExternalId: true, contactDisplayName: true, createdAt: true },
+    });
+    if (!row) {
+      return null;
+    }
+    const [inboundMessages, leads] = await Promise.all([
+      this.prisma.message.count({ where: { tenantId, conversationId, direction: 'INBOUND' } }),
+      this.prisma.aiToolExecutionLog.findMany({
+        where: { tenantId, conversationId, countedAsLead: true },
+        orderBy: { createdAt: 'desc' },
+        select: { toolName: true, arguments: true, createdAt: true },
+      }),
+    ]);
+    const newest = leads[0];
+    return {
+      contact: { externalId: row.contactExternalId, displayName: row.contactDisplayName },
+      channel: toDomainChannelType(row.channel),
+      firstContactAt: row.createdAt,
+      inboundMessages,
+      leads: leads.length,
+      latestLead: newest
+        ? { toolName: newest.toolName, fields: leadFields(newest.arguments), at: newest.createdAt }
+        : null,
+    };
   }
 
   /** Polled every 15 s by every open portal: counted in the database, not by loading the ids. */
@@ -271,4 +303,24 @@ function aiSummaryOf(row: SummaryRow | null): ConversationSummaryRecord | null {
         at: row.createdAt,
       }
     : null;
+}
+
+/** The arguments a lead tool received, as text the agent can read (empty values left out). */
+function leadFields(args: Prisma.JsonValue): Record<string, string> {
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) {
+    return {};
+  }
+  const fields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (value === null || value === undefined || value === '') continue;
+    fields[key] =
+      typeof value === 'boolean'
+        ? value
+          ? 'sí'
+          : 'no'
+        : typeof value === 'object'
+          ? JSON.stringify(value)
+          : String(value);
+  }
+  return fields;
 }
