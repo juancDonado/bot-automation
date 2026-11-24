@@ -1,3 +1,4 @@
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
@@ -147,5 +148,9 @@ describe('WebhooksController', () => {
         NotFoundException,
       );
     });
+  });
+
+  it('acknowledges Meta with 200, the status its webhooks expect', () => {
+    expect(Reflect.getMetadata(HTTP_CODE_METADATA, WebhooksController.prototype.receive)).toBe(200);
   });
 });

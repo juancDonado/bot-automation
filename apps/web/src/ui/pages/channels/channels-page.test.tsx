@@ -172,9 +172,11 @@ describe('channels', () => {
 
     await app.user.click(whatsapp.getByRole('button', { name: 'Probar conexión' }));
     expect(await whatsapp.findByText('Conexión correcta')).toBeInTheDocument();
+    // Next to the buttons, never hidden down in the scrolling form.
+    expect(whatsapp.getByText('Conexión correcta').closest('[role=tabpanel]')).toBeNull();
   });
 
-  it('goes back to the credentials to show what happened when acting from the Meta webhook tab', async () => {
+  it('shows what happened when acting from the Meta webhook tab', async () => {
     channelsAre();
     server.use(http.post(`${BASE}/WHATSAPP/test`, () => HttpResponse.json({ ok: true })));
     const app = renderApp('/t/tenant_1/channels');
@@ -183,10 +185,10 @@ describe('channels', () => {
     await app.user.click(whatsapp.getByRole('tab', { name: 'Webhook Meta' }));
     await app.user.click(whatsapp.getByRole('button', { name: 'Probar conexión' }));
 
+    // The test result shows in the footer, so the webhook tab can stay open.
     expect(await whatsapp.findByText('Conexión correcta')).toBeInTheDocument();
-    expect(whatsapp.getByRole('tab', { name: 'Credenciales' })).toHaveAttribute('aria-selected', 'true');
+    expect(whatsapp.getByRole('tab', { name: 'Webhook Meta' })).toHaveAttribute('aria-selected', 'true');
 
-    await app.user.click(whatsapp.getByRole('tab', { name: 'Webhook Meta' }));
     await app.user.clear(whatsapp.getByLabelText('ID del número de teléfono'));
     await app.user.click(whatsapp.getByRole('button', { name: 'Guardar' }));
 
