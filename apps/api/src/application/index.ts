@@ -60,6 +60,8 @@ export * from './use-cases/portal-users/reset-password.use-case';
 export * from './use-cases/portal-tools/list-tools.use-case';
 export * from './use-cases/portal-tools/save-tool.use-case';
 export * from './use-cases/portal-tools/delete-tool.use-case';
+export * from './use-cases/quick-replies/manage-quick-replies.use-case';
+export * from './use-cases/reply-suggestion/suggest-reply.use-case';
 export * from './use-cases/subscriptions/subscription-summarizer';
 export * from './use-cases/subscriptions/subscription-view';
 export * from './use-cases/subscriptions/manage-plans.use-case';

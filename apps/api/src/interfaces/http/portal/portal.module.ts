@@ -10,6 +10,7 @@ import { TenantsController } from './tenants.controller';
 import { PlansController } from './plans.controller';
 import { SubscriptionsController } from './subscriptions.controller';
 import { ToolsController } from './tools.controller';
+import { QuickRepliesController } from './quick-replies.controller';
 import { UsersController } from './users.controller';
 import { PortalCoreModule } from '../../../infrastructure/core/portal-core.module';
 import { AiEngineController } from './ai-engine.controller';
@@ -48,6 +49,7 @@ function loginEmailTracker(req: Record<string, unknown>): Promise<string> {
     BotPlaygroundController,
     AuthController,
     ConversationsController,
+    QuickRepliesController,
     MetricsController,
     ChannelsController,
     TenantsController,

@@ -14,7 +14,7 @@ en la sección **"Admin portal API"** de `apps/api/README.md`. Cómo levantar to
 |---|---|
 | Login y cambio de contraseña (obligatorio con la contraseña temporal) | todos |
 | Dashboard: KPIs con variación, mensajes por día, cómo terminan, por canal | Administrador, Dueño, Agente |
-| Conversaciones: lista con filtros y detalle tipo chat (solo lectura) | Administrador, Dueño, Agente |
+| Conversaciones: lista con filtros, chat con panel de contacto, y bandeja humana (tomar, responder, respuestas rápidas con ⚡ o `/`, "Sugerir con IA", resumen) | Administrador, Dueño, Agente |
 | Canales: credenciales enmascaradas, probar conexión, webhook de Meta | Administrador, Dueño |
 | Configuración del bot: prompt, tools, webhook de derivación | Administrador |
 | Empresas, suscripción y pagos; Usuarios; Planes | Administrador |

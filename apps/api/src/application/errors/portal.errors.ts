@@ -81,3 +81,22 @@ export class UserChangedConcurrentlyError extends ApplicationError {
     super(`User "${userId}" was changed by someone else meanwhile; reload and try again.`);
   }
 }
+
+export class QuickReplyNotFoundError extends ApplicationError {
+  constructor(id: string) {
+    super(`La respuesta rápida "${id}" no existe.`);
+  }
+}
+
+export class QuickReplyTitleTakenError extends ApplicationError {
+  constructor(title: string) {
+    super(`Ya hay una respuesta rápida llamada "${title}".`);
+  }
+}
+
+/** "Sugerir con IA" got no draft from the engine (message safe to show). */
+export class ReplySuggestionFailedError extends ApplicationError {
+  constructor(reason: string) {
+    super(`No pudimos sugerir una respuesta: ${reason}`);
+  }
+}

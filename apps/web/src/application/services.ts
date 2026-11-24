@@ -5,6 +5,7 @@ import type { ChannelsPort } from './ports/channels.port';
 import type { ConversationsPort } from './ports/conversations.port';
 import type { MetricsPort } from './ports/metrics.port';
 import type { PlansPort } from './ports/plans.port';
+import type { QuickRepliesPort } from './ports/quick-replies.port';
 import type { SubscriptionsPort } from './ports/subscriptions.port';
 import type { TenantsPort } from './ports/tenants.port';
 import type { ToolsPort } from './ports/tools.port';
@@ -16,6 +17,7 @@ export interface Services {
   readonly tenants: TenantsPort;
   readonly metrics: MetricsPort;
   readonly conversations: ConversationsPort;
+  readonly quickReplies: QuickRepliesPort;
   readonly channels: ChannelsPort;
   readonly subscriptions: SubscriptionsPort;
   readonly plans: PlansPort;

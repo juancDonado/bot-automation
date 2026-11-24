@@ -435,6 +435,109 @@ describe('human inbox', () => {
 
     await waitFor(() => expect(released).toBe(true));
   });
+
+  describe('reply box tools', () => {
+    const HORARIOS = {
+      id: 'qr_1',
+      title: 'Horarios',
+      body: 'Abrimos de 9 a 18.',
+      updatedAt: '2026-11-20T10:00:00.000Z',
+    };
+    const ENVIOS = {
+      id: 'qr_2',
+      title: 'Envíos',
+      body: 'Enviamos a todo el país.',
+      updatedAt: '2026-11-20T10:00:00.000Z',
+    };
+
+    function attendedByMe(quickReplies: object[] = [HORARIOS, ENVIOS]) {
+      signedInAs(OWNER);
+      conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+      detailIs(held({ id: OWNER.id, name: OWNER.name }));
+      const sent: unknown[] = [];
+      server.use(
+        http.get('/portal/tenants/tenant_1/quick-replies', () => HttpResponse.json({ quickReplies })),
+        http.post('/portal/tenants/tenant_1/conversations/conv_2/messages', async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({ message: { ...MESSAGE, id: 'm9', direction: 'OUTBOUND' } });
+        }),
+      );
+      return { sent, app: renderApp('/t/tenant_1/conversations/conv_2') };
+    }
+
+    it('typing "/" lists the quick replies and Enter puts the chosen one in the box, without sending', async () => {
+      const { app, sent } = attendedByMe();
+      const box = await screen.findByRole('textbox', { name: 'Respuesta' });
+
+      await app.user.type(box, '/envi');
+      const list = within(await screen.findByRole('list', { name: 'Respuestas rápidas' }));
+      expect(list.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        expect.stringContaining('Envíos'),
+      ]);
+      await app.user.keyboard('{Enter}');
+
+      expect(box).toHaveValue('Enviamos a todo el país.');
+      expect(screen.queryByRole('list', { name: 'Respuestas rápidas' })).not.toBeInTheDocument();
+      expect(sent).toEqual([]);
+    });
+
+    it('creates a quick reply from the reply box and inserts it', async () => {
+      const { app } = attendedByMe([]);
+      const stored: object[] = [];
+      server.use(
+        http.get('/portal/tenants/tenant_1/quick-replies', () => HttpResponse.json({ quickReplies: stored })),
+        http.post('/portal/tenants/tenant_1/quick-replies', async ({ request }) => {
+          const input = (await request.json()) as { title: string; body: string };
+          const quickReply = { ...HORARIOS, id: 'qr_9', ...input };
+          stored.push(quickReply);
+          return HttpResponse.json({ quickReply });
+        }),
+      );
+
+      await app.user.click(await screen.findByRole('button', { name: 'Respuestas rápidas' }));
+      await app.user.click(await screen.findByRole('button', { name: 'Nueva respuesta' }));
+      await app.user.type(screen.getByLabelText('Título'), 'Saludo');
+      await app.user.type(screen.getByLabelText('Texto'), '¡Hola! ¿En qué te ayudo?');
+      await app.user.click(screen.getByRole('button', { name: 'Guardar respuesta' }));
+
+      await app.user.click(await screen.findByRole('button', { name: 'Insertar Saludo' }));
+      expect(screen.getByRole('textbox', { name: 'Respuesta' })).toHaveValue('¡Hola! ¿En qué te ayudo?');
+    });
+
+    it('drafts the reply with AI and leaves it to the agent to send', async () => {
+      const { app, sent } = attendedByMe();
+      server.use(
+        http.post('/portal/tenants/tenant_1/conversations/conv_2/suggest-reply', async () => {
+          await delay(100);
+          return HttpResponse.json({ text: 'Claro, ya te paso con facturación.' });
+        }),
+      );
+
+      await app.user.click(await screen.findByRole('button', { name: 'Sugerir con IA' }));
+      expect(await screen.findByRole('button', { name: 'Sugiriendo…' })).toBeDisabled();
+
+      await waitFor(() =>
+        expect(screen.getByRole('textbox', { name: 'Respuesta' })).toHaveValue('Claro, ya te paso con facturación.'),
+      );
+      expect(sent).toEqual([]);
+    });
+
+    it('says why the AI could not suggest a reply', async () => {
+      const { app } = attendedByMe();
+      server.use(
+        http.post('/portal/tenants/tenant_1/conversations/conv_2/suggest-reply', () =>
+          HttpResponse.json(
+            { message: 'No pudimos sugerir una respuesta: el motor de IA no está disponible, probá en unos minutos.' },
+            { status: 502 },
+          ),
+        ),
+      );
+
+      await app.user.click(await screen.findByRole('button', { name: 'Sugerir con IA' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('el motor de IA no está disponible');
+    });
+  });
 });
 
 describe('AI summary', () => {

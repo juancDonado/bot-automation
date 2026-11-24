@@ -70,6 +70,7 @@ export * from './ports/tenant-admin-repository.port';
 export * from './ports/workflow-tool-admin-repository.port';
 export * from './ports/plan-repository.port';
 export * from './ports/subscription-repository.port';
+export * from './ports/quick-reply-repository.port';
 
 // Subscriptions
 export * from './subscriptions/subscription-status';
@@ -82,6 +83,7 @@ export * from './portal/metrics.read-model';
 export * from './portal/channel.read-model';
 export * from './portal/tenant.read-model';
 export * from './portal/tool.read-model';
+export * from './portal/quick-reply.read-model';
 
 // Errors
 export * from './errors/domain.error';

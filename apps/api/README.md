@@ -134,6 +134,7 @@ Schema lives in `prisma/schema.prisma`:
 - `TenantChannelConfig` — per-tenant, per-channel credentials (encrypted).
 - `User` — admin portal users (platform admin, company owners and agents).
 - `TenantWorkflowTool` — per-tenant tools backed by an external workflow (n8n...).
+- `QuickReply` — a company's canned answers for the inbox reply box (title unique per company).
 - `ConversationHandoff` — one row per hand-off to a human, with its `reason` (feeds the portal metrics and the conversation timeline).
 - `Plan`, `TenantSubscription`, `SubscriptionPayment` — manual subscriptions and their payment history.
 - `Conversation` — one per external contact per channel per tenant.
@@ -347,6 +348,11 @@ JSON API behind the admin portal (frontend in a separate repo, `bot-automation-b
 | `POST /portal/tenants/:tenantId/conversations/:id/take`     | member       | Assigns it to the signed-in user and moves it to `WAITING_HUMAN` (the bot goes quiet); taking one someone else holds is a transfer. → detail. `409` if closed or someone else took it first |
 | `POST /portal/tenants/:tenantId/conversations/:id/messages` | member       | `{ text }` (1–4096) → `{ message }`: sent to the customer in the user's name through the bot's outbox. Only in `WAITING_HUMAN`; one nobody holds is taken first. `409` if someone else holds it, the bot has it, or Meta's 24 h window after the customer's last message is over; `502` if the channel rejects it (stays `PENDING`) |
 | `POST /portal/tenants/:tenantId/conversations/:id/release`  | member       | `WAITING_HUMAN` → `OPEN`, nobody assigned: the bot answers the next customer message. → detail |
+| `POST /portal/tenants/:tenantId/conversations/:id/suggest-reply` | member | AI draft of the agent's next reply → `{ text }`. Company engine + business prompt, no tools, nothing sent; engine failures are not recorded on the engine (`502` with what to do). `409` if the customer never wrote |
+| `GET /portal/tenants/:tenantId/quick-replies`               | member       | → `{ quickReplies: [{ id, title, body, updatedAt }] }` sorted by title (needs `conversations.reply`) |
+| `POST /portal/tenants/:tenantId/quick-replies`              | member       | `{ title (≤ 60), body (≤ 4096) }` → `{ quickReply }`. Title unique per company (`409`); up to 200 per company |
+| `PATCH /portal/tenants/:tenantId/quick-replies/:id`         | member       | `{ title, body }` → `{ quickReply }`; `404` for an id of another company |
+| `DELETE /portal/tenants/:tenantId/quick-replies/:id`        | member       | → `204` |
 | `GET /portal/tenants/:tenantId/conversations/:id/contact`   | member       | → `{ contact: { contact, channel, firstContactAt, inboundMessages, leads, latestLead } }`: the inbox side panel. `latestLead` = `{ toolName, fields, at }` of the newest lead-counting tool run (its arguments as label → text), or `null` |
 | `POST /portal/tenants/:tenantId/conversations/:id/summary`  | member       | AI summary (max 3 lines) made with the company's own engine, in the signed-in user's name → `{ summary: { text, trigger, requestedByName, at } }`. Synchronous: it waits for the engine (a few seconds). One from the last 60 s is returned as is. `409` if the customer never wrote; `502` if the engine fails. The detail also carries the newest one as `summary` (or `null`); a hand-off makes one in the background (`trigger: HANDOFF`) |
 | `GET /portal/tenants/:tenantId/bot/test`                    | admin        | The signed-in admin's saved "Probá tu bot" chat with that company (last 100 exchanges, oldest first) → `{ exchanges: [exchange] }` with exchange = `{ id, systemPrompt, message, reply | null, outcome: REPLIED | NO_ACTION | WOULD_HAND_OFF, actions: [{ tool, arguments, simulated, succeeded }], at }` |

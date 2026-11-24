@@ -36,4 +36,6 @@ export interface ConversationsPort {
   release(tenantId: string, conversationId: string): Promise<ConversationDetail>;
   /** A fresh AI summary (one from the last minute is returned as is). */
   summarize(tenantId: string, conversationId: string): Promise<ConversationSummaryView>;
+  /** An AI draft of the next reply (never sent; the agent edits and sends it). */
+  suggestReply(tenantId: string, conversationId: string): Promise<string>;
 }

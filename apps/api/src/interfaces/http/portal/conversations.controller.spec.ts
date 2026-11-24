@@ -5,6 +5,7 @@ import type {
   ListPortalConversationsUseCase,
   PortalInboxUseCase,
   RequestConversationSummaryUseCase,
+  SuggestReplyUseCase,
 } from '../../../application';
 import type { User } from '../../../domain';
 import { ChannelType, ConversationStatus } from '../../../domain';
@@ -13,17 +14,20 @@ import { ConversationsController } from './conversations.controller';
 describe('ConversationsController', () => {
   let list: { execute: jest.Mock };
   let get: { execute: jest.Mock; contactProfile: jest.Mock };
+  let suggest: { execute: jest.Mock };
   let controller: ConversationsController;
 
   beforeEach(() => {
     list = { execute: jest.fn().mockResolvedValue({ items: [], nextCursor: null }) };
     get = { execute: jest.fn(), contactProfile: jest.fn() };
+    suggest = { execute: jest.fn().mockResolvedValue('¡Claro! Te lo cambio hoy.') };
     controller = new ConversationsController(
       list as unknown as ListPortalConversationsUseCase,
       get as unknown as GetPortalConversationUseCase,
       {} as unknown as PortalInboxUseCase,
       {} as unknown as CountPortalConversationsUseCase,
       {} as unknown as RequestConversationSummaryUseCase,
+      suggest as unknown as SuggestReplyUseCase,
     );
   });
 
@@ -70,6 +74,11 @@ describe('ConversationsController', () => {
 
     expect(body.conversations[0].lastMessageAt).toBe('2026-11-12T10:00:00.000Z');
   });
+  it('returns the AI draft for the reply box', async () => {
+    await expect(controller.suggestReply('tenant_1', 'conv_1')).resolves.toEqual({ text: '¡Claro! Te lo cambio hoy.' });
+    expect(suggest.execute).toHaveBeenCalledWith('tenant_1', 'conv_1');
+  });
+
   it('serves the contact profile with ISO dates', async () => {
     get.contactProfile.mockResolvedValue({
       contact: { externalId: '52199', displayName: 'Laura' },
@@ -125,6 +134,7 @@ describe('ConversationsController — human inbox', () => {
       inbox as unknown as PortalInboxUseCase,
       counts as unknown as CountPortalConversationsUseCase,
       summarize as unknown as RequestConversationSummaryUseCase,
+      {} as unknown as SuggestReplyUseCase,
     );
   });
 

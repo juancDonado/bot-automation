@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   AIEngineError,
@@ -6,11 +5,7 @@ import {
   type ConversationDetail,
   type ConversationSummaryRecord,
   type ConversationSummaryRepositoryPort,
-  type ConversationTimelineItem,
-  type ConversationTurn,
   MessageDirection,
-  messagePreview,
-  type NormalizedMessage,
   type PortalConversationQueryPort,
   type SummaryTrigger,
   systemClock,
@@ -23,6 +18,7 @@ import {
   PORTAL_CONVERSATION_QUERY_PORT,
 } from '../../ports/injection-tokens';
 import { AiEngineResolver } from '../../services/ai-engine-resolver.service';
+import { standInIncoming, transcriptTurns, type MessageItem } from './conversation-transcript';
 
 export const SUMMARY_PROMPT =
   'Resumí en español, en máximo 3 líneas y sin inventar: 1) qué quiere el cliente, 2) qué hizo el bot (incluidas acciones como registrar un lead o consultar un pedido), 3) datos que el cliente ya dio. Sin saludos ni formato extra.';
@@ -30,8 +26,6 @@ export const SUMMARY_MAX_CHARS = 600;
 export const SUMMARY_CONTEXT_MESSAGES = 40;
 
 const NO_TEXT = 'el motor de IA no devolvió un resumen, probá de nuevo.';
-
-type MessageItem = Extract<ConversationTimelineItem, { kind: 'message' }>;
 
 export interface SummarizeConversationInput {
   readonly tenantId: string;
@@ -90,9 +84,9 @@ export class SummarizeConversationUseCase {
         tenantId,
         conversationId: detail.summary.id,
         systemPrompt: SUMMARY_PROMPT,
-        history: turnsOf(detail.timeline, messages),
+        history: transcriptTurns(detail.timeline, messages, SUMMARY_CONTEXT_MESSAGES),
         availableTools: [],
-        incomingMessage: incomingOf(tenantId, detail, lastCustomer),
+        incomingMessage: standInIncoming(tenantId, detail, lastCustomer, 'summary'),
       });
       const text = decision.type === 'MESSAGE' ? decision.content.trim().slice(0, SUMMARY_MAX_CHARS).trim() : '';
       if (!text) throw new SummaryFailedError(NO_TEXT, true);
@@ -107,40 +101,4 @@ export class SummarizeConversationUseCase {
       throw error;
     }
   }
-}
-
-/**
- * The last messages (and what the bot did since the first of them) as ONE user turn holding a
- * labelled transcript: sent as real chat turns, models tend to answer the customer instead of
- * summarizing, some servers reject mid-history system turns, and Anthropic drops trailing
- * assistant turns.
- */
-function turnsOf(timeline: readonly ConversationTimelineItem[], messages: readonly MessageItem[]): ConversationTurn[] {
-  const shown = messages.slice(-SUMMARY_CONTEXT_MESSAGES);
-  const from = shown[0]?.at ?? new Date(0);
-  const lines = timeline
-    .filter((item) => item.at >= from && (item.kind === 'tool' || shown.includes(item as MessageItem)))
-    .map((item) => {
-      if (item.kind === 'tool') return `Acción del bot: ${item.toolName} (${item.succeeded ? 'ok' : 'falló'})`;
-      const message = item as MessageItem;
-      const text = messagePreview(message.content);
-      if (message.direction === MessageDirection.INBOUND) return `Cliente: ${text}`;
-      return message.sentBy ? `${message.sentBy.name} (equipo): ${text}` : `Bot: ${text}`;
-    });
-  return [{ role: 'USER', content: lines.join('\n') }];
-}
-
-/** `decide` needs the message being answered: the customer's last one stands in for it. */
-function incomingOf(tenantId: string, detail: ConversationDetail, last: MessageItem): NormalizedMessage {
-  return {
-    id: randomUUID(),
-    tenantId,
-    channel: detail.summary.channel,
-    externalConversationId: detail.summary.contact.externalId,
-    externalMessageId: `summary:${last.id}`,
-    sender: { externalId: detail.summary.contact.externalId },
-    direction: MessageDirection.INBOUND,
-    content: last.content,
-    timestamp: last.at,
-  };
 }

@@ -6,6 +6,7 @@ import { createBotPlaygroundApi } from './http/bot-playground.api';
 import { createChannelsApi } from './http/channels.api';
 import { createConversationsApi } from './http/conversations.api';
 import { createMetricsApi } from './http/metrics.api';
+import { createQuickRepliesApi } from './http/quick-replies.api';
 import { createPlansApi, createSubscriptionsApi } from './http/subscriptions.api';
 import { createTenantsApi } from './http/tenants.api';
 import { createToolsApi } from './http/tools.api';
@@ -19,6 +20,7 @@ export function createServices(onUnauthorized: () => void): Services {
     tenants: createTenantsApi(client),
     metrics: createMetricsApi(client),
     conversations: createConversationsApi(client),
+    quickReplies: createQuickRepliesApi(client),
     channels: createChannelsApi(client),
     aiEngine: createAiEngineApi(client),
     botPlayground: createBotPlaygroundApi(client),
