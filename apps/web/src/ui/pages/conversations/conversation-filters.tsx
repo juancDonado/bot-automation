@@ -1,7 +1,21 @@
 import { Channel, CHANNEL_LABEL } from '@/domain/channel';
-import { CONVERSATION_STATUS_LABEL, ConversationStatus, type ConversationFilter } from '@/domain/conversation';
+import {
+  CONVERSATION_STATUS_LABEL,
+  ConversationStatus,
+  type ConversationFilter,
+  type ConversationSort,
+} from '@/domain/conversation';
 import type { ReactNode } from 'react';
-import { Archive, Bot, CircleCheck, Layers, MessageCircle, UserRound } from 'lucide-react';
+import {
+  Archive,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  Bot,
+  CircleCheck,
+  Layers,
+  MessageCircle,
+  UserRound,
+} from 'lucide-react';
 import { Input } from '@/ui/components/ui/input';
 import { SelectMenu, type SelectMenuOption } from '@/ui/components/ui/select-menu';
 import { ChannelIcon } from '../channels/channel-icon';
@@ -24,6 +38,11 @@ const STATUS_OPTIONS: readonly SelectMenuOption<ConversationStatus | typeof ALL>
     label: CONVERSATION_STATUS_LABEL[status],
     icon: STATUS_ICON[status],
   })),
+];
+
+const SORT_OPTIONS: readonly SelectMenuOption<ConversationSort>[] = [
+  { value: 'newest', label: 'Más recientes', icon: <ArrowDownWideNarrow className={ICON} aria-hidden /> },
+  { value: 'oldest', label: 'Más antiguas', icon: <ArrowUpNarrowWide className={ICON} aria-hidden /> },
 ];
 
 const CHANNEL_OPTIONS: readonly SelectMenuOption<Channel | typeof ALL>[] = [
@@ -67,6 +86,13 @@ export function ConversationFilters({ search, onSearchChange, filter, onFilterCh
         value={filter.channel ?? ALL}
         options={CHANNEL_OPTIONS}
         onChange={(channel) => onFilterChange({ ...filter, channel: channel === ALL ? undefined : channel })}
+      />
+      <SelectMenu
+        aria-label="Ordenar"
+        className="h-9 w-auto min-w-[160px]"
+        value={filter.sort ?? 'newest'}
+        options={SORT_OPTIONS}
+        onChange={(sort) => onFilterChange({ ...filter, sort: sort === 'newest' ? undefined : sort })}
       />
     </div>
   );

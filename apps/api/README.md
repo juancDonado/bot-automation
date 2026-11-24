@@ -342,7 +342,7 @@ JSON API behind the admin portal (frontend in a separate repo, `bot-automation-b
 | `POST /portal/tenants`                                      | admin        | `{ name }` → company (admin view)                                                                                                                                                                                                                                                                                                                                  |
 | `GET /portal/tenants/:tenantId`                             | member       | admin: `{ id, name, isActive, aiSystemPrompt, handoffWebhookUrl, handoffWebhookSecretMasked, channels, subscription }`; owner/agent: `{ id, name, isActive, channels, subscription }` (`null` for agents)                                                                                                                                                          |
 | `PATCH /portal/tenants/:tenantId`                           | admin        | any of `{ name, isActive, aiSystemPrompt (≤ 20000), handoffWebhookUrl, handoffWebhookSecret }` → admin view. `isActive: false` turns off both the bot and the company's portal access                                                                                                                                                                              |
-| `GET /portal/tenants/:tenantId/conversations`               | member       | query `search, status, channel, onlyLeads, view (all | unassigned | mine), cursor, limit (≤ 50)` → `{ conversations, nextCursor }`; each conversation carries `assignee: { id, name } | null`. `unassigned` = `WAITING_HUMAN` with nobody on it; `mine` = assigned to the signed-in user |
+| `GET /portal/tenants/:tenantId/conversations`               | member       | query `search, status, channel, onlyLeads, view (all | unassigned | mine), sort (newest | oldest, by last activity; default newest), cursor, limit (≤ 50)` → `{ conversations, nextCursor }` (a cursor only continues the sort it came from); each conversation carries `assignee: { id, name } | null`. `unassigned` = `WAITING_HUMAN` with nobody on it; `mine` = assigned to the signed-in user |
 | `GET /portal/tenants/:tenantId/conversations/counts`        | member       | → `{ all, unassigned, mine, leads }` for the signed-in user (the portal polls it every 15 s for the hand-off alert) |
 | `GET /portal/tenants/:tenantId/conversations/:id`           | member       | → `{ conversation, timeline }`: `conversation.replyWindowEndsAt` (last customer message + 24 h, or `null`); timeline of messages (outbound written from the portal carry `sentBy: { name }`, the bot `null`), tool runs, hand-offs (`kind: "handoff"`, `reason` or `null` on old rows) and assignment marks (`kind: "assignment"`, `type: TAKEN | TRANSFERRED | RELEASED`, `actorName`, `fromName`) |
 | `POST /portal/tenants/:tenantId/conversations/:id/take`     | member       | Assigns it to the signed-in user and moves it to `WAITING_HUMAN` (the bot goes quiet); taking one someone else holds is a transfer. → detail. `409` if closed or someone else took it first |
@@ -384,9 +384,12 @@ Webhook URLs (tools, hand-off) must be `https://`, or `http://` to `localhost`, 
 
 ## Testing a webhook manually
 
-**Shortcut with a seeded tenant:** with the API built and running, `node scripts/dev/send-whatsapp.cjs <tenantId> "<message>" [port]`
-(from `apps/api`) signs a WhatsApp message with the tenant's own app secret (decrypted from the DB inside
-the script, never printed) and posts it. `node scripts/dev/trigger-expiry.cjs` runs the daily subscription
+**Inbound simulator:** with the API running, `pnpm simulate:inbound --tenant <tenantId> --text "<message>" [--name "<name>"]`
+(from `apps/api`) sends the same signed webhook Meta would for a WhatsApp text message, dated now (so the 24 h
+reply window opens). It reads the tenant's app secret and phone number ID from the DB inside the script and never
+prints them. The simulated customer is the authorized test number (`SIMULATOR_FROM`, default `573233936466`), so the
+bot's real WhatsApp reply reaches the team's phone; any other `--from` needs `--allow-real-send`. `SIMULATOR_API_URL`
+overrides `http://localhost:$PORT`. `node scripts/dev/trigger-expiry.cjs` runs the daily subscription
 expiry job right away. The manual steps below show what those scripts do.
 
 The signature must be the HMAC-SHA256 hex digest of the **exact raw bytes** of the body, keyed by the tenant's `appSecret` — not the secret itself pasted into the header.
@@ -441,6 +444,7 @@ Expected response: `201 {"status":"EVENT_RECEIVED"}`. With `AI_ENGINE_PROVIDER=m
 | `pnpm prisma:generate`         | Regenerates the Prisma Client.                                                                                                                                       |
 | `pnpm seed`                    | Runs `prisma/seed.ts` — creates a local dev tenant, WhatsApp channel config, and sample order. Safe to re-run.                                                       |
 | `pnpm admin:create`            | Creates the first platform admin for the portal from `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (refuses if one exists; more admins are created from the portal). |
+| `pnpm simulate:inbound`        | Signed fake WhatsApp message to the local API, from the test number (see [Testing a webhook manually](#testing-a-webhook-manually)). |
 | `pnpm secrets:encrypt`         | Encrypts secrets stored before encryption existed. Idempotent; prints counts only.                                                                                   |
 | `pnpm lint` / `lint:fix`       | ESLint (`eslint.config.mjs`, type-checked rules + layer dependency rules). `lint:fix` applies autofixes.                                                             |
 | `pnpm format` / `format:check` | Prettier over `src/` and `prisma/*.ts` (`.prettierrc.json`).                                                                                                         |

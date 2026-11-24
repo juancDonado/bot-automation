@@ -15,6 +15,7 @@ import { ConversationDetail } from './conversation-detail';
 import { ConversationFilters } from './conversation-filters';
 import { ConversationList } from './conversation-list';
 import { InboxTabs } from './inbox-tabs';
+import { useContactPanelOpen } from './use-contact-panel';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -26,6 +27,7 @@ export function ConversationsPage() {
   const { conversationId } = useParams({ strict: false });
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ConversationFilter>({});
+  const [contactOpen, toggleContact] = useContactPanelOpen();
   const debouncedSearch = useDebounced(search.trim(), SEARCH_DEBOUNCE_MS);
   const effectiveFilter = useMemo<ConversationFilter>(
     () => ({ ...filter, ...(debouncedSearch && { search: debouncedSearch }) }),
@@ -72,7 +74,8 @@ export function ConversationsPage() {
         className={cn(
           'grid gap-3.5 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_1fr]',
           // With a chat open, wide screens also fit the contact panel.
-          conversationId !== undefined && 'xl:grid-cols-[300px_1fr_260px]',
+          conversationId !== undefined &&
+            (contactOpen ? 'xl:grid-cols-[300px_1fr_260px]' : 'xl:grid-cols-[300px_1fr_48px]'),
         )}
       >
         <Card className={cn('overflow-y-auto', conversationId !== undefined && 'hidden lg:block')}>
@@ -104,7 +107,13 @@ export function ConversationsPage() {
         </Card>
         {conversationId === undefined ? null : (
           <Card className="hidden overflow-y-auto xl:block">
-            <ContactPanel key={conversationId} tenantId={tenantId} conversationId={conversationId} />
+            <ContactPanel
+              key={conversationId}
+              tenantId={tenantId}
+              conversationId={conversationId}
+              open={contactOpen}
+              onToggle={toggleContact}
+            />
           </Card>
         )}
       </div>

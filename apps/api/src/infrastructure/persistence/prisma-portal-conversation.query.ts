@@ -71,19 +71,21 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
     if (filter.onlyLeads) {
       where.push({ id: { in: await this.leadConversationIds(tenantId) } });
     }
+    const direction = filter.sort === 'oldest' ? 'asc' : 'desc';
+    const after = direction === 'asc' ? 'gt' : 'lt';
     const cursor = filter.cursor ? decodeConversationCursor(filter.cursor) : null;
     if (cursor) {
       where.push({
         OR: [
-          { lastMessageAt: { lt: cursor.lastMessageAt } },
-          { lastMessageAt: cursor.lastMessageAt, id: { lt: cursor.id } },
+          { lastMessageAt: { [after]: cursor.lastMessageAt } },
+          { lastMessageAt: cursor.lastMessageAt, id: { [after]: cursor.id } },
         ],
       });
     }
 
     const rows = await this.prisma.conversation.findMany({
       where: { AND: where },
-      orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ lastMessageAt: direction }, { id: direction }],
       take: filter.limit + 1,
       include: SUMMARY_INCLUDE,
     });

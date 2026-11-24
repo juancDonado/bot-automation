@@ -21,6 +21,7 @@ export function createConversationsApi(client: ApiClient): ConversationsPort {
         channel: filter.channel,
         onlyLeads: filter.onlyLeads ? true : undefined,
         view: filter.view && filter.view !== 'all' ? filter.view : undefined,
+        sort: filter.sort === 'oldest' ? 'oldest' : undefined,
         cursor,
       }),
     detail: (tenantId, conversationId) => client.get(one(tenantId, conversationId), conversationDetailSchema),

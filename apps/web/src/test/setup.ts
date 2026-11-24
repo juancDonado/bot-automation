@@ -8,6 +8,8 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   cleanup();
+  // Preferences one test saves (panels, alerts) must not leak into the next.
+  localStorage.clear();
 });
 afterAll(() => server.close());
 
