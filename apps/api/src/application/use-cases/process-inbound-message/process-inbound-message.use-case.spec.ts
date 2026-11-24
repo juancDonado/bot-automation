@@ -27,7 +27,7 @@ import { ReplySenderService } from '../../services/reply-sender.service';
 import { ExecuteAIToolCallUseCase } from '../execute-ai-tool-call/execute-ai-tool-call.use-case';
 import { HandOffToHumanUseCase } from '../hand-off-to-human/hand-off-to-human.use-case';
 import { ResolveTenantContextUseCase } from '../resolve-tenant-context/resolve-tenant-context.use-case';
-import { ProcessInboundMessageUseCase } from './process-inbound-message.use-case';
+import { LOOP_EXCEEDED_HANDOFF_REASON, ProcessInboundMessageUseCase } from './process-inbound-message.use-case';
 
 const TENANT_ID = 'tenant_1';
 const CONTACT = { externalId: '5215500000000', displayName: 'Jane Doe' };
@@ -154,6 +154,11 @@ describe('ProcessInboundMessageUseCase', () => {
       aiEngine.decide.mockResolvedValue({ type: 'NO_ACTION', reason: 'test' });
     });
 
+    let startedAt: number;
+    beforeEach(() => {
+      startedAt = Date.now();
+    });
+
     it('opens a new conversation for an unknown contact', async () => {
       const result = await useCase.execute({ message: INBOUND });
 
@@ -162,8 +167,18 @@ describe('ProcessInboundMessageUseCase', () => {
       expect(saved.tenantId).toBe(TENANT_ID);
       expect(saved.externalConversationId).toBe(CONTACT.externalId);
       expect(saved.contact).toEqual(CONTACT);
-      expect(saved.lastMessageAt).toBe(RECEIVED_AT);
+      expect(saved.lastMessageAt.getTime()).toBeGreaterThanOrEqual(startedAt);
       expect(result.conversationId).toBe(saved.id);
+    });
+
+    it('sorts the conversation by when the message arrived, not by the clock of the channel', async () => {
+      // Meta's dashboard samples (and delayed retries) carry old timestamps.
+      const fromThePast = { ...INBOUND, timestamp: new Date('2017-09-08T20:36:28Z') };
+
+      await useCase.execute({ message: fromThePast });
+
+      const saved = conversationRepository.save.mock.calls[0][0];
+      expect(saved.lastMessageAt.getTime()).toBeGreaterThanOrEqual(startedAt);
     });
 
     it('reuses the existing conversation and bumps its last message time', async () => {
@@ -178,7 +193,7 @@ describe('ProcessInboundMessageUseCase', () => {
       );
       const saved = conversationRepository.save.mock.calls[0][0];
       expect(saved.id).toBe('conv_existing');
-      expect(saved.lastMessageAt).toBe(RECEIVED_AT);
+      expect(saved.lastMessageAt.getTime()).toBeGreaterThanOrEqual(startedAt);
       expect(result.conversationId).toBe('conv_existing');
     });
 
@@ -400,7 +415,11 @@ describe('ProcessInboundMessageUseCase', () => {
         ConversationStatus.OPEN,
       );
       expect(handoffNotifier.notify).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'conversation.escalated', conversationId: 'conv_existing' }),
+        expect.objectContaining({
+          type: 'conversation.escalated',
+          conversationId: 'conv_existing',
+          reason: LOOP_EXCEEDED_HANDOFF_REASON,
+        }),
       );
       expect(whatsapp.sendOutbound).not.toHaveBeenCalled();
     });

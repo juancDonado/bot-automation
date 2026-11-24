@@ -12,7 +12,7 @@ import { ErrorState, LoadingState } from '@/ui/components/query-states';
 import { SubscriptionBadge } from '@/ui/components/subscription-badge';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
-import { SELECT_CLASS } from '@/ui/components/ui/field-class';
+import { SelectMenu } from '@/ui/components/ui/select-menu';
 import { Input } from '@/ui/components/ui/input';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { TENANTS_KEY } from '@/ui/query-keys';
@@ -130,14 +130,14 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
               {formError ? <FormAlert>{formError}</FormAlert> : null}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Plan" error={error('planId')}>
-                  <select className={SELECT_CLASS} {...form.register('planId')}>
-                    <option value="">{planList.isPending ? 'Cargando…' : 'Elegí un plan'}</option>
-                    {selectablePlans.map((plan) => (
-                      <option key={plan.id} value={plan.id}>
-                        {plan.name}
-                      </option>
-                    ))}
-                  </select>
+                  <SelectMenu
+                    value={form.watch('planId')}
+                    placeholder={planList.isPending ? 'Cargando…' : 'Elegí un plan'}
+                    options={selectablePlans.map((plan) => ({ value: plan.id, label: plan.name }))}
+                    onChange={(planId) =>
+                      form.setValue('planId', planId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+                    }
+                  />
                 </Field>
                 <Field label="Desde" error={error('startsAt')}>
                   <Input type="date" {...form.register('startsAt')} />

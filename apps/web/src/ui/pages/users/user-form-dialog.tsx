@@ -9,8 +9,8 @@ import { Field } from '@/ui/components/field';
 import { FormAlert } from '@/ui/components/form-alert';
 import { Button } from '@/ui/components/ui/button';
 import { Dialog, DialogActions } from '@/ui/components/ui/dialog';
-import { SELECT_CLASS } from '@/ui/components/ui/field-class';
 import { Input } from '@/ui/components/ui/input';
+import { SelectMenu } from '@/ui/components/ui/select-menu';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
@@ -106,24 +106,25 @@ export function UserFormDialog({ user, isSelf, open, onOpenChange, onCreated, on
           <Input type="email" autoComplete="off" disabled={user !== null} {...form.register('email')} />
         </Field>
         <Field label="Rol" error={error('role')}>
-          <select className={SELECT_CLASS} disabled={isSelf} {...form.register('role')}>
-            {ROLES.map((option) => (
-              <option key={option} value={option}>
-                {ROLE_DESCRIPTION[option]}
-              </option>
-            ))}
-          </select>
+          <SelectMenu
+            disabled={isSelf}
+            value={role}
+            options={ROLES.map((option) => ({ value: option, label: ROLE_DESCRIPTION[option] }))}
+            onChange={(option) => form.setValue('role', option, { shouldDirty: true })}
+          />
         </Field>
         {needsCompany(role) ? (
           <Field label="Empresa" error={error('tenantId')}>
-            <select className={SELECT_CLASS} disabled={isSelf} {...form.register('tenantId')}>
-              <option value="">{companies.isPending ? 'Cargando…' : 'Elegí una empresa'}</option>
-              {companies.data?.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name}
-                </option>
-              ))}
-            </select>
+            <SelectMenu
+              disabled={isSelf}
+              value={form.watch('tenantId')}
+              placeholder={companies.isPending ? 'Cargando…' : 'Elegí una empresa'}
+              searchPlaceholder="Buscar empresa…"
+              options={companies.data?.map((company) => ({ value: company.id, label: company.name })) ?? []}
+              onChange={(tenantId) =>
+                form.setValue('tenantId', tenantId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+              }
+            />
           </Field>
         ) : null}
         <DialogActions>

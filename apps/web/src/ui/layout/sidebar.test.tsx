@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { ADMIN, AGENT, OWNER, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
+import { chooseOption } from '@/test/select-menu';
 
 /** Texts of the links of the main menu, in order. */
 async function menuLinks(): Promise<(string | null)[]> {
@@ -42,7 +43,7 @@ describe('sidebar', () => {
       'Usuarios',
       'Planes',
     ]);
-    await waitFor(() => expect(screen.getByLabelText('Empresa')).toHaveValue('tenant_1'));
+    await waitFor(() => expect(screen.getByLabelText('Empresa')).toHaveTextContent('Casa Nébula'));
   });
 
   it('hides the company sections from the admin until a company is chosen', async () => {
@@ -57,10 +58,7 @@ describe('sidebar', () => {
     signedInAs(ADMIN);
     tenantsAre();
     const app = renderApp('/t/tenant_1/conversations');
-
-    // The companies load after the layout appears.
-    await screen.findByRole('option', { name: 'Dental Sonrisa' });
-    await app.user.selectOptions(screen.getByLabelText('Empresa'), 'Dental Sonrisa');
+    await chooseOption(app.user, await screen.findByLabelText('Empresa'), 'Dental Sonrisa');
 
     await waitFor(() => expect(app.href()).toBe('/t/tenant_2/conversations'));
   });

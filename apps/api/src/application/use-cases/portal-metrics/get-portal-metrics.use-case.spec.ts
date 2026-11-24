@@ -18,7 +18,7 @@ describe('GetPortalMetricsUseCase', () => {
         Promise.resolve(p.from.getTime() === period.from.getTime() ? TOTALS : PREVIOUS),
       ),
       messagesPerDay: jest.fn().mockResolvedValue([]),
-      outcomes: jest.fn().mockResolvedValue({ handedOff: 1, lead: 1, resolvedByBot: 1 }),
+      outcomes: jest.fn().mockResolvedValue({ handedOff: 1, lead: 1, resolvedByBot: 1, other: 0 }),
       perChannel: jest.fn().mockResolvedValue([]),
     };
   });

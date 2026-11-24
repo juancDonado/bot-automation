@@ -3,6 +3,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { ADMIN, aiEngineIs, OWNER, signedInAs, tenantsAre } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
+import { chooseOption } from '@/test/select-menu';
 import { ADMIN_VIEW } from '@/test/subscription-mocks';
 
 const BASE = '/portal/tenants/tenant_1';
@@ -323,7 +324,7 @@ describe('AI engine', () => {
     const app = renderApp('/t/tenant_1/bot?tab=engine');
     const engine = await region('Motor de IA');
 
-    expect(await engine.findByLabelText('Proveedor')).toHaveValue('PLATFORM');
+    expect(await engine.findByLabelText('Proveedor')).toHaveTextContent('Plataforma');
     expect(engine.queryByLabelText('API key')).not.toBeInTheDocument();
     void app;
   });
@@ -339,7 +340,7 @@ describe('AI engine', () => {
     const app = renderApp('/t/tenant_1/bot?tab=engine');
     const engine = await region('Motor de IA');
 
-    await app.user.selectOptions(await engine.findByLabelText('Proveedor'), 'Claude (Anthropic)');
+    await chooseOption(app.user, await engine.findByLabelText('Proveedor'), 'Claude (Anthropic)');
     await app.user.clear(engine.getByLabelText('Modelo'));
     await app.user.type(engine.getByLabelText('Modelo'), 'claude-haiku-5-5');
     await app.user.type(engine.getByLabelText('API key'), 'sk-ant-api03-4321');
@@ -357,7 +358,7 @@ describe('AI engine', () => {
     const app = renderApp('/t/tenant_1/bot?tab=engine');
     const engine = await region('Motor de IA');
 
-    await app.user.selectOptions(await engine.findByLabelText('Proveedor'), 'Ollama');
+    await chooseOption(app.user, await engine.findByLabelText('Proveedor'), 'Ollama');
     await app.user.type(engine.getByLabelText('Modelo'), 'llama3.1');
     await app.user.click(engine.getByRole('button', { name: 'Guardar motor' }));
 
@@ -644,12 +645,9 @@ describe('Probá tu bot', () => {
     const prompt = await region('Prompt del negocio');
     await app.user.clear(prompt.getByLabelText('Prompt'));
     await app.user.type(prompt.getByLabelText('Prompt'), 'Borrador de A');
-
-    await screen.findByRole('option', { name: 'Dental Sonrisa' });
-    await app.user.selectOptions(screen.getByLabelText('Empresa'), 'Dental Sonrisa');
+    await chooseOption(app.user, screen.getByLabelText('Empresa'), 'Dental Sonrisa');
     await waitFor(() => expect(app.href()).toBe('/t/tenant_2/bot'));
-    await screen.findByRole('option', { name: 'Casa Nébula' });
-    await app.user.selectOptions(screen.getByLabelText('Empresa'), 'Casa Nébula');
+    await chooseOption(app.user, screen.getByLabelText('Empresa'), 'Casa Nébula');
     await waitFor(() => expect(app.href()).toBe('/t/tenant_1/bot'));
 
     const box = await region('Probá tu bot');

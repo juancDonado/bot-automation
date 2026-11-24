@@ -70,7 +70,12 @@ export type ConversationTimelineItem =
       readonly countedAsLead: boolean;
       readonly at: Date;
     }
-  | { readonly kind: 'handoff'; readonly at: Date }
+  | {
+      readonly kind: 'handoff';
+      /** Why the bot handed it off; null on hand-offs recorded before reasons were stored. */
+      readonly reason: string | null;
+      readonly at: Date;
+    }
   | {
       readonly kind: 'assignment';
       readonly type: AssignmentEventType;
@@ -91,6 +96,22 @@ export interface ConversationDetail {
   readonly replyWindowEndsAt: Date | null;
   /** Newest AI summary of the conversation, if any. */
   readonly aiSummary: ConversationSummaryRecord | null;
+}
+
+/** What the agent knows about the customer of one conversation (the inbox side panel). */
+export interface ConversationContactProfile {
+  readonly contact: MessageChannelContact;
+  readonly channel: ChannelType;
+  /** When the customer first wrote on this channel (the conversation's start). */
+  readonly firstContactAt: Date;
+  readonly inboundMessages: number;
+  readonly leads: number;
+  /** Data the newest lead-counting tool run captured, as label → value; null without leads. */
+  readonly latestLead: {
+    readonly toolName: string;
+    readonly fields: Readonly<Record<string, string>>;
+    readonly at: Date;
+  } | null;
 }
 
 /** One-line preview of a message for the conversation list. */

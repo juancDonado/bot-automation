@@ -19,8 +19,8 @@ import { ErrorState, LoadingState } from '@/ui/components/query-states';
 import { SecretField } from '@/ui/components/secret-field';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
-import { SELECT_CLASS } from '@/ui/components/ui/field-class';
 import { Input } from '@/ui/components/ui/input';
+import { SelectMenu } from '@/ui/components/ui/select-menu';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { formatDateTime } from '@/ui/lib/format';
 import { aiEngineKey } from '@/ui/query-keys';
@@ -119,13 +119,11 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
         label="Proveedor"
         hint={provider === 'PLATFORM' ? `Usa el modelo de la plataforma (${view.model}).` : undefined}
       >
-        <select className={SELECT_CLASS} {...form.register('provider')}>
-          {AI_PROVIDERS.map((choice) => (
-            <option key={choice} value={choice}>
-              {AI_PROVIDER_LABEL[choice]}
-            </option>
-          ))}
-        </select>
+        <SelectMenu
+          value={provider}
+          options={AI_PROVIDERS.map((choice) => ({ value: choice, label: AI_PROVIDER_LABEL[choice] }))}
+          onChange={(choice) => form.setValue('provider', choice, { shouldDirty: true })}
+        />
       </Field>
 
       {provider !== 'PLATFORM' ? (

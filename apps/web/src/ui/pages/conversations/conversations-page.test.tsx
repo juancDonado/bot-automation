@@ -1,8 +1,17 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
-import { ADMIN, OWNER, conversationCountsAre, signedInAs, tenantsAre } from '@/test/api-mocks';
+import {
+  ADMIN,
+  CONTACT_PROFILE,
+  OWNER,
+  contactProfileIs,
+  conversationCountsAre,
+  signedInAs,
+  tenantsAre,
+} from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderApp } from '@/test/render';
+import { chooseOption } from '@/test/select-menu';
 
 const conversation = (id: string, name: string, extra: object = {}) => ({
   id,
@@ -59,8 +68,8 @@ describe('conversations', () => {
     await app.user.click(screen.getByRole('button', { name: /^Leads/ }));
     await waitFor(() => expect(queries.at(-1)).toEqual({ onlyLeads: 'true' }));
 
-    await app.user.selectOptions(screen.getByLabelText('Estado'), 'Esperando humano');
-    await app.user.selectOptions(screen.getByLabelText('Canal'), 'Instagram');
+    await chooseOption(app.user, screen.getByRole('button', { name: 'Estado' }), 'Esperando humano');
+    await chooseOption(app.user, screen.getByRole('button', { name: 'Canal' }), 'Instagram');
     await waitFor(() =>
       expect(queries.at(-1)).toEqual({ onlyLeads: 'true', status: 'WAITING_HUMAN', channel: 'INSTAGRAM' }),
     );
@@ -147,7 +156,8 @@ describe('conversations', () => {
               sentBy: null,
               at: '2026-11-14T15:20:10.000Z',
             },
-            { kind: 'handoff', at: '2026-11-14T15:21:00.000Z' },
+            { kind: 'handoff', reason: 'Quiere hablar con una persona', at: '2026-11-14T15:21:00.000Z' },
+            { kind: 'handoff', reason: null, at: '2026-11-14T15:22:00.000Z' },
           ],
         }),
       ),
@@ -161,8 +171,45 @@ describe('conversations', () => {
     expect(timeline.getByText('Lead registrado')).toBeInTheDocument();
     expect(timeline.getByText('Tool consultar_stock (falló)')).toBeInTheDocument();
     expect(timeline.getByText('Imagen: Catálogo')).toBeInTheDocument();
+    expect(timeline.getByText('El bot derivó: Quiere hablar con una persona')).toBeInTheDocument();
+    // Hand-offs recorded before reasons were stored keep the plain mark.
     expect(timeline.getByText('Derivada a humano')).toBeInTheDocument();
     expect(app.href()).toBe('/t/tenant_1/conversations/conv_1');
+  });
+
+  it('shows who the customer is next to the chat, with the data of their lead', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [LAURA], nextCursor: null } });
+    server.use(
+      http.get('/portal/tenants/tenant_1/conversations/conv_1', () =>
+        HttpResponse.json({ conversation: { ...LAURA, replyWindowEndsAt: null }, timeline: [] }),
+      ),
+    );
+    contactProfileIs(
+      {
+        ...CONTACT_PROFILE,
+        inboundMessages: 4,
+        leads: 1,
+        latestLead: {
+          toolName: 'registrar_lead',
+          fields: { nombre: 'Laura Gómez', presupuesto: '1200' },
+          at: '2026-11-14T15:21:00.000Z',
+        },
+      },
+      'conv_1',
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_1');
+
+    const panel = within(await screen.findByRole('complementary', { name: 'Datos del contacto' }));
+    expect(await panel.findByText('5219933333333')).toBeInTheDocument();
+    expect(panel.getByText('WhatsApp')).toBeInTheDocument();
+    expect(panel.getByText('Mensajes del cliente').nextSibling).toHaveTextContent('4');
+    expect(panel.getByText('presupuesto').nextSibling).toHaveTextContent('1200');
+
+    // Below 1280 px the same data opens from the chat header.
+    await app.user.click(screen.getByRole('button', { name: 'Contacto' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Contacto' }));
+    expect(await dialog.findByText('presupuesto')).toBeInTheDocument();
   });
 
   it('says so when the conversation does not exist', async () => {
@@ -190,9 +237,7 @@ describe('conversations', () => {
     );
     const app = renderApp('/t/tenant_1/conversations');
     await screen.findByRole('link', { name: /Laura Gómez/ });
-
-    await screen.findByRole('option', { name: 'Dental Sonrisa' });
-    await app.user.selectOptions(screen.getByLabelText('Empresa'), 'Dental Sonrisa');
+    await chooseOption(app.user, screen.getByLabelText('Empresa'), 'Dental Sonrisa');
 
     await waitFor(() => expect(app.href()).toBe('/t/tenant_2/conversations'));
     expect(screen.queryByText('Laura Gómez')).not.toBeInTheDocument();

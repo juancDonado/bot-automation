@@ -79,6 +79,7 @@ describe('PortalInboxUseCase', () => {
     query = {
       list: jest.fn(),
       counts: jest.fn(),
+      contactProfile: jest.fn().mockResolvedValue(null),
       detail: jest.fn().mockResolvedValue(detail(new Date(NOW.getTime() + 20 * HOUR))),
     };
     send = jest.fn().mockResolvedValue({ id: 'm1' });

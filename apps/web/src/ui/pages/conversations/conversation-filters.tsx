@@ -1,8 +1,39 @@
 import { Channel, CHANNEL_LABEL } from '@/domain/channel';
 import { CONVERSATION_STATUS_LABEL, ConversationStatus, type ConversationFilter } from '@/domain/conversation';
-import { SELECT_CLASS } from '@/ui/components/ui/field-class';
+import type { ReactNode } from 'react';
+import { Archive, Bot, CircleCheck, Layers, MessageCircle, UserRound } from 'lucide-react';
 import { Input } from '@/ui/components/ui/input';
-import { cn } from '@/ui/lib/cn';
+import { SelectMenu, type SelectMenuOption } from '@/ui/components/ui/select-menu';
+import { ChannelIcon } from '../channels/channel-icon';
+
+const ALL = 'ALL';
+const ICON = 'h-4 w-4';
+
+const STATUS_ICON: Readonly<Record<ConversationStatus, ReactNode>> = {
+  [ConversationStatus.OPEN]: <MessageCircle className={ICON} aria-hidden />,
+  [ConversationStatus.WAITING_AI]: <Bot className={ICON} aria-hidden />,
+  [ConversationStatus.WAITING_HUMAN]: <UserRound className={ICON} aria-hidden />,
+  [ConversationStatus.CLOSED]: <CircleCheck className={ICON} aria-hidden />,
+  [ConversationStatus.ARCHIVED]: <Archive className={ICON} aria-hidden />,
+};
+
+const STATUS_OPTIONS: readonly SelectMenuOption<ConversationStatus | typeof ALL>[] = [
+  { value: ALL, label: 'Todos los estados', icon: <Layers className={ICON} aria-hidden /> },
+  ...Object.values(ConversationStatus).map((status) => ({
+    value: status,
+    label: CONVERSATION_STATUS_LABEL[status],
+    icon: STATUS_ICON[status],
+  })),
+];
+
+const CHANNEL_OPTIONS: readonly SelectMenuOption<Channel | typeof ALL>[] = [
+  { value: ALL, label: 'Todos los canales', icon: <Layers className={ICON} aria-hidden /> },
+  ...Object.values(Channel).map((channel) => ({
+    value: channel,
+    label: CHANNEL_LABEL[channel],
+    icon: <ChannelIcon channel={channel} size="xs" />,
+  })),
+];
 
 interface ConversationFiltersProps {
   /** Text in the search box (the request waits until the user stops typing). */
@@ -23,36 +54,20 @@ export function ConversationFilters({ search, onSearchChange, filter, onFilterCh
         value={search}
         onChange={(event) => onSearchChange(event.target.value)}
       />
-      <select
+      <SelectMenu
         aria-label="Estado"
-        className={cn(SELECT_CLASS, 'w-auto')}
-        value={filter.status ?? ''}
-        onChange={(event) =>
-          onFilterChange({ ...filter, status: (event.target.value || undefined) as ConversationStatus | undefined })
-        }
-      >
-        <option value="">Todos los estados</option>
-        {Object.values(ConversationStatus).map((status) => (
-          <option key={status} value={status}>
-            {CONVERSATION_STATUS_LABEL[status]}
-          </option>
-        ))}
-      </select>
-      <select
+        className="h-9 w-auto min-w-[190px]"
+        value={filter.status ?? ALL}
+        options={STATUS_OPTIONS}
+        onChange={(status) => onFilterChange({ ...filter, status: status === ALL ? undefined : status })}
+      />
+      <SelectMenu
         aria-label="Canal"
-        className={cn(SELECT_CLASS, 'w-auto')}
-        value={filter.channel ?? ''}
-        onChange={(event) =>
-          onFilterChange({ ...filter, channel: (event.target.value || undefined) as Channel | undefined })
-        }
-      >
-        <option value="">Todos los canales</option>
-        {Object.values(Channel).map((channel) => (
-          <option key={channel} value={channel}>
-            {CHANNEL_LABEL[channel]}
-          </option>
-        ))}
-      </select>
+        className="h-9 w-auto min-w-[170px]"
+        value={filter.channel ?? ALL}
+        options={CHANNEL_OPTIONS}
+        onChange={(channel) => onFilterChange({ ...filter, channel: channel === ALL ? undefined : channel })}
+      />
     </div>
   );
 }

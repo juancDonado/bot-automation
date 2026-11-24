@@ -319,6 +319,8 @@ model ConversationHandoff {
   id             String   @id @default(cuid())
   tenantId       String
   conversationId String
+  /// Why the bot handed it off, shown to the agent; null on rows recorded before it was stored.
+  reason         String?
   createdAt      DateTime @default(now())
 
   @@index([tenantId, createdAt])

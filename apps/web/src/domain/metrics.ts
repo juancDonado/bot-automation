@@ -14,11 +14,15 @@ export interface DailyMessages {
   readonly botReplies: number;
 }
 
-/** How the period's conversations ended. */
+/**
+ * How the period's conversations ended, each counted once: hand-off, lead, resolved by the bot
+ * (it answered and no agent wrote) or other (an agent took it, or the bot never answered).
+ */
 export interface MetricsOutcomes {
   readonly handedOff: number;
   readonly lead: number;
   readonly resolvedByBot: number;
+  readonly other: number;
 }
 
 export interface ChannelMetrics {

@@ -26,11 +26,16 @@ export interface DailyMessages {
   readonly botReplies: number;
 }
 
-/** How the period's conversations ended: hand-off wins over lead, lead over "resolved by the bot". */
+/**
+ * How the period's conversations ended, each counted once: hand-off wins over lead, lead over
+ * the rest. Without either, the bot resolved it only if it answered and no agent wrote; the
+ * remaining ones (an agent took them, or the bot never answered) are `other`.
+ */
 export interface MetricsOutcomes {
   readonly handedOff: number;
   readonly lead: number;
   readonly resolvedByBot: number;
+  readonly other: number;
 }
 
 export interface ChannelMetrics {

@@ -1,4 +1,4 @@
-import type { ConversationDetail, PortalConversationQueryPort } from '../../../domain';
+import type { ConversationContactProfile, ConversationDetail, PortalConversationQueryPort } from '../../../domain';
 import { ChannelType, ConversationStatus, DomainError } from '../../../domain';
 import { ConversationNotFoundError } from '../../errors/application.error';
 import { GetPortalConversationUseCase } from './get-portal-conversation.use-case';
@@ -9,6 +9,7 @@ function mockQuery(): jest.Mocked<PortalConversationQueryPort> {
     list: jest.fn().mockResolvedValue({ items: [], nextCursor: null }),
     detail: jest.fn().mockResolvedValue(null),
     counts: jest.fn(),
+    contactProfile: jest.fn().mockResolvedValue(null),
   };
 }
 
@@ -57,5 +58,23 @@ describe('GetPortalConversationUseCase', () => {
     await expect(new GetPortalConversationUseCase(mockQuery()).execute('tenant_1', 'conv_x')).rejects.toThrow(
       ConversationNotFoundError,
     );
+  });
+
+  it('returns the contact profile of the tenant conversation, or ConversationNotFoundError', async () => {
+    const query = mockQuery();
+    const profile: ConversationContactProfile = {
+      contact: { externalId: '52199', displayName: 'Laura' },
+      channel: ChannelType.WHATSAPP,
+      firstContactAt: new Date(),
+      inboundMessages: 3,
+      leads: 0,
+      latestLead: null,
+    };
+    query.contactProfile.mockResolvedValueOnce(profile);
+    const useCase = new GetPortalConversationUseCase(query);
+
+    await expect(useCase.contactProfile('tenant_1', 'conv_1')).resolves.toBe(profile);
+    expect(query.contactProfile).toHaveBeenCalledWith('tenant_1', 'conv_1');
+    await expect(useCase.contactProfile('tenant_1', 'conv_x')).rejects.toThrow(ConversationNotFoundError);
   });
 });

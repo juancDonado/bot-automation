@@ -68,6 +68,7 @@ describe('SummarizeConversationUseCase', () => {
     query = {
       list: jest.fn(),
       counts: jest.fn(),
+      contactProfile: jest.fn().mockResolvedValue(null),
       detail: jest.fn().mockResolvedValue(detail([message(1, true), message(2, false)])),
     };
     summaries = { save: jest.fn().mockResolvedValue(undefined), latest: jest.fn() };

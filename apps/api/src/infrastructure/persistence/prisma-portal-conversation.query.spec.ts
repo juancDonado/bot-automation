@@ -34,7 +34,11 @@ function prismaMock() {
       findFirst: jest.fn().mockResolvedValue(null),
       count: jest.fn().mockResolvedValue(0),
     },
-    message: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
+    message: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+    },
     aiToolExecutionLog: { findMany: jest.fn().mockResolvedValue([]) },
     conversationHandoff: { findMany: jest.fn().mockResolvedValue([]) },
     conversationAssignmentEvent: { findMany: jest.fn().mockResolvedValue([]) },
@@ -89,11 +93,14 @@ describe('PrismaPortalConversationQuery', () => {
     prisma.aiToolExecutionLog.findMany.mockResolvedValue([
       { toolName: 'registrar_lead', succeeded: true, countedAsLead: true, createdAt: at(1) },
     ]);
-    prisma.conversationHandoff.findMany.mockResolvedValue([{ createdAt: at(2) }]);
+    prisma.conversationHandoff.findMany.mockResolvedValue([
+      { reason: 'Quiere hablar con una persona', createdAt: at(2) },
+    ]);
 
     const detail = await query.detail('tenant_A', 'conv_1');
 
     expect(detail?.timeline.map((item) => item.kind)).toEqual(['message', 'tool', 'handoff', 'message']);
+    expect(detail?.timeline[2]).toEqual({ kind: 'handoff', reason: 'Quiere hablar con una persona', at: at(2) });
     expect(detail?.summary).toMatchObject({ id: 'conv_1', hasLead: true, hasHandoff: true });
     expect(prisma.message.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { conversationId: 'conv_1', tenantId: 'tenant_A' } }),
@@ -303,5 +310,67 @@ describe('PrismaPortalConversationQuery — human inbox', () => {
       requestedByName: 'Ana',
       at: at(9),
     });
+  });
+});
+
+describe('PrismaPortalConversationQuery — contact profile', () => {
+  let prisma: ReturnType<typeof prismaMock>;
+  let query: PrismaPortalConversationQuery;
+
+  beforeEach(() => {
+    prisma = prismaMock();
+    query = new PrismaPortalConversationQuery(prisma as unknown as PrismaService);
+  });
+
+  it('answers null for a conversation of another tenant', async () => {
+    await expect(query.contactProfile('tenant_A', 'conv_x')).resolves.toBeNull();
+    expect(prisma.conversation.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'conv_x', tenantId: 'tenant_A' } }),
+    );
+  });
+
+  it('brings first contact, customer messages and the data of the newest lead as text fields', async () => {
+    prisma.conversation.findFirst.mockResolvedValue(conversationRow('conv_1'));
+    prisma.message.count.mockResolvedValue(4);
+    prisma.aiToolExecutionLog.findMany.mockResolvedValue([
+      {
+        toolName: 'registrar_lead',
+        arguments: { nombre: 'Laura', presupuesto: 1200, urgente: true, extra: { zona: 'norte' }, vacio: null },
+        createdAt: at(30),
+      },
+      { toolName: 'registrar_lead', arguments: { nombre: 'Laura G' }, createdAt: at(10) },
+    ]);
+
+    const profile = await query.contactProfile('tenant_A', 'conv_1');
+
+    expect(profile).toEqual({
+      contact: { externalId: '52199', displayName: 'Laura Gómez' },
+      channel: 'WHATSAPP',
+      firstContactAt: T0,
+      inboundMessages: 4,
+      leads: 2,
+      latestLead: {
+        toolName: 'registrar_lead',
+        fields: { nombre: 'Laura', presupuesto: '1200', urgente: 'sí', extra: '{"zona":"norte"}' },
+        at: at(30),
+      },
+    });
+    expect(prisma.message.count).toHaveBeenCalledWith({
+      where: { tenantId: 'tenant_A', conversationId: 'conv_1', direction: 'INBOUND' },
+    });
+    expect(prisma.aiToolExecutionLog.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 'tenant_A', conversationId: 'conv_1', countedAsLead: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+    );
+  });
+
+  it('has no lead data when no tool counted as lead', async () => {
+    prisma.conversation.findFirst.mockResolvedValue(conversationRow('conv_1'));
+
+    const profile = await query.contactProfile('tenant_A', 'conv_1');
+
+    expect(profile).toMatchObject({ leads: 0, latestLead: null });
   });
 });

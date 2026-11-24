@@ -62,7 +62,11 @@ describe('HandOffToHumanUseCase', () => {
       reason: 'wants a person',
     });
     expect(handoffs.record).toHaveBeenCalledTimes(1);
-    expect(handoffs.record).toHaveBeenCalledWith({ tenantId: 'tenant_1', conversationId: 'conv_1' });
+    expect(handoffs.record).toHaveBeenCalledWith({
+      tenantId: 'tenant_1',
+      conversationId: 'conv_1',
+      reason: 'wants a person',
+    });
   });
 
   it('does nothing (no save, no second notice) when a human already owns it', async () => {

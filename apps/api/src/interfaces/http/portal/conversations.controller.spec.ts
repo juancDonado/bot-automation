@@ -12,13 +12,15 @@ import { ConversationsController } from './conversations.controller';
 
 describe('ConversationsController', () => {
   let list: { execute: jest.Mock };
+  let get: { execute: jest.Mock; contactProfile: jest.Mock };
   let controller: ConversationsController;
 
   beforeEach(() => {
     list = { execute: jest.fn().mockResolvedValue({ items: [], nextCursor: null }) };
+    get = { execute: jest.fn(), contactProfile: jest.fn() };
     controller = new ConversationsController(
       list as unknown as ListPortalConversationsUseCase,
-      { execute: jest.fn() } as unknown as GetPortalConversationUseCase,
+      get as unknown as GetPortalConversationUseCase,
       {} as unknown as PortalInboxUseCase,
       {} as unknown as CountPortalConversationsUseCase,
       {} as unknown as RequestConversationSummaryUseCase,
@@ -67,6 +69,28 @@ describe('ConversationsController', () => {
     const body = await controller.list('tenant_1', {}, VIEWER);
 
     expect(body.conversations[0].lastMessageAt).toBe('2026-11-12T10:00:00.000Z');
+  });
+  it('serves the contact profile with ISO dates', async () => {
+    get.contactProfile.mockResolvedValue({
+      contact: { externalId: '52199', displayName: 'Laura' },
+      channel: ChannelType.WHATSAPP,
+      firstContactAt: new Date('2026-11-01T10:00:00Z'),
+      inboundMessages: 2,
+      leads: 1,
+      latestLead: { toolName: 'registrar_lead', fields: { nombre: 'Laura' }, at: new Date('2026-11-02T10:00:00Z') },
+    });
+
+    await expect(controller.contact('tenant_1', 'conv_1')).resolves.toEqual({
+      contact: {
+        contact: { externalId: '52199', displayName: 'Laura' },
+        channel: ChannelType.WHATSAPP,
+        firstContactAt: '2026-11-01T10:00:00.000Z',
+        inboundMessages: 2,
+        leads: 1,
+        latestLead: { toolName: 'registrar_lead', fields: { nombre: 'Laura' }, at: '2026-11-02T10:00:00.000Z' },
+      },
+    });
+    expect(get.contactProfile).toHaveBeenCalledWith('tenant_1', 'conv_1');
   });
 });
 

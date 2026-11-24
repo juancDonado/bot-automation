@@ -50,7 +50,7 @@ const timelineItemSchema = z.discriminatedUnion('kind', [
     countedAsLead: z.boolean(),
     at: isoDate,
   }),
-  z.object({ kind: z.literal('handoff'), at: isoDate }),
+  z.object({ kind: z.literal('handoff'), reason: z.string().nullable(), at: isoDate }),
   z.object({
     kind: z.literal('assignment'),
     type: z.enum(['TAKEN', 'TRANSFERRED', 'RELEASED']),
@@ -98,3 +98,16 @@ export const conversationDetailSchema = z
 export const sentMessageSchema = z
   .object({ message: timelineItemSchema })
   .transform(({ message }) => toTimelineItem(message));
+
+export const contactProfileResponseSchema = z
+  .object({
+    contact: z.object({
+      contact: z.object({ externalId: z.string(), displayName: z.string().nullable() }),
+      channel: channelSchema,
+      firstContactAt: isoDate,
+      inboundMessages: z.number(),
+      leads: z.number(),
+      latestLead: z.object({ toolName: z.string(), fields: z.record(z.string()), at: isoDate }).nullable(),
+    }),
+  })
+  .transform(({ contact }) => contact);
