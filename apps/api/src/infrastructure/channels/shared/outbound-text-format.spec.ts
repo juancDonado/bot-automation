@@ -52,4 +52,10 @@ describe('outbound text format', () => {
 
     expect(sentBody()).toMatchObject({ message: { text: 'Tu pedido ORD-1001 llega mañana hoy' } });
   });
+
+  it('calls a Graph API version Meta still supports', async () => {
+    await new WhatsAppChannelAdapter().sendOutbound(message(ChannelType.WHATSAPP), context(ChannelType.WHATSAPP));
+
+    expect((fetchMock.mock.calls[0] as [string])[0]).toBe('https://graph.facebook.com/v25.0/phone_1/messages');
+  });
 });

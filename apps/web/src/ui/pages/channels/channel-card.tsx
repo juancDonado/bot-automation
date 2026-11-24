@@ -77,7 +77,7 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
     mutationFn: (isActive: boolean) => channels.setActive(tenantId, view.channel, isActive),
     onSuccess: store,
   });
-  const test = useMutation({ mutationFn: () => channels.test(tenantId, view.channel), onSettled: showCredentials });
+  const test = useMutation({ mutationFn: () => channels.test(tenantId, view.channel) });
 
   const submit = form.handleSubmit((values) => {
     setFormError(null);
@@ -109,14 +109,6 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
           {...form.register(field.key)}
         />
       ))}
-      {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
-      {test.data ? (
-        test.data.ok ? (
-          <FormAlert tone="info">Conexión correcta</FormAlert>
-        ) : (
-          <FormAlert>Meta respondió: {test.data.reason}</FormAlert>
-        )
-      ) : null}
     </form>
   );
 
@@ -189,6 +181,14 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
             {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
           </span>
         </div>
+        {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
+        {test.data ? (
+          test.data.ok ? (
+            <FormAlert tone="info">Conexión correcta</FormAlert>
+          ) : (
+            <FormAlert>Meta respondió: {test.data.reason}</FormAlert>
+          )
+        ) : null}
       </footer>
     </Card>
   );

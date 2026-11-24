@@ -10,6 +10,7 @@ import {
   Query,
   Req,
   UnauthorizedException,
+  HttpCode,
 } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
@@ -61,6 +62,7 @@ export class WebhooksController {
 
   /** Fast path: verify, normalize, enqueue — never blocks on tenant lookup, AI or channel I/O. */
   @Post()
+  @HttpCode(200)
   async receive(
     @Param('channel') channelParam: string,
     @Param('tenantId') tenantId: string,
