@@ -44,6 +44,7 @@ function toolSchema(requireSecret: boolean) {
       .max(MAX_TOOL_TIMEOUT_MS, `Entre ${MIN_TOOL_TIMEOUT_MS} y ${MAX_TOOL_TIMEOUT_MS}`),
     isActive: z.boolean(),
     countsAsLead: z.boolean(),
+    readOnly: z.boolean(),
   });
 }
 type ToolForm = z.infer<ReturnType<typeof toolSchema>>;
@@ -59,6 +60,7 @@ function formValues(tool: Tool | null): ToolForm {
         timeoutMs: tool.timeoutMs,
         isActive: tool.isActive,
         countsAsLead: tool.countsAsLead,
+        readOnly: tool.readOnly,
       }
     : {
         name: '',
@@ -69,6 +71,7 @@ function formValues(tool: Tool | null): ToolForm {
         timeoutMs: DEFAULT_TOOL_TIMEOUT_MS,
         isActive: true,
         countsAsLead: false,
+        readOnly: false,
       };
 }
 
@@ -84,6 +87,7 @@ function toInput(values: ToolForm): Partial<ToolInput> {
     timeoutMs: values.timeoutMs,
     isActive: values.isActive,
     countsAsLead: values.countsAsLead,
+    readOnly: values.readOnly,
   };
 }
 
@@ -176,6 +180,13 @@ export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormD
               {...form.register('countsAsLead')}
             />
             Cuenta como lead
+          </label>
+          <label
+            className="flex items-center gap-2"
+            title="Solo lee datos (por ejemplo, buscar en el catálogo): Prueba tu bot la ejecuta de verdad en vez de simularla."
+          >
+            <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" {...form.register('readOnly')} />
+            Solo consulta
           </label>
         </div>
         <DialogActions>

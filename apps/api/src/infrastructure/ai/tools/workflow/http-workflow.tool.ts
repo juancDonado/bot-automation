@@ -63,9 +63,12 @@ export function workflowIdempotencyKey(call: AIToolCall, context: AIToolExecutio
 export class HttpWorkflowTool implements AIToolHandlerPort {
   readonly definition: AIToolDefinition;
   readonly countsAsLead: boolean;
+  /** A read-only workflow (catalog search) runs for real in the bot playground. */
+  readonly sideEffects: boolean;
 
   constructor(private readonly config: WorkflowToolConfig) {
     this.countsAsLead = config.countsAsLead;
+    this.sideEffects = !config.readOnly;
     this.definition = {
       name: config.name,
       description: config.description,

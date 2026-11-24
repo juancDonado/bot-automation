@@ -11,6 +11,8 @@ export interface ToolInput {
   readonly timeoutMs: number;
   readonly isActive: boolean;
   readonly countsAsLead: boolean;
+  /** Only reads data: the bot playground runs it for real. */
+  readonly readOnly: boolean;
 }
 
 export const TOOL_NAME_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -28,4 +30,6 @@ export interface ToolView {
   readonly timeoutMs: number;
   readonly isActive: boolean;
   readonly countsAsLead: boolean;
+  /** Only reads data: the bot playground runs it for real. */
+  readonly readOnly: boolean;
 }

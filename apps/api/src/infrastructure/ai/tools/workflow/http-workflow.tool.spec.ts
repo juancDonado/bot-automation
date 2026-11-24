@@ -11,6 +11,7 @@ const CONFIG: WorkflowToolConfig = {
   webhookSecret: 'test_secret',
   timeoutMs: 5000,
   countsAsLead: true,
+  readOnly: false,
 };
 
 const CONTEXT: AIToolExecutionContext = {
@@ -40,6 +41,11 @@ describe('HttpWorkflowTool', () => {
   it('reports whether its runs count as a lead, from the stored config', () => {
     expect(tool.countsAsLead).toBe(true);
     expect(new HttpWorkflowTool({ ...CONFIG, countsAsLead: false }).countsAsLead).toBe(false);
+  });
+
+  it('is simulated in the bot playground unless the company marked it read-only', () => {
+    expect(tool.sideEffects).toBe(true);
+    expect(new HttpWorkflowTool({ ...CONFIG, readOnly: true }).sideEffects).toBe(false);
   });
 
   it('exposes the stored name, description and schema to the LLM', () => {

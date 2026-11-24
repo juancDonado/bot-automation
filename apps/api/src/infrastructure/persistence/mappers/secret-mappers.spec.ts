@@ -44,6 +44,7 @@ describe('secrets read from the database', () => {
       timeoutMs: 10000,
       isActive: true,
       countsAsLead: true,
+      readOnly: false,
       createdAt: NOW,
       updatedAt: NOW,
     };
@@ -86,6 +87,7 @@ describe('secrets read from the database', () => {
         timeoutMs: 10000,
         isActive: true,
         countsAsLead: true,
+        readOnly: false,
         createdAt: NOW,
         updatedAt: NOW,
       },

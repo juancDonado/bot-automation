@@ -23,6 +23,7 @@ function ToolItem({ tool, onEdit, onRemove }: { tool: Tool; onEdit: () => void; 
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm font-medium">{tool.name}</span>
           {tool.countsAsLead ? <Badge tone="accent">Lead</Badge> : null}
+          {tool.readOnly ? <Badge>Solo consulta</Badge> : null}
           <ActiveBadge isActive={tool.isActive} />
         </div>
         <p className="mt-0.5 truncate text-sm text-muted-foreground" title={tool.description}>

@@ -158,6 +158,8 @@ model TenantWorkflowTool {
   isActive         Boolean  @default(true)
   /// Successful runs of this tool count as a lead in the portal metrics.
   countsAsLead     Boolean  @default(false)
+  /// Only reads data (a catalog search): "Prueba tu bot" runs it for real instead of simulating it.
+  readOnly         Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

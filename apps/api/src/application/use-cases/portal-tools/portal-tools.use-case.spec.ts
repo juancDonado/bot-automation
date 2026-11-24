@@ -15,6 +15,7 @@ const INPUT: ToolInput = {
   timeoutMs: 10_000,
   isActive: true,
   countsAsLead: true,
+  readOnly: false,
 };
 
 const VIEW: ToolView = { id: 'tool_1', ...INPUT, webhookSecret: undefined, webhookSecretMasked: '••••' } as ToolView;

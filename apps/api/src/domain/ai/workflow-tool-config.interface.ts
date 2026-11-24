@@ -13,4 +13,6 @@ export interface WorkflowToolConfig {
   readonly timeoutMs: number;
   /** Successful runs count as a lead in the portal metrics. */
   readonly countsAsLead: boolean;
+  /** Only reads data: the bot playground runs it for real instead of simulating it. */
+  readonly readOnly: boolean;
 }
