@@ -10,6 +10,8 @@ export interface SessionView {
   readonly mustChangePassword: boolean;
   /** null = the portal follows the browser language. */
   readonly locale: PortalLocale | null;
+  /** On shift: automatic assignment may give them conversations. */
+  readonly isAvailable: boolean;
 }
 
 export function toSessionView(user: User): SessionView {
@@ -21,5 +23,6 @@ export function toSessionView(user: User): SessionView {
     tenantId: user.tenantId,
     mustChangePassword: user.mustChangePassword,
     locale: user.locale,
+    isAvailable: user.isAvailable,
   };
 }

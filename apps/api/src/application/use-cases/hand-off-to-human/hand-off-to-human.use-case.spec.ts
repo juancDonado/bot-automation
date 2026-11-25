@@ -1,10 +1,12 @@
 import type {
+  AutoAssignmentQueryPort,
+  ConversationAssignmentEventRepositoryPort,
   ConversationHandoffRepositoryPort,
   ConversationRepositoryPort,
   HandoffNotifierPort,
   SummaryQueuePort,
 } from '../../../domain';
-import { ChannelType, Conversation, ConversationStatus } from '../../../domain';
+import { AssignmentEventType, ChannelType, Conversation, ConversationStatus } from '../../../domain';
 import { HandOffToHumanUseCase } from './hand-off-to-human.use-case';
 
 const CONTACT = { externalId: '5215500000000', displayName: 'Jane Doe' };
@@ -26,7 +28,10 @@ describe('HandOffToHumanUseCase', () => {
   let notifier: jest.Mocked<HandoffNotifierPort>;
   let handoffs: jest.Mocked<ConversationHandoffRepositoryPort>;
   let summaryQueue: jest.Mocked<SummaryQueuePort>;
+  let autoAssignment: jest.Mocked<AutoAssignmentQueryPort>;
+  let events: jest.Mocked<ConversationAssignmentEventRepositoryPort>;
   let useCase: HandOffToHumanUseCase;
+  const NOW = new Date('2026-11-25T15:00:00Z');
 
   beforeEach(() => {
     repository = {
@@ -40,7 +45,21 @@ describe('HandOffToHumanUseCase', () => {
     notifier = { notify: jest.fn().mockResolvedValue(undefined) };
     handoffs = { record: jest.fn().mockResolvedValue(undefined) };
     summaryQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
-    useCase = new HandOffToHumanUseCase(repository, notifier, handoffs, summaryQueue);
+    autoAssignment = {
+      isEnabled: jest.fn().mockResolvedValue(false),
+      setEnabled: jest.fn(),
+      candidates: jest.fn().mockResolvedValue([]),
+    };
+    events = { save: jest.fn().mockResolvedValue(undefined) };
+    useCase = new HandOffToHumanUseCase(
+      repository,
+      notifier,
+      handoffs,
+      summaryQueue,
+      autoAssignment,
+      events,
+      () => NOW,
+    );
   });
 
   it('moves the conversation to WAITING_HUMAN and notifies the business with the reason', async () => {
@@ -144,5 +163,70 @@ describe('HandOffToHumanUseCase', () => {
     summaryQueue.enqueue.mockReturnValue(new Promise<void>(() => undefined));
 
     await expect(useCase.execute('conv_1', 'x')).resolves.toEqual({ outcome: 'HANDED_OFF' });
+  });
+
+  describe('automatic assignment', () => {
+    const JUAN = { userId: 'u_juan', name: 'Juan', openConversations: 0, lastAssignedAt: null };
+
+    beforeEach(() => {
+      repository.findById.mockResolvedValue(conversationIn(ConversationStatus.OPEN));
+      autoAssignment.isEnabled.mockResolvedValue(true);
+      autoAssignment.candidates.mockResolvedValue([
+        { userId: 'u_ana', name: 'Ana', openConversations: 2, lastAssignedAt: null },
+        JUAN,
+      ]);
+    });
+
+    it('gives the conversation to the available person with the fewest open ones, and marks it', async () => {
+      await expect(useCase.execute('conv_1', 'wants a person')).resolves.toEqual({ outcome: 'HANDED_OFF' });
+
+      expect(autoAssignment.candidates).toHaveBeenCalledWith('tenant_1');
+      const [assigned, expectedAssignee] = repository.assignIfUnchanged.mock.calls[0];
+      expect(assigned).toMatchObject({ assignedUserId: 'u_juan', status: ConversationStatus.WAITING_HUMAN });
+      expect(assigned.assignedAt).toEqual(NOW);
+      expect(expectedAssignee).toBeNull();
+      expect(events.save).toHaveBeenCalledWith({
+        tenantId: 'tenant_1',
+        conversationId: 'conv_1',
+        type: AssignmentEventType.AUTO_ASSIGNED,
+        actorUserId: 'u_juan',
+        actorName: 'Juan',
+        fromName: null,
+        at: NOW,
+      });
+    });
+
+    it('leaves it for whoever takes it when the company has it turned off', async () => {
+      autoAssignment.isEnabled.mockResolvedValue(false);
+
+      await useCase.execute('conv_1', 'wants a person');
+
+      expect(autoAssignment.candidates).not.toHaveBeenCalled();
+      expect(repository.assignIfUnchanged).not.toHaveBeenCalled();
+    });
+
+    it('leaves it unassigned when nobody is available', async () => {
+      autoAssignment.candidates.mockResolvedValue([]);
+
+      await useCase.execute('conv_1', 'wants a person');
+
+      expect(repository.assignIfUnchanged).not.toHaveBeenCalled();
+      expect(events.save).not.toHaveBeenCalled();
+    });
+
+    it('does not mark it when someone took it meanwhile', async () => {
+      repository.assignIfUnchanged.mockResolvedValue(false);
+
+      await useCase.execute('conv_1', 'wants a person');
+
+      expect(events.save).not.toHaveBeenCalled();
+    });
+
+    it('never fails the hand-off because the assignment failed', async () => {
+      autoAssignment.candidates.mockRejectedValue(new Error('database down'));
+
+      await expect(useCase.execute('conv_1', 'wants a person')).resolves.toEqual({ outcome: 'HANDED_OFF' });
+      expect(notifier.notify).toHaveBeenCalled();
+    });
   });
 });

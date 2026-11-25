@@ -3,7 +3,12 @@ import { JwtService } from '@nestjs/jwt';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { ChangePasswordUseCase, LoginUseCase, SetUserLocaleUseCase } from '../../../application';
+import {
+  ChangePasswordUseCase,
+  LoginUseCase,
+  SetUserAvailabilityUseCase,
+  SetUserLocaleUseCase,
+} from '../../../application';
 import { PORTAL_LOCALES, type User } from '../../../domain';
 import { CurrentUser } from './current-user.decorator';
 import { parseInput } from './parse-input.util';
@@ -17,7 +22,10 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(1).max(256),
 });
 
-const preferencesSchema = z.object({ locale: z.enum(PORTAL_LOCALES).nullable() }).strict();
+const preferencesSchema = z
+  .object({ locale: z.enum(PORTAL_LOCALES).nullable().optional(), isAvailable: z.boolean().optional() })
+  .strict()
+  .refine((body) => body.locale !== undefined || body.isAvailable !== undefined, 'Nothing to change.');
 
 @PortalController('portal/auth')
 export class AuthController {
@@ -25,6 +33,7 @@ export class AuthController {
     private readonly loginUseCase: LoginUseCase,
     private readonly changePasswordUseCase: ChangePasswordUseCase,
     private readonly setUserLocale: SetUserLocaleUseCase,
+    private readonly setUserAvailability: SetUserAvailabilityUseCase,
     private readonly jwt: JwtService,
   ) {}
 
@@ -53,13 +62,16 @@ export class AuthController {
     return { user: toSessionView(user) };
   }
 
-  /** The signed-in user's own preferences: today only the portal language (null = the browser's). */
+  /** The signed-in user's own preferences: the portal language (null = the browser's) and being on shift. */
   @Patch('me')
   @PortalAccess('tenant.read')
   @AllowPendingPasswordChange()
   async updateMe(@CurrentUser() user: User, @Body() body: unknown): Promise<{ user: SessionView }> {
-    const { locale } = parseInput(preferencesSchema, body);
-    return { user: toSessionView(await this.setUserLocale.execute(user.id, locale)) };
+    const { locale, isAvailable } = parseInput(preferencesSchema, body);
+    let updated = user;
+    if (isAvailable !== undefined) updated = await this.setUserAvailability.execute(user.id, isAvailable);
+    if (locale !== undefined) updated = await this.setUserLocale.execute(user.id, locale);
+    return { user: toSessionView(updated) };
   }
 
   @Post('change-password')

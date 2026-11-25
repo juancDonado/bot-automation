@@ -18,6 +18,7 @@ export function toDomainUser(row: PrismaUser): User {
     sessionVersion: row.sessionVersion,
     lastLoginAt: row.lastLoginAt,
     locale: isPortalLocale(row.locale) ? row.locale : null,
+    isAvailable: row.isAvailable,
     createdAt: row.createdAt,
   });
 }

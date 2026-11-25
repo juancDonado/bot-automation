@@ -29,6 +29,8 @@ export interface UserProps {
   readonly lastLoginAt: Date | null;
   /** Portal language the user chose; null = follow the browser. */
   readonly locale: PortalLocale | null;
+  /** On shift: automatic assignment may give them conversations. Absent = not available. */
+  readonly isAvailable?: boolean;
   readonly createdAt: Date;
 }
 
@@ -91,6 +93,10 @@ export class User {
 
   get lastLoginAt(): Date | null {
     return this.props.lastLoginAt;
+  }
+
+  get isAvailable(): boolean {
+    return this.props.isAvailable ?? false;
   }
 
   get locale(): PortalLocale | null {

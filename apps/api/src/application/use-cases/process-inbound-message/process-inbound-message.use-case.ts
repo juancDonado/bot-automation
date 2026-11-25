@@ -28,7 +28,7 @@ import {
   MESSAGE_REPOSITORY_PORT,
 } from '../../ports/injection-tokens';
 import { ExecuteAIToolCallUseCase } from '../execute-ai-tool-call/execute-ai-tool-call.use-case';
-import { HandOffToHumanUseCase } from '../hand-off-to-human/hand-off-to-human.use-case';
+import { ESCALATE_TO_HUMAN_TOOL, HandOffToHumanUseCase } from '../hand-off-to-human/hand-off-to-human.use-case';
 import { ResolveTenantContextUseCase } from '../resolve-tenant-context/resolve-tenant-context.use-case';
 import type { ProcessInboundMessageInput } from './process-inbound-message.input';
 import type { ProcessInboundMessageResult } from './process-inbound-message.result';
@@ -116,6 +116,9 @@ export class ProcessInboundMessageUseCase {
       inboundExternalMessageId: message.externalMessageId,
     };
 
+    // Set when the bot hands the conversation off in this turn: its goodbye must still go out,
+    // even if the hand-off assigned the conversation to someone right away.
+    let handedOff = false;
     const { decision, loopExceeded } = await this.botTurn.run({
       tenantId: tenantContext.tenantId,
       conversationId: conversation.id,
@@ -123,7 +126,11 @@ export class ProcessInboundMessageUseCase {
       history: await this.buildHistory(conversation.id),
       incomingMessage: message,
       tools,
-      executeTool: (call) => this.executeAIToolCall.execute(call, toolContext),
+      executeTool: async (call) => {
+        const result = await this.executeAIToolCall.execute(call, toolContext);
+        if (result.toolName === ESCALATE_TO_HUMAN_TOOL && result.succeeded) handedOff = true;
+        return result;
+      },
     });
 
     if (loopExceeded || decision.type === 'TOOL_CALL') {
@@ -143,10 +150,10 @@ export class ProcessInboundMessageUseCase {
     // A blank reply is no reply: the channel would reject it and the job would retry it for nothing.
     if (decision.type === 'MESSAGE' && decision.content.trim()) {
       // A person may have taken the conversation from the portal while the AI was thinking:
-      // the customer must not get the bot's answer on top of theirs. Taking always assigns it;
-      // a hand-off of the bot in this same turn leaves it unassigned and its goodbye must go out.
+      // the customer must not get the bot's answer on top of theirs. Unless the bot itself
+      // handed it off in this turn: then this answer is its goodbye.
       const latest = await this.conversationRepository.findById(conversation.id);
-      if (latest?.isAwaitingHuman && latest.assignedUserId !== null) {
+      if (latest?.isAwaitingHuman && !handedOff) {
         return {
           conversationId: conversation.id,
           outcome: 'AWAITING_HUMAN',
@@ -154,8 +161,7 @@ export class ProcessInboundMessageUseCase {
         };
       }
       await this.replySender.send(tenantContext, conversation, decision.content, message.externalMessageId);
-      // Unassigned and waiting for a human: the bot handed it off in this turn (it was not waiting when the job began).
-      if (latest?.isAwaitingHuman) await this.tellWhenTheTeamIsBack(tenantContext, conversation);
+      if (handedOff) await this.tellWhenTheTeamIsBack(tenantContext, conversation);
       return { conversationId: conversation.id, outcome: 'REPLIED' };
     }
 

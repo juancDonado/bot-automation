@@ -69,6 +69,7 @@ describe('secrets read from the database', () => {
         timeZone: 'America/Bogota',
         businessHours: null,
         outOfHoursMessage: null,
+        autoAssign: false,
         createdAt: NOW,
         updatedAt: NOW,
         channelConfigs: [{ channel: 'WHATSAPP' }],

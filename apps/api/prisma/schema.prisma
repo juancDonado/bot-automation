@@ -69,6 +69,8 @@ model Tenant {
   /// What the customer reads when the bot hands off out of hours; `{{apertura}}`
   /// becomes the next opening. Null = the default text.
   outOfHoursMessage    String?
+  /// On a hand-off, give the conversation to the available member with the lightest load.
+  autoAssign           Boolean  @default(false)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
@@ -139,6 +141,8 @@ model User {
   lastLoginAt        DateTime?
   /// Portal language the user chose ("es" | "en"); null = follow the browser.
   locale             String?
+  /// Turned on by the user while on shift: only available members get conversations automatically.
+  isAvailable        Boolean   @default(false)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -286,6 +290,8 @@ enum AssignmentEventType {
   TAKEN
   TRANSFERRED
   RELEASED
+  /// The bot handed it off and the tenant's automatic assignment picked the agent.
+  AUTO_ASSIGNED
 }
 
 /// Who took, transferred or released a conversation in the portal (human

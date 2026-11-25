@@ -6,7 +6,7 @@ import type {
   AIToolExecutionResult,
   AIToolHandlerPort,
 } from '../../../domain';
-import { HandOffToHumanUseCase } from '../../../application';
+import { ESCALATE_TO_HUMAN_TOOL, HandOffToHumanUseCase } from '../../../application';
 
 /**
  * Second business tool: hands the conversation off to a human agent through
@@ -18,7 +18,7 @@ import { HandOffToHumanUseCase } from '../../../application';
 @Injectable()
 export class EscalateToHumanTool implements AIToolHandlerPort {
   readonly definition: AIToolDefinition = {
-    name: 'escalate_to_human',
+    name: ESCALATE_TO_HUMAN_TOOL,
     description:
       'Hands the conversation off to a human agent; the bot stops answering this customer afterwards. ' +
       'Use it ONLY when the customer explicitly asks to talk to a person, or has a problem (complaint, ' +

@@ -18,6 +18,7 @@ import {
   TENANT_REPOSITORY_PORT,
   USER_REPOSITORY_PORT,
   WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT,
+  AUTO_ASSIGNMENT_QUERY_PORT,
   BUSINESS_HOURS_REPOSITORY_PORT,
   QUICK_REPLY_REPOSITORY_PORT,
   WORKFLOW_TOOL_CONFIG_REPOSITORY_PORT,
@@ -42,6 +43,7 @@ import { PrismaTenantAdminRepository } from './prisma-tenant-admin.repository';
 import { PrismaTenantRepository } from './prisma-tenant.repository';
 import { PrismaUserRepository } from './prisma-user.repository';
 import { PrismaWorkflowToolAdminRepository } from './prisma-workflow-tool-admin.repository';
+import { PrismaAutoAssignmentQuery } from './prisma-auto-assignment.query';
 import { PrismaBusinessHoursRepository } from './prisma-business-hours.repository';
 import { PrismaQuickReplyRepository } from './prisma-quick-reply.repository';
 import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-config.repository';
@@ -68,6 +70,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     { provide: WORKFLOW_TOOL_ADMIN_REPOSITORY_PORT, useClass: PrismaWorkflowToolAdminRepository },
     { provide: QUICK_REPLY_REPOSITORY_PORT, useClass: PrismaQuickReplyRepository },
     { provide: BUSINESS_HOURS_REPOSITORY_PORT, useClass: PrismaBusinessHoursRepository },
+    { provide: AUTO_ASSIGNMENT_QUERY_PORT, useClass: PrismaAutoAssignmentQuery },
     { provide: PLAN_REPOSITORY_PORT, useClass: PrismaPlanRepository },
     { provide: SUBSCRIPTION_REPOSITORY_PORT, useClass: PrismaSubscriptionRepository },
   ],
@@ -93,6 +96,7 @@ import { PrismaWorkflowToolConfigRepository } from './prisma-workflow-tool-confi
     PLAN_REPOSITORY_PORT,
     SUBSCRIPTION_REPOSITORY_PORT,
     BUSINESS_HOURS_REPOSITORY_PORT,
+    AUTO_ASSIGNMENT_QUERY_PORT,
   ],
 })
 export class PersistenceModule {}
