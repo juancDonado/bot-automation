@@ -147,13 +147,13 @@ describe('change password', () => {
     signedInAs(TEMPORARY);
     server.use(
       http.post('/portal/auth/change-password', () =>
-        HttpResponse.json({ message: 'The new password must be different from the current one.' }, { status: 400 }),
+        HttpResponse.json({ code: 'PASSWORD_UNCHANGED', message: 'The new password was refused.' }, { status: 400 }),
       ),
     );
     const app = renderApp('/change-password');
 
     await fill(app, 'una-clave-bien-larga', 'una-clave-bien-larga');
 
-    expect(await screen.findByText('The new password must be different from the current one.')).toBeInTheDocument();
+    expect(await screen.findByText('La nueva contraseña debe ser distinta de la actual.')).toBeInTheDocument();
   });
 });

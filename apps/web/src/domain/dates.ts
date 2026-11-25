@@ -1,20 +1,6 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Subscription and payment dates are calendar days stored at UTC midnight, so
- * they are shown and computed in UTC: the day never shifts with the browser's zone.
- */
-const UTC_DAY = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'UTC',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
-
-/** `31/12/2026` for a UTC calendar day. */
-export function formatUtcDay(date: Date): string {
-  return UTC_DAY.format(date);
-}
+/** Calendar-day arithmetic; days are stored at UTC midnight (`formatUtcDay` in `ui/lib/format` shows them). */
 
 export function startOfUtcDay(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));

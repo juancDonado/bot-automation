@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '@/application/errors';
 import { QUICK_REPLY_TITLE_MAX, type QuickReply, type QuickReplyInput } from '@/domain/quick-reply';
 import { Field } from '@/ui/components/field';
 import { FormAlert } from '@/ui/components/form-alert';
@@ -10,6 +9,7 @@ import { Button } from '@/ui/components/ui/button';
 import { Input } from '@/ui/components/ui/input';
 import { Textarea } from '@/ui/components/ui/textarea';
 import { cn } from '@/ui/lib/cn';
+import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { quickRepliesKey } from './use-quick-replies';
 
@@ -184,12 +184,7 @@ function QuickReplyForm({
       reply ? quickReplies.update(tenantId, reply.id, input) : quickReplies.create(tenantId, input),
     onSuccess: onDone,
   });
-  const error =
-    save.error instanceof ApiError && save.error.message
-      ? save.error.message
-      : save.isError
-        ? t('conversations.quickReplies.saveFailed')
-        : null;
+  const error = save.isError ? apiErrorMessage(save.error, t('conversations.quickReplies.saveFailed')) : null;
 
   return (
     <form

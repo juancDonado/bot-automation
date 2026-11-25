@@ -67,7 +67,6 @@ export function PlanFormDialog({ plan, open, onOpenChange }: PlanFormDialogProps
       setFormError(
         applyApiError(error, form.setError, {
           fields: ['name', 'monthlyPrice', 'currency', 'description'],
-          conflict: t('plans.nameTaken'),
         }),
       ),
   });

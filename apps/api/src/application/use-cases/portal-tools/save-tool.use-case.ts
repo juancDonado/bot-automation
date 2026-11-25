@@ -17,7 +17,7 @@ export class SaveToolUseCase {
 
   async create(tenantId: string, input: ToolInput): Promise<ToolView> {
     this.validate(input);
-    if (!input.webhookSecret.trim()) throw new DomainError('webhookSecret cannot be empty.');
+    if (!input.webhookSecret.trim()) throw new DomainError('INVALID_INPUT', 'webhookSecret cannot be empty.');
     if (!(await this.tenants.findById(tenantId))) throw new TenantNotFoundError(tenantId);
     return this.tools.create(tenantId, { ...input, webhookSecret: input.webhookSecret.trim() });
   }
@@ -37,23 +37,29 @@ export class SaveToolUseCase {
   private validate(input: Partial<ToolInput>): void {
     if (input.name !== undefined) {
       if (!TOOL_NAME_PATTERN.test(input.name)) {
-        throw new DomainError('The tool name may only use letters, digits, _ and - (1 to 64 characters).');
+        throw new DomainError(
+          'INVALID_INPUT',
+          'The tool name may only use letters, digits, _ and - (1 to 64 characters).',
+        );
       }
       if (this.registry.builtInToolNames().includes(input.name)) {
-        throw new DomainError(`"${input.name}" is a built-in tool name.`);
+        throw new DomainError('TOOL_NAME_RESERVED', `"${input.name}" is a built-in tool name.`, { name: input.name });
       }
     }
     if (input.description !== undefined && !input.description.trim()) {
-      throw new DomainError('The tool description cannot be empty.');
+      throw new DomainError('INVALID_INPUT', 'The tool description cannot be empty.');
     }
     if (input.parametersSchema !== undefined && input.parametersSchema.type !== 'object') {
-      throw new DomainError('parametersSchema must be a JSON Schema with type "object".');
+      throw new DomainError('INVALID_INPUT', 'parametersSchema must be a JSON Schema with type "object".');
     }
     if (
       input.timeoutMs !== undefined &&
       (input.timeoutMs < MIN_TOOL_TIMEOUT_MS || input.timeoutMs > MAX_TOOL_TIMEOUT_MS)
     ) {
-      throw new DomainError(`timeoutMs must be between ${MIN_TOOL_TIMEOUT_MS} and ${MAX_TOOL_TIMEOUT_MS}.`);
+      throw new DomainError(
+        'INVALID_INPUT',
+        `timeoutMs must be between ${MIN_TOOL_TIMEOUT_MS} and ${MAX_TOOL_TIMEOUT_MS}.`,
+      );
     }
   }
 }

@@ -21,7 +21,13 @@ export class ManageQuickRepliesUseCase {
   async create(tenantId: string, input: QuickReplyInput): Promise<QuickReply> {
     const clean = validated(input);
     if ((await this.replies.count(tenantId)) >= MAX_QUICK_REPLIES_PER_TENANT) {
-      throw new DomainError(`Una empresa puede tener hasta ${MAX_QUICK_REPLIES_PER_TENANT} respuestas rápidas.`);
+      throw new DomainError(
+        'QUICK_REPLY_LIMIT',
+        `A company can have at most ${MAX_QUICK_REPLIES_PER_TENANT} quick replies.`,
+        {
+          max: MAX_QUICK_REPLIES_PER_TENANT,
+        },
+      );
     }
     return this.replies.create(tenantId, clean);
   }
@@ -41,10 +47,10 @@ function validated(input: QuickReplyInput): QuickReplyInput {
   const title = input.title.trim();
   const body = input.body.trim();
   if (!title || title.length > QUICK_REPLY_TITLE_MAX) {
-    throw new DomainError(`El título debe tener entre 1 y ${QUICK_REPLY_TITLE_MAX} caracteres.`);
+    throw new DomainError('INVALID_INPUT', `The title must have 1 to ${QUICK_REPLY_TITLE_MAX} characters.`);
   }
   if (!body || body.length > QUICK_REPLY_BODY_MAX) {
-    throw new DomainError(`El texto debe tener entre 1 y ${QUICK_REPLY_BODY_MAX} caracteres.`);
+    throw new DomainError('INVALID_INPUT', `The text must have 1 to ${QUICK_REPLY_BODY_MAX} characters.`);
   }
   return { title, body };
 }

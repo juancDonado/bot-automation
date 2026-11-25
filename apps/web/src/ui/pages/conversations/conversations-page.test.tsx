@@ -350,10 +350,7 @@ describe('human inbox', () => {
     detailIs(held({ id: OWNER.id, name: OWNER.name }));
     server.use(
       http.post('/portal/tenants/tenant_1/conversations/conv_2/messages', () =>
-        HttpResponse.json(
-          { message: 'El canal no aceptó el mensaje. Intenta de nuevo en unos minutos.' },
-          { status: 502 },
-        ),
+        HttpResponse.json({ code: 'CHANNEL_REJECTED', message: 'The channel rejected the message.' }, { status: 502 }),
       ),
     );
     const app = renderApp('/t/tenant_1/conversations/conv_2');
@@ -536,16 +533,13 @@ describe('human inbox', () => {
       const { app } = attendedByMe();
       server.use(
         http.post('/portal/tenants/tenant_1/conversations/conv_2/suggest-reply', () =>
-          HttpResponse.json(
-            { message: 'No pudimos sugerir una respuesta: el motor de IA no está disponible, probá en unos minutos.' },
-            { status: 502 },
-          ),
+          HttpResponse.json({ code: 'AI_ENGINE_UNAVAILABLE', message: 'Could not suggest a reply.' }, { status: 502 }),
         ),
       );
 
       await app.user.click(await screen.findByRole('button', { name: 'Sugerir con IA' }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('el motor de IA no está disponible');
+      expect(await screen.findByRole('alert')).toHaveTextContent('El motor de IA no está disponible');
     });
   });
 });
@@ -616,14 +610,14 @@ describe('AI summary', () => {
     detailWith(null);
     server.use(
       http.post('/portal/tenants/tenant_1/conversations/conv_2/summary', () =>
-        HttpResponse.json({ message: 'No pudimos resumir la conversación: timeout' }, { status: 502 }),
+        HttpResponse.json({ code: 'AI_ENGINE_UNAVAILABLE', message: 'Could not summarize.' }, { status: 502 }),
       ),
     );
     const app = renderApp('/t/tenant_1/conversations/conv_2');
 
     await app.user.click(await screen.findByRole('button', { name: 'Resumir con IA' }));
 
-    expect(await screen.findByText('No pudimos resumir la conversación: timeout')).toBeInTheDocument();
+    expect(await screen.findByText('El motor de IA no está disponible. Intenta en unos minutos.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Resumir con IA' })).toBeEnabled();
   });
 });

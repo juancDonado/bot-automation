@@ -5,8 +5,7 @@ import {
   type PortalConversationQueryPort,
   type TenantAdminRepositoryPort,
 } from '../../../domain';
-import { ConversationNotFoundError, NothingToSummarizeError } from '../../errors/application.error';
-import { ENGINE_MISCONFIGURED, ENGINE_UNAVAILABLE } from '../../errors/engine-messages';
+import { ConversationNotFoundError, engineFailureCause, NothingToSummarizeError } from '../../errors/application.error';
 import { ReplySuggestionFailedError } from '../../errors/portal.errors';
 import { PORTAL_CONVERSATION_QUERY_PORT, TENANT_ADMIN_REPOSITORY_PORT } from '../../ports/injection-tokens';
 import { AiEngineResolver } from '../../services/ai-engine-resolver.service';
@@ -19,7 +18,6 @@ export const SUGGESTION_CONTEXT_MESSAGES = 30;
 export const SUGGESTION_MAX_CHARS = 4096;
 
 const CLOSING = 'Escribí la próxima respuesta del agente al cliente.';
-const NO_TEXT = 'el motor de IA no devolvió una sugerencia, probá de nuevo.';
 
 /**
  * Drafts the agent's next reply with the company's own engine and business prompt. Never runs
@@ -55,13 +53,13 @@ export class SuggestReplyUseCase {
         incomingMessage: standInIncoming(tenantId, detail, lastCustomer, 'suggestion'),
       });
       const text = decision.type === 'MESSAGE' ? decision.content.trim().slice(0, SUGGESTION_MAX_CHARS).trim() : '';
-      if (!text) throw new ReplySuggestionFailedError(NO_TEXT);
+      if (!text) throw new ReplySuggestionFailedError('AI_EMPTY_ANSWER');
       return text;
     } catch (error) {
       if (error instanceof AIEngineError) {
         // The raw provider error stays in the log: agents only see what to do about it.
         this.logger.warn(`Reply suggestion for conversation ${conversationId} failed: ${error.message}`);
-        throw new ReplySuggestionFailedError(error.retryable ? ENGINE_UNAVAILABLE : ENGINE_MISCONFIGURED);
+        throw new ReplySuggestionFailedError(engineFailureCause(error.retryable));
       }
       throw error;
     }

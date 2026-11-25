@@ -18,6 +18,7 @@ import {
   PORTAL_CONTROLLER_KEY,
   PORTAL_PUBLIC_KEY,
 } from './portal-access.decorator';
+import { errorBody } from './error-body';
 import { readSessionClaims } from './session-cookie';
 
 /**
@@ -44,7 +45,7 @@ export class PortalAccessGuard implements CanActivate {
     }
     const actions = this.reflector.get<PortalAction[] | undefined>(PORTAL_ACCESS_KEY, context.getHandler());
     if (!actions) {
-      throw new ForbiddenException('This portal endpoint declares no access rule.');
+      throw new ForbiddenException(errorBody('FORBIDDEN', 'This portal endpoint declares no access rule.'));
     }
 
     const request = context.switchToHttp().getRequest<PortalRequest>();
@@ -52,17 +53,14 @@ export class PortalAccessGuard implements CanActivate {
 
     const allowPending = this.reflector.get<boolean>(PORTAL_ALLOW_PENDING_PASSWORD_KEY, context.getHandler());
     if (user.mustChangePassword && !allowPending) {
-      throw new ForbiddenException({
-        code: 'PASSWORD_CHANGE_REQUIRED',
-        message: 'Change your temporary password first.',
-      });
+      throw new ForbiddenException(errorBody('PASSWORD_CHANGE_REQUIRED', 'Change your temporary password first.'));
     }
     if (!actions.every((action) => canPerform(user.role, action))) {
-      throw new ForbiddenException('Your role cannot perform this action.');
+      throw new ForbiddenException(errorBody('FORBIDDEN', 'Your role cannot perform this action.'));
     }
     const tenantId = (request.params as Record<string, string | undefined>).tenantId;
     if (tenantId !== undefined && !user.isPlatformAdmin && !user.belongsTo(tenantId)) {
-      throw new NotFoundException(`Tenant "${tenantId}" was not found.`);
+      throw new NotFoundException(errorBody('COMPANY_NOT_FOUND', `Tenant "${tenantId}" was not found.`));
     }
 
     request.portalUser = user;
@@ -72,13 +70,13 @@ export class PortalAccessGuard implements CanActivate {
   private async authenticate(request: PortalRequest): Promise<User> {
     const claims = await readSessionClaims(request, this.jwt);
     if (!claims) {
-      throw new UnauthorizedException('Sign in to use the portal.');
+      throw new UnauthorizedException(errorBody('SESSION_INVALID', 'Sign in to use the portal.'));
     }
     try {
       return await this.resolveSessionUser.execute(claims.sub, claims.sv);
     } catch (error) {
       if (error instanceof SessionInvalidError) {
-        throw new UnauthorizedException(error.message);
+        throw new UnauthorizedException(errorBody(error.code, error.message));
       }
       throw error;
     }

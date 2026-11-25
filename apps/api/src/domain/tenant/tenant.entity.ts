@@ -12,7 +12,7 @@ export class Tenant {
 
   static create(props: TenantProps): Tenant {
     if (!props.name.trim()) {
-      throw new DomainError('Tenant name must not be empty.');
+      throw new DomainError('INVALID_INPUT', 'Tenant name must not be empty.');
     }
     return new Tenant(props);
   }

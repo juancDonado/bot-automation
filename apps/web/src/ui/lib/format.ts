@@ -1,8 +1,8 @@
 import { currentLanguage, i18n } from '@/ui/i18n/i18n';
 
-/** Number and date conventions of the language on screen (Spanish keeps `1.284` and `14/11`). */
+/** Number and date conventions of the language on screen (Spanish follows Colombia: `1.284`, `14/11`). */
 function intlLocale(): string {
-  return currentLanguage() === 'en' ? 'en-US' : 'es-AR';
+  return currentLanguage() === 'en' ? 'en-US' : 'es-CO';
 }
 
 /** `1.284` (`1,284` in English). */
@@ -26,6 +26,29 @@ export function formatSeconds(seconds: number): string {
   if (rounded < 60) return `${rounded} s`;
   const rest = rounded % 60;
   return rest === 0 ? `${Math.floor(rounded / 60)} min` : `${Math.floor(rounded / 60)} min ${rest} s`;
+}
+
+/**
+ * `31/12/2026` (`12/31/2026` in English). Subscription and payment dates are calendar days stored
+ * at UTC midnight, so they are shown in UTC: the day never shifts with the browser's zone.
+ */
+export function formatUtcDay(date: Date): string {
+  return new Intl.DateTimeFormat(intlLocale(), {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+}
+
+/** `US$ 49,90` (`$49.90` in English) for a decimal string amount. Only for display. */
+export function formatMoney(amount: string, currency: string): string {
+  try {
+    return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency }).format(Number(amount));
+  } catch {
+    // Unknown currency code: show it as written rather than fail the screen.
+    return `${currency} ${amount}`;
+  }
 }
 
 /** `14/11` for a `YYYY-MM-DD` day. */

@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { MetricsPeriod } from '../../../domain';
+import { errorBody } from './error-body';
 
 export const MAX_METRICS_RANGE_DAYS = 366;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -45,7 +46,7 @@ function zoneOffsetMs(instant: number, tz: string): number {
 export function zonedDayStart(day: string, tz: string): Date {
   const midnight = utcMidnight(day);
   if (midnight === null) {
-    throw new BadRequestException(`"${day}" is not a valid YYYY-MM-DD date.`);
+    throw invalidPeriod(`"${day}" is not a valid YYYY-MM-DD date.`);
   }
   // Two passes: the offset at the guess may differ from the offset at the answer around DST changes.
   let instant = midnight - zoneOffsetMs(midnight, tz);
@@ -68,19 +69,23 @@ export function calendarDays(from: string, to: string): string[] {
 /** Inclusive local days `from`..`to` in `tz` → [from, to) UTC period. 400 on any invalid input. */
 export function parseMetricsPeriod(input: { from: string; to: string; tz: string }): MetricsPeriod {
   if (!isValidTimeZone(input.tz)) {
-    throw new BadRequestException(`"${input.tz}" is not a valid IANA time zone.`);
+    throw invalidPeriod(`"${input.tz}" is not a valid IANA time zone.`);
   }
   const fromDay = utcMidnight(input.from);
   const toDay = utcMidnight(input.to);
   if (fromDay === null || toDay === null) {
-    throw new BadRequestException('"from" and "to" must be valid YYYY-MM-DD dates.');
+    throw invalidPeriod('"from" and "to" must be valid YYYY-MM-DD dates.');
   }
   if (fromDay > toDay) {
-    throw new BadRequestException('"from" must not be after "to".');
+    throw invalidPeriod('"from" must not be after "to".');
   }
   if ((toDay - fromDay) / DAY_MS + 1 > MAX_METRICS_RANGE_DAYS) {
-    throw new BadRequestException(`The period can span at most ${MAX_METRICS_RANGE_DAYS} days.`);
+    throw invalidPeriod(`The period can span at most ${MAX_METRICS_RANGE_DAYS} days.`);
   }
   const dayAfterTo = new Date(toDay + DAY_MS).toISOString().slice(0, 10);
   return { from: zonedDayStart(input.from, input.tz), to: zonedDayStart(dayAfterTo, input.tz), tz: input.tz };
+}
+
+function invalidPeriod(message: string): BadRequestException {
+  return new BadRequestException(errorBody('INVALID_PERIOD', message));
 }

@@ -39,16 +39,16 @@ export class User {
   static create(props: UserProps): User {
     const email = normalizeEmail(props.email);
     if (!email.includes('@')) {
-      throw new DomainError('User email must be a valid address.');
+      throw new DomainError('INVALID_INPUT', 'User email must be a valid address.');
     }
     if (!props.name.trim()) {
-      throw new DomainError('User name must not be empty.');
+      throw new DomainError('INVALID_INPUT', 'User name must not be empty.');
     }
     if (props.role === UserRole.PLATFORM_ADMIN && props.tenantId !== null) {
-      throw new DomainError('A platform admin must not belong to a tenant.');
+      throw new DomainError('INVALID_INPUT', 'A platform admin must not belong to a tenant.');
     }
     if (props.role !== UserRole.PLATFORM_ADMIN && !props.tenantId) {
-      throw new DomainError('A tenant owner or agent must belong to a tenant.');
+      throw new DomainError('INVALID_INPUT', 'A tenant owner or agent must belong to a tenant.');
     }
     return new User({ ...props, email, name: props.name.trim() });
   }

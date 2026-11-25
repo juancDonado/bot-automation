@@ -104,7 +104,7 @@ export class Conversation {
 
   transitionTo(nextStatus: ConversationStatus): Conversation {
     if (!this.canTransitionTo(nextStatus)) {
-      throw new DomainError(`Illegal conversation transition: ${this.props.status} -> ${nextStatus}.`);
+      throw new DomainError('INVALID_INPUT', `Illegal conversation transition: ${this.props.status} -> ${nextStatus}.`);
     }
     return new Conversation({ ...this.props, status: nextStatus });
   }

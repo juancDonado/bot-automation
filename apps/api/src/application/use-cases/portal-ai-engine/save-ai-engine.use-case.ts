@@ -25,8 +25,6 @@ export interface SaveAiEngineInput {
   readonly apiKey?: string;
 }
 
-const REQUIRED = 'Completá este campo';
-
 /**
  * Sets a tenant's own AI engine, or goes back to the platform one (`PLATFORM`). The key is
  * write-only: left empty it keeps the stored one, but never across providers — a key for
@@ -53,7 +51,7 @@ export class SaveAiEngineUseCase {
 
     const provider = input.provider;
     const model = input.model?.trim() ?? '';
-    if (!model) throw new AiEngineConfigInvalidError('model', REQUIRED);
+    if (!model) throw new AiEngineConfigInvalidError('model', 'REQUIRED');
 
     const baseUrl = await this.checkBaseUrl(provider, input.baseUrl?.trim() || null);
     const apiKey = await this.keyToStore(tenantId, provider, baseUrl, input.apiKey?.trim() || undefined);
@@ -65,12 +63,12 @@ export class SaveAiEngineUseCase {
 
   private async checkBaseUrl(provider: AiProvider, baseUrl: string | null): Promise<string | null> {
     if (!providerNeedsBaseUrl(provider)) {
-      if (baseUrl !== null) throw new AiEngineConfigInvalidError('baseUrl', 'Este proveedor no usa URL base');
+      if (baseUrl !== null) throw new AiEngineConfigInvalidError('baseUrl', 'BASE_URL_NOT_USED');
       return null;
     }
-    if (baseUrl === null) throw new AiEngineConfigInvalidError('baseUrl', REQUIRED);
+    if (baseUrl === null) throw new AiEngineConfigInvalidError('baseUrl', 'REQUIRED');
     if (!(await this.baseUrlPolicy.isAllowed(baseUrl))) {
-      throw new AiEngineConfigInvalidError('baseUrl', 'La URL tiene que ser https:// y pública');
+      throw new AiEngineConfigInvalidError('baseUrl', 'BASE_URL_NOT_PUBLIC_HTTPS');
     }
     return baseUrl;
   }
@@ -90,7 +88,7 @@ export class SaveAiEngineUseCase {
     const sameServer = stored !== null && stored.provider === provider && stored.baseUrl === baseUrl;
     const keepsStored = sameServer && stored.apiKey !== null;
     if (keepsStored) return undefined;
-    if (providerNeedsApiKey(provider)) throw new AiEngineConfigInvalidError('apiKey', REQUIRED);
+    if (providerNeedsApiKey(provider)) throw new AiEngineConfigInvalidError('apiKey', 'REQUIRED');
     return null;
   }
 }

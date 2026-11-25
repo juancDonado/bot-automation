@@ -86,7 +86,6 @@ export function UserFormDialog({ user, isSelf, open, onOpenChange, onCreated, on
       setFormError(
         applyApiError(error, form.setError, {
           fields: ['name', 'email', 'role', 'tenantId'],
-          conflict: t('users.form.emailTaken'),
         }),
       ),
   });

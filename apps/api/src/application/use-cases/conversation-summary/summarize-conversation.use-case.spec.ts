@@ -148,9 +148,7 @@ describe('SummarizeConversationUseCase', () => {
     const error = (await run().catch((caught: unknown) => caught)) as SummaryFailedError;
 
     expect(error).toBeInstanceOf(SummaryFailedError);
-    expect(error.message).toBe(
-      'No pudimos resumir la conversación: revisá la configuración del motor de IA de la empresa.',
-    );
+    expect(error.code).toBe('AI_ENGINE_MISCONFIGURED');
     expect(error.message).not.toContain('invalid api key');
     expect(error.retryable).toBe(false);
   });
@@ -160,9 +158,8 @@ describe('SummarizeConversationUseCase', () => {
 
     const error = (await run().catch((caught: unknown) => caught)) as SummaryFailedError;
 
-    expect(error.message).toBe(
-      'No pudimos resumir la conversación: el motor de IA no está disponible, probá en unos minutos.',
-    );
+    expect(error.code).toBe('AI_ENGINE_UNAVAILABLE');
+    expect(error.message).not.toContain('sk-live-123');
     expect(error.retryable).toBe(true);
   });
 

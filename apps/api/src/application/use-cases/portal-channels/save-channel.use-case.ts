@@ -47,7 +47,7 @@ export class SaveChannelUseCase {
     for (const field of fields.public) {
       const value = input.publicFields[field];
       if (value === undefined) continue;
-      if (value.trim() === '') throw new DomainError(`${field} cannot be empty.`);
+      if (value.trim() === '') throw new DomainError('INVALID_INPUT', `${field} cannot be empty.`);
       credentials[field] = value.trim();
     }
     for (const field of fields.secret) {
@@ -56,7 +56,10 @@ export class SaveChannelUseCase {
     }
 
     const missing = [...fields.public, ...fields.secret].filter((field) => !credentials[field]);
-    if (missing.length > 0) throw new DomainError(`Missing ${channel} credentials: ${missing.join(', ')}.`);
+    if (missing.length > 0)
+      throw new DomainError('CHANNEL_CREDENTIALS_MISSING', `Missing ${channel} credentials: ${missing.join(', ')}.`, {
+        fields: missing.join(', '),
+      });
     credentials[VERIFY_TOKEN_FIELD] ??= this.generator.verifyToken();
 
     await this.configs.upsert(tenantId, channel, credentials);
@@ -66,5 +69,5 @@ export class SaveChannelUseCase {
 
 function assertOnlyKnownFields(values: Readonly<Record<string, string>>, allowed: readonly string[], channel: string) {
   const unknown = Object.keys(values).filter((field) => !allowed.includes(field));
-  if (unknown.length > 0) throw new DomainError(`Unknown ${channel} fields: ${unknown.join(', ')}.`);
+  if (unknown.length > 0) throw new DomainError('INVALID_INPUT', `Unknown ${channel} fields: ${unknown.join(', ')}.`);
 }

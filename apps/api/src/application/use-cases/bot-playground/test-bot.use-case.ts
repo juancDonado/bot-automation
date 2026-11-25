@@ -11,9 +11,8 @@ import {
   systemClock,
   type TenantRepositoryPort,
 } from '../../../domain';
-import { BotTestFailedError, TenantNotFoundError } from '../../errors/application.error';
+import { BotTestFailedError, engineFailureCause, TenantNotFoundError } from '../../errors/application.error';
 import { BOT_TEST_EXCHANGE_REPOSITORY_PORT, CLOCK, TENANT_REPOSITORY_PORT } from '../../ports/injection-tokens';
-import { ENGINE_MISCONFIGURED, ENGINE_UNAVAILABLE } from '../../errors/engine-messages';
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
 import { BotTurnService } from '../../services/bot-turn.service';
 import { SandboxToolExecutor } from '../../services/sandbox-tool-executor';
@@ -80,7 +79,7 @@ export class TestBotUseCase {
     } catch (error) {
       if (error instanceof AIEngineError) {
         this.logger.warn(`Playground of tenant ${input.tenantId} failed: ${error.message}`);
-        throw new BotTestFailedError(error.retryable ? ENGINE_UNAVAILABLE : ENGINE_MISCONFIGURED);
+        throw new BotTestFailedError(engineFailureCause(error.retryable));
       }
       throw error;
     }

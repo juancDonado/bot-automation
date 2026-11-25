@@ -144,7 +144,10 @@ describe('channels', () => {
     channelsAre();
     server.use(
       http.put(`${BASE}/WHATSAPP`, () =>
-        HttpResponse.json({ message: 'phoneNumberId cannot be empty.' }, { status: 400 }),
+        HttpResponse.json(
+          { code: 'CHANNEL_CREDENTIALS_MISSING', message: 'Missing.', params: { fields: 'phoneNumberId' } },
+          { status: 400 },
+        ),
       ),
     );
     const app = renderApp('/t/tenant_1/channels');
@@ -153,7 +156,7 @@ describe('channels', () => {
     await app.user.type(whatsapp.getByLabelText('App secret'), 'x');
     await app.user.click(whatsapp.getByRole('button', { name: 'Guardar' }));
 
-    expect(await whatsapp.findByRole('alert')).toHaveTextContent('phoneNumberId cannot be empty.');
+    expect(await whatsapp.findByRole('alert')).toHaveTextContent('Faltan credenciales: phoneNumberId');
   });
 
   it('tests the connection and says what Meta answered', async () => {

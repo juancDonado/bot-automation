@@ -27,7 +27,8 @@ export class SetSubscriptionUseCase {
   ) {}
 
   async execute(tenantId: string, input: SubscriptionInput): Promise<SubscriptionDetails> {
-    if (input.expiresAt <= input.startsAt) throw new DomainError('expiresAt must be after startsAt.');
+    if (input.expiresAt <= input.startsAt)
+      throw new DomainError('END_BEFORE_START', 'expiresAt must be after startsAt.');
     if (!(await this.tenants.findById(tenantId))) throw new TenantNotFoundError(tenantId);
     if (!(await this.plans.find(input.planId))) throw new PlanNotFoundError(input.planId);
     return toSubscriptionDetails(await this.subscriptions.upsert(tenantId, input), this.summarizer);
