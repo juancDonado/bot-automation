@@ -14,6 +14,7 @@ const ROW: PrismaUser = {
   sessionVersion: 3,
   lastLoginAt: new Date('2026-11-01T00:00:00Z'),
   locale: 'en',
+  isAvailable: true,
   createdAt: new Date('2026-10-01T00:00:00Z'),
   updatedAt: new Date('2026-11-01T00:00:00Z'),
 };
@@ -29,6 +30,7 @@ describe('toDomainUser', () => {
     expect(user.role).toBe(UserRole.TENANT_AGENT);
     expect(user.tenantId).toBe('tenant_1');
     expect(user.isActive).toBe(false);
+    expect(user.isAvailable).toBe(true);
     expect(user.mustChangePassword).toBe(true);
     expect(user.sessionVersion).toBe(3);
     expect(user.lastLoginAt).toEqual(new Date('2026-11-01T00:00:00Z'));

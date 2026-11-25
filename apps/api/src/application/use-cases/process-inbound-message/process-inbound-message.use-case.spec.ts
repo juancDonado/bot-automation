@@ -67,6 +67,11 @@ const INBOUND: NormalizedMessage = {
   timestamp: RECEIVED_AT,
 };
 
+const ESCALATE_CALL: AIDecisionResult = {
+  type: 'TOOL_CALL',
+  toolCalls: [{ id: 'call_esc', name: 'escalate_to_human', arguments: { reason: 'Quiere un asesor' } }],
+};
+
 const TOOL_CALL: AIDecisionResult = {
   type: 'TOOL_CALL',
   toolCalls: [{ id: 'call_1', name: 'get_order_status', arguments: { orderId: 'ORD-1234' } }],
@@ -136,7 +141,17 @@ describe('ProcessInboundMessageUseCase', () => {
       }),
     };
 
-    const toolRegistry = new AiToolHandlerRegistryService([getOrderStatus], {
+    // Stands in for escalate_to_human: the hand-off itself is the test's findById answer.
+    const escalate: jest.Mocked<AIToolHandlerPort> = {
+      definition: { name: 'escalate_to_human', description: 'Hands off.', parametersSchema: {} },
+      execute: jest.fn().mockResolvedValue({
+        toolCallId: 'call_esc',
+        toolName: 'escalate_to_human',
+        succeeded: true,
+        output: { escalated: true },
+      }),
+    };
+    const toolRegistry = new AiToolHandlerRegistryService([getOrderStatus, escalate], {
       toolsFor: jest.fn().mockResolvedValue([]),
     });
     useCase = new ProcessInboundMessageUseCase(
@@ -147,6 +162,13 @@ describe('ProcessInboundMessageUseCase', () => {
         handoffNotifier,
         { record: jest.fn().mockResolvedValue(undefined) },
         { enqueue: jest.fn().mockResolvedValue(undefined) },
+        // Automatic assignment is off here: HandOffToHumanUseCase's own spec covers it.
+        {
+          isEnabled: jest.fn().mockResolvedValue(false),
+          setEnabled: jest.fn(),
+          candidates: jest.fn().mockResolvedValue([]),
+        },
+        { save: jest.fn().mockResolvedValue(undefined) },
       ),
       new ReplySenderService(new ChannelAdapterRegistryService([whatsapp]), messageRepository),
       toolRegistry,
@@ -233,7 +255,7 @@ describe('ProcessInboundMessageUseCase', () => {
       conversationId: 'conv_existing',
       systemPrompt: 'You are Acme support.',
       history: [{ role: 'USER', content: '¿Dónde está mi pedido ORD-1234?' }],
-      availableTools: [getOrderStatus.definition],
+      availableTools: [getOrderStatus.definition, expect.objectContaining({ name: 'escalate_to_human' })],
       incomingMessage: INBOUND,
     });
   });
@@ -258,8 +280,11 @@ describe('ProcessInboundMessageUseCase', () => {
     }
 
     it('sends the goodbye of the bot that handed the conversation off in this same turn', async () => {
-      // The tool moved it to WAITING_HUMAN with nobody assigned: the customer must still read the bot.
-      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: REPLY_TEXT });
+      // The hand-off moved it to WAITING_HUMAN and assigned it to an available agent: the customer
+      // must still read the bot's goodbye.
+      aiEngine.decide
+        .mockResolvedValueOnce(ESCALATE_CALL)
+        .mockResolvedValueOnce({ type: 'MESSAGE', content: REPLY_TEXT });
       conversationRepository.findById.mockImplementation((id: string) =>
         Promise.resolve(
           Conversation.create({
@@ -270,7 +295,7 @@ describe('ProcessInboundMessageUseCase', () => {
             contact: CONTACT,
             status: ConversationStatus.WAITING_HUMAN,
             lastMessageAt: RECEIVED_AT,
-          }),
+          }).assignTo('u_ana', RECEIVED_AT),
         ),
       );
 
@@ -456,7 +481,7 @@ describe('ProcessInboundMessageUseCase', () => {
 
     it('tells when the team is back after the goodbye of a bot that handed off out of hours', async () => {
       tenantRepository.findChannelContext.mockResolvedValue(OUT_OF_HOURS_CONTEXT);
-      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
+      aiEngine.decide.mockResolvedValueOnce(ESCALATE_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
       handedOffNow();
 
       await useCase.execute({ message: INBOUND });
@@ -466,7 +491,7 @@ describe('ProcessInboundMessageUseCase', () => {
 
     it('says nothing more within the hours of the team', async () => {
       tenantRepository.findChannelContext.mockResolvedValue(IN_HOURS_CONTEXT);
-      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
+      aiEngine.decide.mockResolvedValueOnce(ESCALATE_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
       handedOffNow();
 
       await useCase.execute({ message: INBOUND });
@@ -497,7 +522,7 @@ describe('ProcessInboundMessageUseCase', () => {
 
     it('never fails the job because the out-of-hours message could not go out', async () => {
       tenantRepository.findChannelContext.mockResolvedValue(OUT_OF_HOURS_CONTEXT);
-      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
+      aiEngine.decide.mockResolvedValueOnce(ESCALATE_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
       handedOffNow();
       whatsapp.sendOutbound
         .mockResolvedValueOnce({ externalMessageId: 'wamid.out1', sentAt: SENT_AT })

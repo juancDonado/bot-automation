@@ -20,6 +20,8 @@ export interface SessionUser {
   readonly mustChangePassword: boolean;
   /** The portal language they chose; null = follow the browser. */
   readonly locale: Language | null;
+  /** On shift: automatic assignment may give them conversations. */
+  readonly isAvailable: boolean;
 }
 
 /** A portal user as the platform admin manages them. */

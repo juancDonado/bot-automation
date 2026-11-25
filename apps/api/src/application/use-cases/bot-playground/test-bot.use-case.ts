@@ -16,6 +16,7 @@ import { BOT_TEST_EXCHANGE_REPOSITORY_PORT, CLOCK, TENANT_REPOSITORY_PORT } from
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
 import { BotTurnService } from '../../services/bot-turn.service';
 import { SandboxToolExecutor } from '../../services/sandbox-tool-executor';
+import { ESCALATE_TO_HUMAN_TOOL } from '../hand-off-to-human/hand-off-to-human.use-case';
 
 export interface TestBotInput {
   readonly tenantId: string;
@@ -24,7 +25,6 @@ export interface TestBotInput {
   readonly message: string;
 }
 
-const HAND_OFF_TOOL = 'escalate_to_human';
 /** The real bot sees its last 20 messages including the new one: same here. */
 const PLAYGROUND_PRIOR_TURNS = 19;
 /** Saved exchanges read for the history: enough for 19 turns even if none had a reply. */
@@ -86,7 +86,7 @@ export class TestBotUseCase {
 
     const actions = sandbox.actions();
     const reply = turn.decision.type === 'MESSAGE' && turn.decision.content.trim() ? turn.decision.content : null;
-    const handOff = turn.loopExceeded || actions.some((action) => action.tool === HAND_OFF_TOOL);
+    const handOff = turn.loopExceeded || actions.some((action) => action.tool === ESCALATE_TO_HUMAN_TOOL);
     const exchange = await this.exchanges.append({
       tenantId: input.tenantId,
       userId: input.userId,

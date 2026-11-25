@@ -10,16 +10,17 @@ en la sección **"Admin portal API"** de `apps/api/README.md`. Cómo levantar to
 
 ## Pantallas
 
-| Pantalla | Quién la ve |
-|---|---|
-| Login y cambio de contraseña (obligatorio con la contraseña temporal) | todos |
-| Dashboard: KPIs con variación, mensajes por día, cómo terminan, por canal | Administrador, Dueño, Agente |
+| Pantalla                                                                                                                                                       | Quién la ve                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Login y cambio de contraseña (obligatorio con la contraseña temporal)                                                                                          | todos                        |
+| Dashboard: KPIs con variación, mensajes por día, cómo terminan, por canal                                                                                      | Administrador, Dueño, Agente |
 | Conversaciones: lista con filtros, chat con panel de contacto, y bandeja humana (tomar, responder, respuestas rápidas con ⚡ o `/`, "Sugerir con IA", resumen) | Administrador, Dueño, Agente |
-| Canales: credenciales enmascaradas, probar conexión, webhook de Meta | Administrador, Dueño |
-| Horario de atención: zona horaria, horario por día y mensaje fuera de horario (con vista previa) | Administrador, Dueño |
-| Configuración del bot: prompt, tools, webhook de derivación | Administrador |
-| Empresas, suscripción y pagos; Usuarios; Planes | Administrador |
-| Banner de vencimiento de la suscripción | Dueño |
+| Canales: credenciales enmascaradas, probar conexión, webhook de Meta                                                                                           | Administrador, Dueño         |
+| Atención: zona horaria, horario por día, mensaje fuera de horario (con vista previa) y asignación automática                                                   | Administrador, Dueño         |
+| Interruptor "Disponible" en el menú (recibir conversaciones por asignación automática)                                                                         | Dueño, Agente                |
+| Configuración del bot: prompt, tools, webhook de derivación                                                                                                    | Administrador                |
+| Empresas, suscripción y pagos; Usuarios; Planes                                                                                                                | Administrador                |
+| Banner de vencimiento de la suscripción                                                                                                                        | Dueño                        |
 
 El Administrador elige la empresa en el selector del menú. El menú y las rutas se filtran por
 rol con `can(user, action)` (`src/domain/permissions.ts`); la seguridad real la aplica el backend.
@@ -55,15 +56,15 @@ hay CORS.
 
 ## Scripts
 
-| Script | Qué hace |
-|---|---|
-| `pnpm dev` | Servidor de desarrollo con proxy a la API. |
-| `pnpm build` | Type-check y build de producción en `dist/`. |
-| `pnpm preview` | Sirve `dist/` localmente. |
-| `pnpm typecheck` | `tsc --noEmit`. |
-| `pnpm lint` / `lint:fix` | ESLint (reglas con tipos + reglas de capas). |
-| `pnpm format` / `format:check` | Prettier sobre `src/`. |
-| `pnpm test` / `test:watch` | Vitest. |
+| Script                         | Qué hace                                     |
+| ------------------------------ | -------------------------------------------- |
+| `pnpm dev`                     | Servidor de desarrollo con proxy a la API.   |
+| `pnpm build`                   | Type-check y build de producción en `dist/`. |
+| `pnpm preview`                 | Sirve `dist/` localmente.                    |
+| `pnpm typecheck`               | `tsc --noEmit`.                              |
+| `pnpm lint` / `lint:fix`       | ESLint (reglas con tipos + reglas de capas). |
+| `pnpm format` / `format:check` | Prettier sobre `src/`.                       |
+| `pnpm test` / `test:watch`     | Vitest.                                      |
 
 Validación completa: `.claude/scripts/check.sh web ci` (desde la raíz).
 

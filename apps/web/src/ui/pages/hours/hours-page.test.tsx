@@ -10,8 +10,9 @@ const DEFAULT_MESSAGE = 'Gracias. Te responderemos {{apertura}}.';
 const OFFICE = { from: '08:00', to: '18:00' };
 const WEEKLY = { mon: OFFICE, tue: OFFICE, wed: OFFICE, thu: OFFICE, fri: OFFICE, sat: null, sun: null };
 
-function hoursAre(settings: object) {
+function hoursAre(settings: object, autoAssignment: object = { enabled: false, availableNow: [] }) {
   server.use(
+    http.get('/portal/tenants/tenant_1/auto-assignment', () => HttpResponse.json({ autoAssignment })),
     http.get(BASE, () =>
       HttpResponse.json({ businessHours: { defaultOutOfHoursMessage: DEFAULT_MESSAGE, ...settings } }),
     ),
@@ -95,13 +96,44 @@ describe('business hours', () => {
     signedInAs(OWNER);
     hoursAre(NO_SCHEDULE);
     renderApp('/t/tenant_1/hours');
-    expect(await screen.findByRole('link', { name: 'Horario de atención' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Atención' })).toBeInTheDocument();
   });
 
   it('is not offered to an agent', async () => {
     signedInAs(AGENT);
     renderApp('/t/tenant_1/conversations');
     await screen.findByRole('link', { name: 'Conversaciones' });
-    expect(screen.queryByRole('link', { name: 'Horario de atención' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Atención' })).not.toBeInTheDocument();
+  });
+
+  it('turns automatic assignment on and shows who is on shift', async () => {
+    signedInAs(OWNER);
+    hoursAre(NO_SCHEDULE, { enabled: false, availableNow: ['Ana Torres', 'Juan Pérez'] });
+    let sent: unknown = null;
+    server.use(
+      http.put('/portal/tenants/tenant_1/auto-assignment', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ autoAssignment: { enabled: true, availableNow: ['Ana Torres', 'Juan Pérez'] } });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/hours');
+
+    const card = within(await screen.findByRole('region', { name: 'Asignación automática' }));
+    expect(await card.findByText('Disponibles ahora: Ana Torres, Juan Pérez')).toBeInTheDocument();
+    await app.user.click(card.getByRole('switch', { name: 'Asignación automática' }));
+
+    await waitFor(() => expect(sent).toEqual({ enabled: true }));
+    await waitFor(() =>
+      expect(card.getByRole('switch', { name: 'Asignación automática' })).toHaveAttribute('aria-checked', 'true'),
+    );
+  });
+
+  it('warns when nobody is on shift', async () => {
+    signedInAs(OWNER);
+    hoursAre(NO_SCHEDULE, { enabled: true, availableNow: [] });
+    renderApp('/t/tenant_1/hours');
+
+    const card = within(await screen.findByRole('region', { name: 'Asignación automática' }));
+    expect(await card.findByText(/Nadie está disponible ahora/)).toBeInTheDocument();
   });
 });

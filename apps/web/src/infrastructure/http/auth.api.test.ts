@@ -25,7 +25,7 @@ describe('auth API', () => {
   it('me() returns the signed-in user', async () => {
     server.use(http.get('/portal/auth/me', () => HttpResponse.json({ user: USER })));
 
-    await expect(auth.me()).resolves.toEqual({ ...USER, role: Role.TENANT_OWNER, locale: null });
+    await expect(auth.me()).resolves.toEqual({ ...USER, role: Role.TENANT_OWNER, locale: null, isAvailable: false });
   });
 
   it('login sends the credentials and returns the user', async () => {

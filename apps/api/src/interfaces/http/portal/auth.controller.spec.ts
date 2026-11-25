@@ -1,7 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
-import type { ChangePasswordUseCase, LoginUseCase, SetUserLocaleUseCase } from '../../../application';
+import type {
+  ChangePasswordUseCase,
+  LoginUseCase,
+  SetUserAvailabilityUseCase,
+  SetUserLocaleUseCase,
+} from '../../../application';
 import { aUser } from '../../../testing/portal-fixtures';
 import { AuthController } from './auth.controller';
 import { SESSION_COOKIE } from './session-cookie';
@@ -18,16 +23,19 @@ describe('AuthController', () => {
   let login: jest.Mocked<Pick<LoginUseCase, 'execute'>>;
   let changePassword: jest.Mocked<Pick<ChangePasswordUseCase, 'execute'>>;
   let setLocale: jest.Mocked<Pick<SetUserLocaleUseCase, 'execute'>>;
+  let setAvailability: jest.Mocked<Pick<SetUserAvailabilityUseCase, 'execute'>>;
   let controller: AuthController;
 
   beforeEach(() => {
     login = { execute: jest.fn().mockResolvedValue(aUser()) };
     changePassword = { execute: jest.fn().mockResolvedValue(aUser({ sessionVersion: 1 })) };
     setLocale = { execute: jest.fn().mockResolvedValue(aUser({ locale: 'en' })) };
+    setAvailability = { execute: jest.fn().mockResolvedValue(aUser({ isAvailable: true })) };
     controller = new AuthController(
       login as unknown as LoginUseCase,
       changePassword as unknown as ChangePasswordUseCase,
       setLocale as unknown as SetUserLocaleUseCase,
+      setAvailability as unknown as SetUserAvailabilityUseCase,
       jwt,
     );
   });
@@ -46,6 +54,7 @@ describe('AuthController', () => {
       tenantId: 'tenant_1',
       mustChangePassword: false,
       locale: null,
+      isAvailable: false,
     });
     expect(JSON.stringify(body)).not.toContain('argon2');
   });
@@ -71,6 +80,18 @@ describe('AuthController', () => {
     await expect(controller.updateMe(aUser(), { locale: 'es', role: 'PLATFORM_ADMIN' })).rejects.toThrow(
       BadRequestException,
     );
+  });
+
+  it('marks the signed-in user available for conversations', async () => {
+    const body = await controller.updateMe(aUser(), { isAvailable: true });
+
+    expect(setAvailability.execute).toHaveBeenCalledWith('user_1', true);
+    expect(setLocale.execute).not.toHaveBeenCalled();
+    expect(body.user.isAvailable).toBe(true);
+  });
+
+  it('rejects an empty change with 400', async () => {
+    await expect(controller.updateMe(aUser(), {})).rejects.toThrow(BadRequestException);
   });
 
   it('clears the cookie on logout', () => {
