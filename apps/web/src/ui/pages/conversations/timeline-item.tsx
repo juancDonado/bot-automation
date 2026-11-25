@@ -51,7 +51,7 @@ type MessageItem = Extract<TimelineItem, { kind: 'message' }>;
 
 /** The text, or what the message carries ("Imagen: mi pedido"). */
 function messageText(item: MessageItem, t: TFunction): string {
-  if (item.media === null) return item.text;
+  if (item.media === null || item.media === 'TEMPLATE') return item.text;
   const label = t(`conversations.timeline.media.${item.media}`);
   if (item.media === 'OPTION') return item.text || label;
   return item.text ? `${label}: ${item.text}` : label;
@@ -85,7 +85,8 @@ export function TimelineEntry({ item }: { item: TimelineItem }) {
       >
         <ChatText text={messageText(item, t)} />
         <p className={cn('mt-1 text-[11px]', fromPerson ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-          {who} · {formatDateTime(item.at)}
+          {who} · {item.media === 'TEMPLATE' ? `${t('conversations.timeline.media.TEMPLATE')} · ` : ''}
+          {formatDateTime(item.at)}
           {item.pending ? ` · ${t('conversations.timeline.sending')}` : ''}
         </p>
       </div>

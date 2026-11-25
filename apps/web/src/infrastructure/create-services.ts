@@ -11,6 +11,7 @@ import { createPlansApi, createSubscriptionsApi } from './http/subscriptions.api
 import { createTenantsApi } from './http/tenants.api';
 import { createToolsApi } from './http/tools.api';
 import { createUsersApi } from './http/users.api';
+import { createWhatsAppTemplatesApi } from './http/whatsapp-templates.api';
 
 /** Composition root: binds every application port to its HTTP implementation. */
 export function createServices(onUnauthorized: () => void): Services {
@@ -21,6 +22,7 @@ export function createServices(onUnauthorized: () => void): Services {
     metrics: createMetricsApi(client),
     conversations: createConversationsApi(client),
     quickReplies: createQuickRepliesApi(client),
+    whatsAppTemplates: createWhatsAppTemplatesApi(client),
     channels: createChannelsApi(client),
     aiEngine: createAiEngineApi(client),
     botPlayground: createBotPlaygroundApi(client),

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { Send, Sparkles, Zap } from 'lucide-react';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { replyWindow } from '@/domain/conversation';
 import { matchQuickReplies, slashQuery, type QuickReply } from '@/domain/quick-reply';
@@ -24,6 +24,8 @@ interface ReplyBoxProps {
   blockedReason?: string | null;
   /** Resolves true when the message was accepted (the box is cleared then). */
   onSend: (text: string) => Promise<boolean>;
+  /** Shown while the 24 h window is closed (WhatsApp: "Enviar plantilla"). */
+  closedAction?: ReactNode;
 }
 
 /**
@@ -38,6 +40,7 @@ export function ReplyBox({
   error,
   blockedReason = null,
   onSend,
+  closedAction = null,
 }: ReplyBoxProps) {
   const { t } = useTranslation();
   const { conversations } = useServices();
@@ -164,21 +167,30 @@ export function ReplyBox({
           {t('conversations.reply.send')}
         </Button>
       </div>
-      <p className={cn('text-xs', window.open && window.urgent ? 'text-warning' : 'text-muted-foreground')}>
-        {blockedReason ??
-          (window.open
-            ? t(
-                window.unit === 'hours'
-                  ? 'conversations.reply.windowOpenHours'
-                  : 'conversations.reply.windowOpenMinutes',
-                {
-                  count: window.left,
-                },
-              )
-            : replyWindowEndsAt === null
-              ? t('conversations.reply.neverWrote')
-              : t('conversations.reply.windowClosed'))}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className={cn('text-xs', window.open && window.urgent ? 'text-warning' : 'text-muted-foreground')}>
+          {blockedReason ??
+            (window.open
+              ? t(
+                  window.unit === 'hours'
+                    ? 'conversations.reply.windowOpenHours'
+                    : 'conversations.reply.windowOpenMinutes',
+                  {
+                    count: window.left,
+                  },
+                )
+              : closedAction !== null
+                ? t(
+                    replyWindowEndsAt === null
+                      ? 'conversations.reply.neverWroteTemplate'
+                      : 'conversations.reply.windowClosedTemplate',
+                  )
+                : replyWindowEndsAt === null
+                  ? t('conversations.reply.neverWrote')
+                  : t('conversations.reply.windowClosed'))}
+        </p>
+        {!window.open && blockedReason === null ? closedAction : null}
+      </div>
     </div>
   );
 }

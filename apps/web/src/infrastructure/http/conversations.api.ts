@@ -35,6 +35,8 @@ export function createConversationsApi(client: ApiClient): ConversationsPort {
       client.post(`${one(tenantId, conversationId)}/summary`, summaryResponseSchema),
     suggestReply: async (tenantId, conversationId) =>
       (await client.post(`${one(tenantId, conversationId)}/suggest-reply`, z.object({ text: z.string() }))).text,
+    sendTemplate: (tenantId, conversationId, choice) =>
+      client.post(`${one(tenantId, conversationId)}/template`, sentMessageSchema, choice),
     release: (tenantId, conversationId) =>
       client.post(`${one(tenantId, conversationId)}/release`, conversationDetailSchema),
   };

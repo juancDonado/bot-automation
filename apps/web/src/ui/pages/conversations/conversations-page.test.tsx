@@ -443,6 +443,149 @@ describe('human inbox', () => {
     await waitFor(() => expect(released).toBe(true));
   });
 
+  describe('WhatsApp templates', () => {
+    const closed = () => new Date(Date.now() - HOUR).toISOString();
+    const RETOMAR = {
+      name: 'retomar',
+      language: 'es_CO',
+      category: 'UTILITY',
+      header: null,
+      body: 'Hola {{1}}, ¿seguimos con tu pedido?',
+      footer: 'Tienda X',
+      buttons: ['Sí'],
+      variables: ['1'],
+      supported: true,
+    };
+    const PROMO = {
+      ...RETOMAR,
+      name: 'promo_foto',
+      category: 'MARKETING',
+      body: 'Mira lo nuevo',
+      variables: [],
+      supported: false,
+    };
+
+    function templatesAre(templates: object[]) {
+      server.use(http.get('/portal/tenants/tenant_1/whatsapp/templates', () => HttpResponse.json({ templates })));
+    }
+
+    it('retakes a conversation whose window closed with a template, its variables filled in', async () => {
+      signedInAs(OWNER);
+      conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+      detailIs(held({ id: OWNER.id, name: OWNER.name }, closed()));
+      templatesAre([RETOMAR, PROMO]);
+      let sent: unknown = null;
+      server.use(
+        http.post('/portal/tenants/tenant_1/conversations/conv_2/template', async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json({
+            message: {
+              kind: 'message',
+              id: 'm9',
+              direction: 'OUTBOUND',
+              content: { type: 'TEMPLATE', text: 'Hola Pedro, ¿seguimos con tu pedido?\n\nTienda X' },
+              deliveryStatus: 'SENT',
+              sentBy: { name: OWNER.name },
+              at: new Date().toISOString(),
+            },
+          });
+        }),
+      );
+      const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+      expect(await screen.findByText(/solo puedes escribirle con una plantilla aprobada/)).toBeInTheDocument();
+      await app.user.click(await screen.findByRole('button', { name: 'Enviar plantilla' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Enviar plantilla' }));
+      expect(await dialog.findByRole('button', { name: /promo_foto/ })).toBeDisabled();
+      expect(dialog.getByText('Todavía no compatible')).toBeInTheDocument();
+      await app.user.click(dialog.getByRole('button', { name: /retomar/ }));
+      const send = dialog.getByRole('button', { name: 'Enviar' });
+      expect(send).toBeDisabled();
+      await app.user.type(dialog.getByLabelText('{{1}}'), 'Pedro');
+
+      expect(dialog.getByText(/Hola Pedro, ¿seguimos con tu pedido\?/)).toBeInTheDocument();
+      await app.user.click(send);
+
+      await waitFor(() => expect(sent).toEqual({ name: 'retomar', language: 'es_CO', parameters: { 1: 'Pedro' } }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('finds a template by its name', async () => {
+      signedInAs(OWNER);
+      conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+      detailIs(held({ id: OWNER.id, name: OWNER.name }, closed()));
+      templatesAre([RETOMAR, PROMO]);
+      const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+      await app.user.click(await screen.findByRole('button', { name: 'Enviar plantilla' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Enviar plantilla' }));
+      await dialog.findByRole('button', { name: /retomar/ });
+      await app.user.type(dialog.getByRole('searchbox', { name: 'Buscar plantilla' }), 'promo');
+
+      expect(dialog.queryByRole('button', { name: /retomar/ })).not.toBeInTheDocument();
+      expect(dialog.getByRole('button', { name: /promo_foto/ })).toBeInTheDocument();
+    });
+
+    it('explains that the channel lacks the business account id, with a way to fix it', async () => {
+      signedInAs(OWNER);
+      conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+      detailIs(held({ id: OWNER.id, name: OWNER.name }, closed()));
+      server.use(
+        http.get('/portal/tenants/tenant_1/whatsapp/templates', () =>
+          HttpResponse.json({ code: 'TEMPLATES_NOT_CONFIGURED', message: 'No WABA.' }, { status: 400 }),
+        ),
+      );
+      const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+      await app.user.click(await screen.findByRole('button', { name: 'Enviar plantilla' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Enviar plantilla' }));
+
+      expect(await dialog.findByText(/Falta el ID de la cuenta de WhatsApp Business/)).toBeInTheDocument();
+      expect(dialog.getByRole('link', { name: 'Ir a Canales' })).toBeInTheDocument();
+    });
+
+    it('offers templates for a closed conversation too', async () => {
+      signedInAs(OWNER);
+      conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+      detailIs({ ...held(null, closed()), status: 'CLOSED' });
+      renderApp('/t/tenant_1/conversations/conv_2');
+
+      expect(await screen.findByRole('button', { name: 'Enviar plantilla' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['while the window is open', () => held({ id: OWNER.id, name: OWNER.name })],
+      ['on Instagram', () => ({ ...held({ id: OWNER.id, name: OWNER.name }, closed()), channel: 'INSTAGRAM' })],
+    ])('offers no template %s', async (_label, detail) => {
+      signedInAs(OWNER);
+      conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+      detailIs(detail());
+      renderApp('/t/tenant_1/conversations/conv_2');
+
+      await screen.findByRole('textbox', { name: 'Respuesta' });
+      expect(screen.queryByRole('button', { name: 'Enviar plantilla' })).not.toBeInTheDocument();
+    });
+
+    it('shows a sent template in the chat with its label', async () => {
+      signedInAs(OWNER);
+      conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+      detailIs(held({ id: OWNER.id, name: OWNER.name }, closed()), [
+        {
+          ...MESSAGE,
+          id: 'm9',
+          direction: 'OUTBOUND',
+          content: { type: 'TEMPLATE', text: 'Hola Pedro' },
+          sentBy: { name: 'Ana' },
+        },
+      ]);
+      renderApp('/t/tenant_1/conversations/conv_2');
+
+      const timeline = within(await screen.findByRole('log', { name: 'Conversación con Pedro Díaz' }));
+      expect(timeline.getByText('Hola Pedro')).toBeInTheDocument();
+      expect(timeline.getByText(/^Ana · Plantilla ·/)).toBeInTheDocument();
+    });
+  });
+
   describe('reply box tools', () => {
     const HORARIOS = {
       id: 'qr_1',
