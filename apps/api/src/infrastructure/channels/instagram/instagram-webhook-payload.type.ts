@@ -11,6 +11,8 @@ export interface InstagramMessagingEvent {
   readonly timestamp: number;
   readonly message?: {
     readonly mid: string;
+    /** Set on the copy Meta sends of a message the business itself sent (bot or Instagram app). */
+    readonly is_echo?: boolean;
     readonly text?: string;
     readonly attachments?: readonly {
       readonly type: string;

@@ -30,7 +30,8 @@ export class InstagramChannelAdapter implements ChannelAdapterPort {
 
     for (const entry of payload.entry ?? []) {
       for (const event of entry.messaging ?? []) {
-        if (!event.message) {
+        // Echoes are what the business sent: taking them as the customer's would make the bot answer itself.
+        if (!event.message || event.message.is_echo) {
           continue;
         }
 
