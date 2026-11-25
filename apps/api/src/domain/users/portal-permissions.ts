@@ -8,6 +8,7 @@ export type PortalAction =
   | 'conversations.reply'
   | 'metrics.read'
   | 'channels.manage'
+  | 'hours.manage'
   | 'bot.manage'
   | 'plans.manage'
   | 'subscription.manage'
@@ -24,6 +25,7 @@ const ALLOWED_ROLES: Readonly<Record<PortalAction, readonly UserRole[]>> = {
   'conversations.reply': [PLATFORM_ADMIN, TENANT_OWNER, TENANT_AGENT],
   'metrics.read': [PLATFORM_ADMIN, TENANT_OWNER, TENANT_AGENT],
   'channels.manage': [PLATFORM_ADMIN, TENANT_OWNER],
+  'hours.manage': [PLATFORM_ADMIN, TENANT_OWNER],
   'bot.manage': [PLATFORM_ADMIN],
   'plans.manage': [PLATFORM_ADMIN],
   'subscription.manage': [PLATFORM_ADMIN],

@@ -42,6 +42,19 @@ const TENANT_CONTEXT: TenantChannelContext = {
   isActive: true,
 };
 
+// RECEIVED_AT is Sunday 05:00 in Bogotá: closed on Sundays, open on Mondays from 08:00.
+const OFFICE = { from: '08:00', to: '18:00' };
+const WEEKDAYS_ONLY = { mon: OFFICE, tue: OFFICE, wed: OFFICE, thu: OFFICE, fri: OFFICE, sat: null, sun: null };
+const OUT_OF_HOURS_CONTEXT: TenantChannelContext = {
+  ...TENANT_CONTEXT,
+  businessHours: { timeZone: 'America/Bogota', weekly: WEEKDAYS_ONLY },
+  outOfHoursMessage: 'Volvemos {{apertura}}.',
+};
+const IN_HOURS_CONTEXT: TenantChannelContext = {
+  ...OUT_OF_HOURS_CONTEXT,
+  businessHours: { timeZone: 'America/Bogota', weekly: { ...WEEKDAYS_ONLY, sun: { from: '00:00', to: '23:59' } } },
+};
+
 const INBOUND: NormalizedMessage = {
   id: 'msg_in_1',
   tenantId: TENANT_ID,
@@ -146,6 +159,7 @@ describe('ProcessInboundMessageUseCase', () => {
         aiEngine,
       ),
       handoffNotifier,
+      () => RECEIVED_AT,
     );
   });
 
@@ -243,6 +257,32 @@ describe('ProcessInboundMessageUseCase', () => {
       };
     }
 
+    it('sends the goodbye of the bot that handed the conversation off in this same turn', async () => {
+      // The tool moved it to WAITING_HUMAN with nobody assigned: the customer must still read the bot.
+      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: REPLY_TEXT });
+      conversationRepository.findById.mockImplementation((id: string) =>
+        Promise.resolve(
+          Conversation.create({
+            id,
+            tenantId: TENANT_ID,
+            channel: ChannelType.WHATSAPP,
+            externalConversationId: CONTACT.externalId,
+            contact: CONTACT,
+            status: ConversationStatus.WAITING_HUMAN,
+            lastMessageAt: RECEIVED_AT,
+          }),
+        ),
+      );
+
+      const result = await useCase.execute({ message: INBOUND });
+
+      expect(whatsapp.sendOutbound).toHaveBeenCalledWith(
+        expect.objectContaining({ content: { type: 'TEXT', text: REPLY_TEXT } }),
+        TENANT_CONTEXT,
+      );
+      expect(result.outcome).toBe('REPLIED');
+    });
+
     it('does not send the bot reply when a human took the conversation while the AI was thinking', async () => {
       aiEngine.decide.mockResolvedValue({ type: 'MESSAGE', content: REPLY_TEXT });
       conversationRepository.findById.mockImplementation((id: string) =>
@@ -255,7 +295,7 @@ describe('ProcessInboundMessageUseCase', () => {
             contact: CONTACT,
             status: ConversationStatus.WAITING_HUMAN,
             lastMessageAt: RECEIVED_AT,
-          }),
+          }).assignTo('u_ana', RECEIVED_AT),
         ),
       );
 
@@ -393,6 +433,78 @@ describe('ProcessInboundMessageUseCase', () => {
 
     expect(result.outcome).toBe('REPLIED');
     expect(whatsapp.sendOutbound).toHaveBeenCalledTimes(1);
+  });
+
+  describe('out of hours', () => {
+    const GOODBYE = 'Te comunico con un asesor.';
+    const handedOffNow = () =>
+      conversationRepository.findById.mockImplementation((id: string) =>
+        Promise.resolve(
+          Conversation.create({
+            id,
+            tenantId: TENANT_ID,
+            channel: ChannelType.WHATSAPP,
+            externalConversationId: CONTACT.externalId,
+            contact: CONTACT,
+            status: ConversationStatus.WAITING_HUMAN,
+            lastMessageAt: RECEIVED_AT,
+          }),
+        ),
+      );
+    const sentTexts = () =>
+      whatsapp.sendOutbound.mock.calls.map(([outbound]) => (outbound.content as { text: string }).text);
+
+    it('tells when the team is back after the goodbye of a bot that handed off out of hours', async () => {
+      tenantRepository.findChannelContext.mockResolvedValue(OUT_OF_HOURS_CONTEXT);
+      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
+      handedOffNow();
+
+      await useCase.execute({ message: INBOUND });
+
+      expect(sentTexts()).toEqual([GOODBYE, 'Volvemos mañana a las 08:00.']);
+    });
+
+    it('says nothing more within the hours of the team', async () => {
+      tenantRepository.findChannelContext.mockResolvedValue(IN_HOURS_CONTEXT);
+      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
+      handedOffNow();
+
+      await useCase.execute({ message: INBOUND });
+
+      expect(sentTexts()).toEqual([GOODBYE]);
+    });
+
+    it('says nothing more when the bot answered without handing off', async () => {
+      tenantRepository.findChannelContext.mockResolvedValue(OUT_OF_HOURS_CONTEXT);
+      aiEngine.decide.mockResolvedValue({ type: 'MESSAGE', content: GOODBYE });
+
+      await useCase.execute({ message: INBOUND });
+
+      expect(sentTexts()).toEqual([GOODBYE]);
+    });
+
+    it('tells when the team is back after a hand-off because the bot got stuck', async () => {
+      tenantRepository.findChannelContext.mockResolvedValue(OUT_OF_HOURS_CONTEXT);
+      aiEngine.decide.mockResolvedValue(TOOL_CALL);
+      conversationRepository.findByExternalId.mockResolvedValue(existingConversation());
+      conversationRepository.findById.mockResolvedValue(existingConversation());
+
+      const result = await useCase.execute({ message: INBOUND });
+
+      expect(result.outcome).toBe('ESCALATED');
+      expect(sentTexts()).toEqual(['Volvemos mañana a las 08:00.']);
+    });
+
+    it('never fails the job because the out-of-hours message could not go out', async () => {
+      tenantRepository.findChannelContext.mockResolvedValue(OUT_OF_HOURS_CONTEXT);
+      aiEngine.decide.mockResolvedValueOnce(TOOL_CALL).mockResolvedValueOnce({ type: 'MESSAGE', content: GOODBYE });
+      handedOffNow();
+      whatsapp.sendOutbound
+        .mockResolvedValueOnce({ externalMessageId: 'wamid.out1', sentAt: SENT_AT })
+        .mockRejectedValueOnce(new Error('network down'));
+
+      await expect(useCase.execute({ message: INBOUND })).resolves.toMatchObject({ outcome: 'REPLIED' });
+    });
   });
 
   describe('tool-call loop limit', () => {

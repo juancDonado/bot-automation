@@ -61,6 +61,14 @@ model Tenant {
   /// `handoffWebhookSecret` in the X-Webhook-Secret header. Null = no notice.
   handoffWebhookUrl    String?
   handoffWebhookSecret String?
+  /// IANA zone where `businessHours` are read.
+  timeZone             String   @default("America/Bogota")
+  /// When the team attends: { mon: { from: "08:00", to: "18:00" } | null, … sun }.
+  /// Null = no schedule (always open): out-of-hours replies are never sent.
+  businessHours        Json?
+  /// What the customer reads when the bot hands off out of hours; `{{apertura}}`
+  /// becomes the next opening. Null = the default text.
+  outOfHoursMessage    String?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

@@ -12,6 +12,7 @@ export * from './messaging/outbound-message.interface';
 // Tenant
 export * from './tenant/tenant.entity';
 export * from './tenant/tenant-channel-context.interface';
+export * from './tenant/business-hours';
 
 // Users (admin portal)
 export * from './users/user-role.enum';
@@ -68,6 +69,7 @@ export * from './ports/portal-metrics-query.port';
 export * from './ports/channel-config-repository.port';
 export * from './ports/channel-connection-tester.port';
 export * from './ports/whatsapp-template.port';
+export * from './ports/business-hours-repository.port';
 export * from './ports/tenant-admin-repository.port';
 export * from './ports/workflow-tool-admin-repository.port';
 export * from './ports/plan-repository.port';
