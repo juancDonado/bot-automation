@@ -16,6 +16,7 @@ en la sección **"Admin portal API"** de `apps/api/README.md`. Cómo levantar to
 | Dashboard: KPIs con variación, mensajes por día, cómo terminan, por canal | Administrador, Dueño, Agente |
 | Conversaciones: lista con filtros, chat con panel de contacto, y bandeja humana (tomar, responder, respuestas rápidas con ⚡ o `/`, "Sugerir con IA", resumen) | Administrador, Dueño, Agente |
 | Canales: credenciales enmascaradas, probar conexión, webhook de Meta | Administrador, Dueño |
+| Horario de atención: zona horaria, horario por día y mensaje fuera de horario (con vista previa) | Administrador, Dueño |
 | Configuración del bot: prompt, tools, webhook de derivación | Administrador |
 | Empresas, suscripción y pagos; Usuarios; Planes | Administrador |
 | Banner de vencimiento de la suscripción | Dueño |

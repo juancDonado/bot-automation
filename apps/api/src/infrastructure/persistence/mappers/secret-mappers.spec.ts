@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import type { TenantChannelConfig, TenantWorkflowTool } from '@prisma/client';
+import type { TenantWorkflowTool } from '@prisma/client';
 import { encryptCredentials, SecretCipher } from '../../shared/secret-cipher';
-import { toDomainTenantChannelContext, toTenantAdminView } from './tenant.mapper';
+import { type PrismaChannelConfigWithPrompt, toDomainTenantChannelContext, toTenantAdminView } from './tenant.mapper';
 import { toDomainWorkflowToolConfig, toToolView } from './workflow-tool-config.mapper';
 
 const cipher = new SecretCipher(randomBytes(32));
 const NOW = new Date('2026-11-13T00:00:00Z');
 
 describe('secrets read from the database', () => {
-  function channelRow(): TenantChannelConfig & { tenant: { aiSystemPrompt: string } } {
+  function channelRow(): PrismaChannelConfigWithPrompt {
     return {
       id: 'cfg_1',
       tenantId: 'tenant_1',
@@ -17,7 +17,12 @@ describe('secrets read from the database', () => {
       isActive: true,
       createdAt: NOW,
       updatedAt: NOW,
-      tenant: { aiSystemPrompt: 'Sos el asistente de Casa Nébula.' },
+      tenant: {
+        aiSystemPrompt: 'Sos el asistente de Casa Nébula.',
+        timeZone: 'America/Bogota',
+        businessHours: null,
+        outOfHoursMessage: null,
+      },
     };
   }
 
@@ -61,6 +66,9 @@ describe('secrets read from the database', () => {
         aiSystemPrompt: 'prompt',
         handoffWebhookUrl: 'https://n8n/hook',
         handoffWebhookSecret: cipher.encrypt('handoff-secret-wxyz'),
+        timeZone: 'America/Bogota',
+        businessHours: null,
+        outOfHoursMessage: null,
         createdAt: NOW,
         updatedAt: NOW,
         channelConfigs: [{ channel: 'WHATSAPP' }],

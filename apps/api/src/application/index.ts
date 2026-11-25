@@ -37,6 +37,7 @@ export * from './use-cases/portal-conversations/get-portal-conversation.use-case
 export * from './use-cases/portal-conversations/count-portal-conversations.use-case';
 export * from './use-cases/portal-inbox/portal-inbox.use-case';
 export * from './use-cases/whatsapp-templates/list-whatsapp-templates.use-case';
+export * from './use-cases/business-hours/manage-business-hours.use-case';
 export * from './use-cases/conversation-summary/summarize-conversation.use-case';
 export * from './use-cases/conversation-summary/request-conversation-summary.use-case';
 export * from './use-cases/bot-playground/test-bot.use-case';

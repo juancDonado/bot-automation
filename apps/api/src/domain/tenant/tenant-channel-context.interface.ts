@@ -1,4 +1,5 @@
 import type { ChannelType } from '../messaging/message-channel.enum';
+import type { BusinessHours } from './business-hours';
 
 /**
  * Per-tenant, per-channel runtime context (credentials + AI prompt scope).
@@ -11,4 +12,8 @@ export interface TenantChannelContext {
   readonly credentials: Readonly<Record<string, string>>;
   readonly aiSystemPrompt: string;
   readonly isActive: boolean;
+  /** When the team of the company attends; absent = no schedule (always open). */
+  readonly businessHours?: BusinessHours;
+  /** What the customer reads on a hand-off out of hours; null/absent = the default text. */
+  readonly outOfHoursMessage?: string | null;
 }

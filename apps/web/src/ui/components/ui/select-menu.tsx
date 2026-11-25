@@ -89,6 +89,14 @@ export function SelectMenu<V extends string>({
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) setSearch('');
+        // A long list opens on the chosen option, not on its first one (jsdom has no scrollIntoView).
+        if (next) {
+          requestAnimationFrame(() =>
+            listRef.current
+              ?.querySelector<HTMLElement>('[data-state="checked"]')
+              ?.scrollIntoView?.({ block: 'center' }),
+          );
+        }
       }}
       modal={false}
     >
@@ -117,7 +125,7 @@ export function SelectMenu<V extends string>({
         <Menu.Content
           align="start"
           sideOffset={6}
-          className="z-50 max-h-[min(380px,var(--radix-dropdown-menu-content-available-height))] w-[var(--radix-dropdown-menu-trigger-width)] min-w-[220px] overflow-hidden rounded-xl border bg-card text-foreground shadow-2xl outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+          className="z-50 flex max-h-[min(380px,var(--radix-dropdown-menu-content-available-height))] w-[var(--radix-dropdown-menu-trigger-width)] min-w-[220px] flex-col overflow-hidden rounded-xl border bg-card text-foreground shadow-2xl outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
           onFocus={(event) => {
             // Opening focuses the list; with a search box, start there instead.
             if (searchable && event.target === event.currentTarget) {
@@ -126,7 +134,7 @@ export function SelectMenu<V extends string>({
           }}
         >
           {searchable ? (
-            <div className="border-b p-2">
+            <div className="flex-none border-b p-2">
               <label className="flex items-center gap-2 rounded-md border border-input px-2.5 focus-within:border-primary">
                 <Search className="h-3.5 w-3.5 flex-none text-muted-foreground" aria-hidden />
                 <input
@@ -140,12 +148,13 @@ export function SelectMenu<V extends string>({
                 />
               </label>
               <p className="mt-1.5 flex justify-between px-0.5 text-[11px] text-muted-foreground">
-                <span>Resultados: {shown.length}</span>
-                <span>de {options.length}</span>
+                <span>{t('common.searchResults', { count: shown.length })}</span>
+                <span>{t('common.searchTotal', { total: options.length })}</span>
               </p>
             </div>
           ) : null}
-          <div ref={listRef} className="max-h-[300px] overflow-y-auto p-1.5">
+          {/* Shrinks to the room left on screen and scrolls there, instead of being cut by the window. */}
+          <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-1.5">
             <Menu.RadioGroup value={value} onValueChange={(next) => onChange(next as V)}>
               {shown.map((option) => (
                 <Menu.RadioItem

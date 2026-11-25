@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   type AIToolExecutionContext,
+  type Clock,
   type ConversationRepositoryPort,
   Conversation,
   ConversationStatus,
@@ -10,6 +11,10 @@ import {
   MessageDeliveryStatus,
   type MessageRepositoryPort,
   type NormalizedMessage,
+  isOpenAt,
+  outOfHoursText,
+  systemClock,
+  type TenantChannelContext,
 } from '../../../domain';
 import { toConversationTurn } from '../../mappers/message-to-conversation-turn.mapper';
 import { AiEngineResolver } from '../../services/ai-engine-resolver.service';
@@ -17,6 +22,7 @@ import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-reg
 import { ReplySenderService } from '../../services/reply-sender.service';
 import { BotTurnService, MAX_TOOL_ITERATIONS } from '../../services/bot-turn.service';
 import {
+  CLOCK,
   CONVERSATION_REPOSITORY_PORT,
   HANDOFF_NOTIFIER_PORT,
   MESSAGE_REPOSITORY_PORT,
@@ -57,7 +63,10 @@ export class ProcessInboundMessageUseCase {
     private readonly messageRepository: MessageRepositoryPort,
     private readonly aiEngineResolver: AiEngineResolver,
     @Inject(HANDOFF_NOTIFIER_PORT) private readonly handoffNotifier: HandoffNotifierPort,
+    @Optional() @Inject(CLOCK) private readonly clock: Clock = systemClock,
   ) {}
+
+  private readonly logger = new Logger(ProcessInboundMessageUseCase.name);
 
   // Built here (not injected) so the decision loop is shared without changing this use case's wiring.
   private get botTurn(): BotTurnService {
@@ -120,6 +129,7 @@ export class ProcessInboundMessageUseCase {
     if (loopExceeded || decision.type === 'TOOL_CALL') {
       const exceeded = `Tool-call loop exceeded ${MAX_TOOL_ITERATIONS} iterations`;
       const handOff = await this.handOffToHuman.execute(conversation.id, LOOP_EXCEEDED_HANDOFF_REASON);
+      if (handOff.outcome === 'HANDED_OFF') await this.tellWhenTheTeamIsBack(tenantContext, conversation);
       return {
         conversationId: conversation.id,
         outcome: 'ESCALATED',
@@ -133,9 +143,10 @@ export class ProcessInboundMessageUseCase {
     // A blank reply is no reply: the channel would reject it and the job would retry it for nothing.
     if (decision.type === 'MESSAGE' && decision.content.trim()) {
       // A person may have taken the conversation from the portal while the AI was thinking:
-      // the customer must not get the bot's answer on top of theirs.
+      // the customer must not get the bot's answer on top of theirs. Taking always assigns it;
+      // a hand-off of the bot in this same turn leaves it unassigned and its goodbye must go out.
       const latest = await this.conversationRepository.findById(conversation.id);
-      if (latest?.isAwaitingHuman) {
+      if (latest?.isAwaitingHuman && latest.assignedUserId !== null) {
         return {
           conversationId: conversation.id,
           outcome: 'AWAITING_HUMAN',
@@ -143,6 +154,8 @@ export class ProcessInboundMessageUseCase {
         };
       }
       await this.replySender.send(tenantContext, conversation, decision.content, message.externalMessageId);
+      // Unassigned and waiting for a human: the bot handed it off in this turn (it was not waiting when the job began).
+      if (latest?.isAwaitingHuman) await this.tellWhenTheTeamIsBack(tenantContext, conversation);
       return { conversationId: conversation.id, outcome: 'REPLIED' };
     }
 
@@ -151,6 +164,27 @@ export class ProcessInboundMessageUseCase {
       outcome: 'NO_ACTION',
       reason: decision.type === 'MESSAGE' ? 'The AI answered with blank text.' : decision.reason,
     };
+  }
+
+  /**
+   * After a hand-off out of the hours of the team, tells the customer when someone will answer.
+   * Best effort: the hand-off already happened, and a failure here must not make BullMQ retry the turn.
+   */
+  private async tellWhenTheTeamIsBack(tenantContext: TenantChannelContext, conversation: Conversation): Promise<void> {
+    const hours = tenantContext.businessHours;
+    const now = this.clock();
+    if (!hours || isOpenAt(hours, now)) return;
+    try {
+      await this.replySender.send(
+        tenantContext,
+        conversation,
+        outOfHoursText(hours, tenantContext.outOfHoursMessage ?? null, now),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not send the out-of-hours message of conversation ${conversation.id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private async resolveConversation(message: NormalizedMessage): Promise<Conversation> {

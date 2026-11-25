@@ -7,6 +7,7 @@ import {
   type TenantChannelContext,
 } from '../../../domain';
 import { decryptCredentials, type SecretCipher } from '../../shared/secret-cipher';
+import { toWeeklyHours } from './business-hours.mapper';
 import { toDomainChannelType } from './enum.mapper';
 
 export function toDomainTenant(row: PrismaTenant): Tenant {
@@ -18,10 +19,18 @@ export function toDomainTenant(row: PrismaTenant): Tenant {
   });
 }
 
-/** A channel config row loaded with `include: { tenant: { select: { aiSystemPrompt: true } } }`. */
+/** A channel config row loaded with `include: { tenant: { select: CHANNEL_CONTEXT_TENANT_FIELDS } }`. */
 export type PrismaChannelConfigWithPrompt = PrismaTenantChannelConfig & {
-  tenant: Pick<PrismaTenant, 'aiSystemPrompt'>;
+  tenant: Pick<PrismaTenant, 'aiSystemPrompt' | 'timeZone' | 'businessHours' | 'outOfHoursMessage'>;
 };
+
+/** What the bot needs of its company on every message: the prompt and the hours of the team. */
+export const CHANNEL_CONTEXT_TENANT_FIELDS = {
+  aiSystemPrompt: true,
+  timeZone: true,
+  businessHours: true,
+  outOfHoursMessage: true,
+} as const;
 
 export function toDomainTenantChannelContext(
   row: PrismaChannelConfigWithPrompt,
@@ -34,6 +43,8 @@ export function toDomainTenantChannelContext(
     // The prompt belongs to the tenant: same bot whatever channel the customer uses.
     aiSystemPrompt: row.tenant.aiSystemPrompt,
     isActive: row.isActive,
+    businessHours: { timeZone: row.tenant.timeZone, weekly: toWeeklyHours(row.tenant.businessHours) },
+    outOfHoursMessage: row.tenant.outOfHoursMessage,
   };
 }
 
