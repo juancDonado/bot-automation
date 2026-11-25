@@ -438,22 +438,22 @@ Expected response: `201 {"status":"EVENT_RECEIVED"}`. With `AI_ENGINE_PROVIDER=m
 
 ## Scripts
 
-| Script                         | What it does                                                                                                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`                   | Compiles to `dist/` (`tsconfig.build.json`).                                                                                                                         |
-| `pnpm start`                   | Runs the compiled app (`node dist/main.js`).                                                                                                                         |
-| `pnpm start:dev`               | `tsc --watch` — recompiles on change (does **not** restart the running process; re-run `pnpm start` after a change, or use your own process manager).                |
-| `pnpm typecheck`               | `tsc --noEmit` — type-checks without emitting.                                                                                                                       |
-| `pnpm prisma:validate`         | Validates `prisma/schema.prisma`.                                                                                                                                    |
-| `pnpm prisma:generate`         | Regenerates the Prisma Client.                                                                                                                                       |
-| `pnpm seed`                    | Runs `prisma/seed.ts` — creates a local dev tenant, WhatsApp channel config, and sample order. Safe to re-run.                                                       |
-| `pnpm admin:create`            | Creates the first platform admin for the portal from `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (refuses if one exists; more admins are created from the portal). |
-| `pnpm simulate:inbound`        | Signed fake WhatsApp message to the local API, from the test number (see [Testing a webhook manually](#testing-a-webhook-manually)).                                 |
-| `pnpm secrets:encrypt`         | Encrypts secrets stored before encryption existed. Idempotent; prints counts only.                                                                                   |
-| `pnpm lint` / `lint:fix`       | ESLint (`eslint.config.mjs`, type-checked rules + layer dependency rules). `lint:fix` applies autofixes.                                                             |
-| `pnpm format` / `format:check` | Prettier over `src/` and `prisma/*.ts` (`.prettierrc.json`).                                                                                                         |
-| `pnpm test`                    | Jest unit tests (`src/**/*.spec.ts`, colocated with the code they test).                                                                                             |
-| `pnpm test:watch` / `test:cov` | Jest in watch mode / with coverage report (`coverage/`).                                                                                                             |
+| Script                         | What it does                                                                                                                                                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`                   | Compiles to `dist/` (`tsconfig.build.json`).                                                                                                                                             |
+| `pnpm start`                   | Runs the compiled app (`node dist/main.js`).                                                                                                                                             |
+| `pnpm dev`                     | Development: `tsc --watch` plus the API, restarted after every compile without errors (a change that does not compile keeps the previous version running). `pnpm dev:api` from the root. |
+| `pnpm typecheck`               | `tsc --noEmit` — type-checks without emitting.                                                                                                                                           |
+| `pnpm prisma:validate`         | Validates `prisma/schema.prisma`.                                                                                                                                                        |
+| `pnpm prisma:generate`         | Regenerates the Prisma Client.                                                                                                                                                           |
+| `pnpm seed`                    | Runs `prisma/seed.ts` — creates a local dev tenant, WhatsApp channel config, and sample order. Safe to re-run.                                                                           |
+| `pnpm admin:create`            | Creates the first platform admin for the portal from `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (refuses if one exists; more admins are created from the portal).                     |
+| `pnpm simulate:inbound`        | Signed fake WhatsApp message to the local API, from the test number (see [Testing a webhook manually](#testing-a-webhook-manually)).                                                     |
+| `pnpm secrets:encrypt`         | Encrypts secrets stored before encryption existed. Idempotent; prints counts only.                                                                                                       |
+| `pnpm lint` / `lint:fix`       | ESLint (`eslint.config.mjs`, type-checked rules + layer dependency rules). `lint:fix` applies autofixes.                                                                                 |
+| `pnpm format` / `format:check` | Prettier over `src/` and `prisma/*.ts` (`.prettierrc.json`).                                                                                                                             |
+| `pnpm test`                    | Jest unit tests (`src/**/*.spec.ts`, colocated with the code they test).                                                                                                                 |
+| `pnpm test:watch` / `test:cov` | Jest in watch mode / with coverage report (`coverage/`).                                                                                                                                 |
 
 ## Code quality
 
@@ -478,4 +478,3 @@ Expected response: `201 {"status":"EVENT_RECEIVED"}`. With `AI_ENGINE_PROVIDER=m
 - Unit tests cover all application use cases, the conversation entity, the Meta signature check and the `escalate_to_human` tool. Still missing: channel payload mappers (WhatsApp/Instagram → `NormalizedMessage`), `message-to-conversation-turn.mapper`, `get_order_status`, and e2e tests.
 - The hand-off admin API still uses one operator-wide `ADMIN_API_KEY`; the [admin portal](#admin-portal-api) has per-user sessions and roles.
 - Subscriptions are manual (payments recorded by hand); automated billing is planned after the portal frontend.
-- `pnpm start:dev` only recompiles on change; it does not hot-restart the process.

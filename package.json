@@ -4,7 +4,7 @@
   "packageManager": "pnpm@11.20.0",
   "scripts": {
     "postinstall": "pnpm --filter @bot-automation/api run prisma:generate",
-    "dev:api": "pnpm --filter @bot-automation/api run build && pnpm --filter @bot-automation/api run start",
+    "dev:api": "pnpm --filter @bot-automation/api run dev",
     "dev:web": "pnpm --filter @bot-automation/web run dev",
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
