@@ -418,6 +418,19 @@ describe('human inbox', () => {
     expect(screen.getByText(/Pasaron más de 24 h desde el último mensaje del cliente/)).toBeInTheDocument();
   });
 
+  it('marks a conversation the automatic assignment gave to someone', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(held({ id: OWNER.id, name: OWNER.name }), [
+      MESSAGE,
+      { kind: 'assignment', type: 'AUTO_ASSIGNED', actorName: 'Ana', fromName: null, at: '2026-11-14T15:21:00.000Z' },
+    ]);
+    renderApp('/t/tenant_1/conversations/conv_2');
+
+    const timeline = within(await screen.findByRole('log', { name: 'Conversación con Pedro Díaz' }));
+    expect(timeline.getByText('Asignada automáticamente a Ana')).toBeInTheDocument();
+  });
+
   it('shows who wrote, the transfer, and gives the conversation back to the bot', async () => {
     signedInAs(OWNER);
     conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });

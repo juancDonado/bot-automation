@@ -9,6 +9,7 @@ const user = (role: Role, tenantId: string | null = 'tenant_1'): SessionUser => 
   tenantId: role === Role.PLATFORM_ADMIN ? null : tenantId,
   mustChangePassword: false,
   locale: null,
+  isAvailable: false,
 });
 
 describe('can', () => {

@@ -21,6 +21,7 @@ import { Avatar } from '@/ui/components/avatar';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { CompanySwitcher } from './company-switcher';
+import { AvailabilitySwitch } from './availability-switch';
 import { LanguageMenu } from './language-menu';
 
 const LINK =
@@ -120,6 +121,7 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
           </NavSection>
         ) : null}
       </nav>
+      <AvailabilitySwitch className="mt-4 px-1" />
       <LanguageMenu className="mt-4 px-1" />
       <div className="mt-3 flex items-center gap-3 border-t border-sidebar-border px-1 pt-4">
         <Avatar name={user.name} className="h-9 w-9 bg-white text-sidebar" />

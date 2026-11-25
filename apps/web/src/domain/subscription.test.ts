@@ -10,6 +10,7 @@ const user = (role: Role): SessionUser => ({
   tenantId: role === Role.PLATFORM_ADMIN ? null : 'tenant_1',
   mustChangePassword: false,
   locale: null,
+  isAvailable: false,
 });
 
 const summary = (status: SubscriptionStatus): SubscriptionSummary => ({

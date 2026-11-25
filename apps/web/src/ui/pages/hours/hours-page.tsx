@@ -26,6 +26,7 @@ import { Textarea } from '@/ui/components/ui/textarea';
 import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { useTenantId } from '@/ui/tenant';
+import { AutoAssignmentCard } from './auto-assignment-card';
 
 const hoursKey = (tenantId: string) => ['business-hours', tenantId] as const;
 
@@ -47,7 +48,10 @@ export function HoursPage() {
         // Keyed by company: a form never carries what was typed for another one.
         <div key={tenantId} className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
           <ScheduleCard tenantId={tenantId} saved={query.data} />
-          <MessageCard tenantId={tenantId} saved={query.data} />
+          <div className="flex min-h-0 flex-col gap-4">
+            <MessageCard tenantId={tenantId} saved={query.data} />
+            <AutoAssignmentCard tenantId={tenantId} />
+          </div>
         </div>
       )}
     </div>

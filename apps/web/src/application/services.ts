@@ -1,5 +1,6 @@
 import type { AiEnginePort } from './ports/ai-engine.port';
 import type { AuthPort } from './ports/auth.port';
+import type { AutoAssignmentPort } from './ports/auto-assignment.port';
 import type { BusinessHoursPort } from './ports/business-hours.port';
 import type { BotPlaygroundPort } from './ports/bot-playground.port';
 import type { ChannelsPort } from './ports/channels.port';
@@ -22,6 +23,7 @@ export interface Services {
   readonly quickReplies: QuickRepliesPort;
   readonly whatsAppTemplates: WhatsAppTemplatesPort;
   readonly businessHours: BusinessHoursPort;
+  readonly autoAssignment: AutoAssignmentPort;
   readonly channels: ChannelsPort;
   readonly subscriptions: SubscriptionsPort;
   readonly plans: PlansPort;

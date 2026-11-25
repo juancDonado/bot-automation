@@ -26,7 +26,7 @@ describe('sidebar', () => {
     signedInAs(OWNER);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Canales', 'Horario de atención']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Canales', 'Atención']);
   });
 
   it('shows the platform admin everything, with the company switcher', async () => {
@@ -38,7 +38,7 @@ describe('sidebar', () => {
       'Dashboard',
       'Conversaciones',
       'Canales',
-      'Horario de atención',
+      'Atención',
       'Configuración del bot',
       'Empresas',
       'Usuarios',
@@ -118,6 +118,36 @@ describe('sidebar sections', () => {
 });
 
 describe('portal language', () => {
+  it('lets an agent say they are on shift, saved on their user', async () => {
+    signedInAs(AGENT);
+    let sent: unknown = null;
+    server.use(
+      http.patch('/portal/auth/me', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ user: { ...AGENT, isAvailable: true } });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/dashboard');
+
+    const available = await screen.findByRole('switch', { name: 'Disponible' });
+    expect(available).toHaveAttribute('aria-checked', 'false');
+    await app.user.click(available);
+
+    await waitFor(() => expect(sent).toEqual({ isAvailable: true }));
+    await waitFor(() =>
+      expect(screen.getByRole('switch', { name: 'Disponible' })).toHaveAttribute('aria-checked', 'true'),
+    );
+  });
+
+  it('does not offer the platform admin to be on shift', async () => {
+    signedInAs(ADMIN);
+    tenantsAre();
+    renderApp('/t/tenant_1/dashboard');
+
+    await screen.findByRole('navigation', { name: 'Menú principal' });
+    expect(screen.queryByRole('switch', { name: 'Disponible' })).not.toBeInTheDocument();
+  });
+
   it('switches the portal to English at once and saves it on the user', async () => {
     signedInAs(AGENT);
     let body: unknown;

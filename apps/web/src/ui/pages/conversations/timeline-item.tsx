@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { ArrowRightLeft, Bot, Hand, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowRightLeft, Bot, Hand, type LucideIcon, UserCheck, UserRound, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TimelineItem } from '@/domain/conversation';
 import { ChatText } from '@/ui/components/chat-text';
@@ -35,6 +35,8 @@ function assignmentMark(item: AssignmentItem, t: TFunction): { icon: LucideIcon;
       };
     case 'RELEASED':
       return { icon: Bot, text: t('conversations.timeline.released', { name: item.actorName }) };
+    case 'AUTO_ASSIGNED':
+      return { icon: UserCheck, text: t('conversations.timeline.autoAssigned', { name: item.actorName }) };
   }
 }
 

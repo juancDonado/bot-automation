@@ -53,7 +53,7 @@ const timelineItemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('handoff'), reason: z.string().nullable(), at: isoDate }),
   z.object({
     kind: z.literal('assignment'),
-    type: z.enum(['TAKEN', 'TRANSFERRED', 'RELEASED']),
+    type: z.enum(['TAKEN', 'TRANSFERRED', 'RELEASED', 'AUTO_ASSIGNED']),
     actorName: z.string(),
     fromName: z.string().nullable(),
     at: isoDate,

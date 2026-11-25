@@ -42,7 +42,7 @@ export interface ConversationCounts {
   readonly leads: number;
 }
 
-export type AssignmentEventType = 'TAKEN' | 'TRANSFERRED' | 'RELEASED';
+export type AssignmentEventType = 'TAKEN' | 'TRANSFERRED' | 'RELEASED' | 'AUTO_ASSIGNED';
 
 /** What the agent knows about the customer of a conversation (panel next to the chat). */
 export interface ContactProfile {

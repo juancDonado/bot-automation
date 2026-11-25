@@ -10,6 +10,8 @@ export const sessionUserSchema = z.object({
   mustChangePassword: z.boolean(),
   // Older API or a language this build does not know: follow the browser.
   locale: z.enum(LANGUAGES).nullable().catch(null).default(null),
+  // Older API: not on shift.
+  isAvailable: z.boolean().catch(false).default(false),
 });
 
 export const sessionEnvelopeSchema = z.object({ user: sessionUserSchema });

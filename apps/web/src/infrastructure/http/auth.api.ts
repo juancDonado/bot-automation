@@ -24,5 +24,8 @@ export function createAuthApi(client: ApiClient): AuthPort {
     async setLanguage(locale) {
       return (await client.patch('/portal/auth/me', sessionEnvelopeSchema, { locale })).user;
     },
+    async setAvailability(isAvailable) {
+      return (await client.patch('/portal/auth/me', sessionEnvelopeSchema, { isAvailable })).user;
+    },
   };
 }
