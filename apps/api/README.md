@@ -475,6 +475,6 @@ Expected response: `201 {"status":"EVENT_RECEIVED"}`. With `AI_ENGINE_PROVIDER=m
 ## Current limitations / roadmap
 
 - `AI_TOOL_HANDLERS` currently registers two tools: `get_order_status` (order lookup) and `escalate_to_human` (hands the conversation off to a human agent). Add more business-specific tools (appointment booking, etc.) by implementing `AIToolHandlerPort` and registering it in `ToolsModule`; the AI orchestration loop and function-calling wiring are already in place.
-- Unit tests cover all application use cases, the conversation entity, the Meta signature check and the `escalate_to_human` tool. Still missing: channel payload mappers (WhatsApp/Instagram → `NormalizedMessage`), `message-to-conversation-turn.mapper`, `get_order_status`, and e2e tests.
+- Unit tests cover the application use cases, the domain, the built-in tools, both channels (webhook payload → `NormalizedMessage`, media, outbound format, Meta signature) and the AI history mappers. Still missing: e2e tests against a real database and queue.
 - The hand-off admin API still uses one operator-wide `ADMIN_API_KEY`; the [admin portal](#admin-portal-api) has per-user sessions and roles.
 - Subscriptions are manual (payments recorded by hand); automated billing is planned after the portal frontend.
