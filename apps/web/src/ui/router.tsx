@@ -16,6 +16,7 @@ import { LoginPage } from './pages/auth/login-page';
 import { BotPage } from './pages/bot/bot-page';
 import { type BotSearch, isBotTab } from './pages/bot/bot-tabs';
 import { ChannelsPage } from './pages/channels/channels-page';
+import { HoursPage } from './pages/hours/hours-page';
 import { CompaniesPage } from './pages/companies/companies-page';
 import { CompanyDetailPage } from './pages/companies/company-detail-page';
 import { ConversationsPage } from './pages/conversations/conversations-page';
@@ -169,6 +170,13 @@ const channelsRoute = createRoute({
   component: ChannelsPage,
 });
 
+const hoursRoute = createRoute({
+  getParentRoute: () => tenantRoute,
+  path: 'hours',
+  beforeLoad: requireAction('hours.manage'),
+  component: HoursPage,
+});
+
 const botRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'bot',
@@ -188,7 +196,14 @@ const routeTree = rootRoute.addChildren([
     companyRoute,
     usersRoute,
     plansRoute,
-    tenantRoute.addChildren([dashboardRoute, conversationsRoute, conversationRoute, channelsRoute, botRoute]),
+    tenantRoute.addChildren([
+      dashboardRoute,
+      conversationsRoute,
+      conversationRoute,
+      channelsRoute,
+      hoursRoute,
+      botRoute,
+    ]),
   ]),
 ]);
 

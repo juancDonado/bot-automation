@@ -8,12 +8,13 @@ import {
   BellOff,
   Bot,
   Building2,
+  Clock,
   CreditCard,
   LogOut,
   MessagesSquare,
   PlugZap,
-  Users,
   type LucideIcon,
+  Users,
 } from 'lucide-react';
 import { can, type PortalAction } from '@/domain/permissions';
 import { Avatar } from '@/ui/components/avatar';
@@ -27,12 +28,13 @@ const LINK =
 // Active item: the kit's white pill with dark text.
 const ACTIVE = { className: '!bg-sidebar-accent !text-sidebar-accent-foreground shadow-card' };
 
-type NavLabel = 'dashboard' | 'conversations' | 'channels' | 'bot' | 'companies' | 'users' | 'plans';
+type NavLabel = 'dashboard' | 'conversations' | 'channels' | 'hours' | 'bot' | 'companies' | 'users' | 'plans';
 
 const COMPANY_ITEMS = [
   { to: '/t/$tenantId/dashboard', label: 'dashboard', icon: BarChart3, action: 'metrics.read' },
   { to: '/t/$tenantId/conversations', label: 'conversations', icon: MessagesSquare, action: 'conversations.read' },
   { to: '/t/$tenantId/channels', label: 'channels', icon: PlugZap, action: 'channels.manage' },
+  { to: '/t/$tenantId/hours', label: 'hours', icon: Clock, action: 'hours.manage' },
   { to: '/t/$tenantId/bot', label: 'bot', icon: Bot, action: 'bot.manage' },
 ] as const satisfies readonly { to: string; label: NavLabel; icon: LucideIcon; action: PortalAction }[];
 

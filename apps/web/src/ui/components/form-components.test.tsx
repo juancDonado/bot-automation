@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { i18n } from '@/ui/i18n/i18n';
 import { ConfirmByTypingDialog } from './confirm-by-typing-dialog';
 import { CopyButton } from './copy-button';
 import { SecretField } from './secret-field';
@@ -132,5 +133,16 @@ describe('SelectMenu', () => {
     await user.keyboard('{Enter}');
 
     expect(onChange).toHaveBeenCalledWith('Ferretería Ñandú');
+  });
+
+  it('counts the matches in the language on screen', async () => {
+    await i18n.changeLanguage('en');
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Empresa' }));
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search…' }), 'nandu');
+
+    expect(screen.getByText('Results: 1')).toBeInTheDocument();
+    expect(screen.getByText(/^of \d+$/)).toBeInTheDocument();
   });
 });

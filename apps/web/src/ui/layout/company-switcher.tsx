@@ -11,6 +11,7 @@ const SECTION_ROUTES = {
   dashboard: '/t/$tenantId/dashboard',
   conversations: '/t/$tenantId/conversations',
   channels: '/t/$tenantId/channels',
+  hours: '/t/$tenantId/hours',
   bot: '/t/$tenantId/bot',
 } as const;
 type Section = keyof typeof SECTION_ROUTES;

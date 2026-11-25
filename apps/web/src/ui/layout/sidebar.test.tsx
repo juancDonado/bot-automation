@@ -26,7 +26,7 @@ describe('sidebar', () => {
     signedInAs(OWNER);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Canales']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Canales', 'Horario de atención']);
   });
 
   it('shows the platform admin everything, with the company switcher', async () => {
@@ -38,6 +38,7 @@ describe('sidebar', () => {
       'Dashboard',
       'Conversaciones',
       'Canales',
+      'Horario de atención',
       'Configuración del bot',
       'Empresas',
       'Usuarios',
