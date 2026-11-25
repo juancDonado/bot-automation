@@ -119,7 +119,7 @@ describe('SuggestReplyUseCase', () => {
   it('says what to do when the engine fails or answers with nothing', async () => {
     engine.decide.mockRejectedValueOnce(new AIEngineError('429 from provider sk-secret', true));
     await expect(useCase.execute('tenant_1', 'conv_1')).rejects.toThrow(
-      new ReplySuggestionFailedError('el motor de IA no está disponible, probá en unos minutos.'),
+      new ReplySuggestionFailedError('AI_ENGINE_UNAVAILABLE'),
     );
 
     engine.decide.mockResolvedValueOnce({ type: 'NO_ACTION', reason: 'nothing to say' });

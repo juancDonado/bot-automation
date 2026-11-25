@@ -331,7 +331,29 @@ JSON API behind the admin portal (frontend in a separate repo, `bot-automation-b
 
 **Session.** `POST /portal/auth/login` sets an httpOnly cookie `portal_session` (JWT, `SameSite=Strict`, `Path=/portal`, 8 h, `Secure` in production). Users are created by the platform admin with a temporary password and must change it before anything else (`PASSWORD_CHANGE_REQUIRED`). Deactivating a user or their company, a password reset or a role change ends their sessions on the next request. Login is throttled: 10 attempts / 15 min per IP and 5 / 15 min per email. The first admin is created with `pnpm admin:create`.
 
-**Errors.** `400` invalid input (`{ message, errors: [{ field, message }] }`), `401` no valid session, `403` role not allowed (or `{ code: 'PASSWORD_CHANGE_REQUIRED' }`), `404` unknown resource **or another company's** (companies cannot probe each other's ids), `409` duplicate (email, tool name, plan name), `429` too many logins. Every route is deny-by-default: a portal route without an explicit permission is refused.
+**Errors.** `400` invalid input, `401` no valid session, `403` role not allowed, `404` unknown resource **or another company's** (companies cannot probe each other's ids), `409` duplicate or state conflict, `429` too many logins, `502` the AI engine or the channel failed. Every route is deny-by-default: a portal route without an explicit permission is refused.
+
+Error bodies carry a stable `code` (plus `params` when the text needs values); the portal writes the text in the user's language from them. `message` is English, for logs and debugging only: never show it. A `400` of invalid input also lists each field: `{ code: 'INVALID_INPUT', message, errors: [{ field, code, params?, message }] }`. A body without `code` (e.g. the `429` of the throttler) is explained by its status.
+
+| `code`                                                                                                                                                   | Status | `params`                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------- |
+| `INVALID_INPUT`                                                                                                                                          | 400    | — (field issues in `errors`)     |
+| `PASSWORD_TOO_SHORT` / `PASSWORD_UNCHANGED`                                                                                                              | 400    | `minimum` / —                    |
+| `CHANNEL_CREDENTIALS_MISSING`                                                                                                                            | 400    | `fields` (comma-separated)       |
+| `QUICK_REPLY_LIMIT`                                                                                                                                      | 400    | `max`                            |
+| `TOOL_NAME_RESERVED`                                                                                                                                     | 400    | `name`                           |
+| `CANNOT_CHANGE_OWN_ACCESS`, `END_BEFORE_START`, `INVALID_PERIOD`                                                                                         | 400    | —                                |
+| `INVALID_CREDENTIALS`, `SESSION_INVALID`                                                                                                                 | 401    | —                                |
+| `FORBIDDEN`, `PASSWORD_CHANGE_REQUIRED`                                                                                                                  | 403    | —                                |
+| `COMPANY_NOT_FOUND`, `CONVERSATION_NOT_FOUND`, `USER_NOT_FOUND`, `TOOL_NOT_FOUND`, `PLAN_NOT_FOUND`, `SUBSCRIPTION_NOT_FOUND`, `QUICK_REPLY_NOT_FOUND`   | 404    | —                                |
+| `CHANNEL_NOT_CONFIGURED`                                                                                                                                 | 404    | `channel`                        |
+| `EMAIL_TAKEN`                                                                                                                                            | 409    | `email`                          |
+| `TOOL_NAME_TAKEN`, `PLAN_NAME_TAKEN` / `QUICK_REPLY_TITLE_TAKEN`                                                                                         | 409    | `name` / `title`                 |
+| `CONVERSATION_ASSIGNED_TO_OTHER`                                                                                                                         | 409    | `assignee` (absent when unknown) |
+| `ADMIN_ALREADY_EXISTS`, `USER_CHANGED_CONCURRENTLY`, `CONVERSATION_NOT_WITH_HUMAN`, `REPLY_WINDOW_CLOSED`, `CONVERSATION_CLOSED`, `NOTHING_TO_SUMMARIZE` | 409    | —                                |
+| `AI_ENGINE_UNAVAILABLE`, `AI_ENGINE_MISCONFIGURED`, `AI_EMPTY_ANSWER`, `CHANNEL_REJECTED`                                                                | 502    | —                                |
+
+Field issue codes: `REQUIRED`, `TOO_SHORT` / `TOO_LONG` (`minimum` / `maximum` characters), `TOO_SMALL` / `TOO_BIG` (`minimum` / `maximum`), `INVALID_EMAIL`, `INVALID_URL`, `INVALID`, and for the AI engine form `BASE_URL_NOT_USED`, `BASE_URL_NOT_PUBLIC_HTTPS`.
 
 **Secrets** (channel tokens, webhook secrets) are write-only: responses carry them masked (`••••` + last 4 characters). On update, an empty or absent secret keeps the stored one.
 

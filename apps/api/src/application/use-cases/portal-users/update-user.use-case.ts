@@ -28,7 +28,7 @@ export class UpdateUserUseCase {
     const current = await this.users.findById(userId);
     if (!current) throw new UserNotFoundError(userId);
     if (actor.id === userId && (patch.isActive === false || (patch.role && patch.role !== Role.PLATFORM_ADMIN))) {
-      throw new DomainError('You cannot deactivate yourself or drop your own admin role.');
+      throw new DomainError('CANNOT_CHANGE_OWN_ACCESS', 'You cannot deactivate yourself or drop your own admin role.');
     }
 
     const changes = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) as UserPatch;

@@ -85,6 +85,9 @@ describe('PortalAccessGuard', () => {
 
   it('answers 401 without cookie', async () => {
     await expect(guard.canActivate(contextFor('read').context)).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(contextFor('read').context)).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'SESSION_INVALID' }),
+    });
   });
 
   it('answers 401 with a forged JWT', async () => {
@@ -131,12 +134,18 @@ describe('PortalAccessGuard', () => {
     const { context } = await signedIn(agent, 'manageChannels', { tenantId: 'tenant_1' });
 
     await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(context)).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'FORBIDDEN' }),
+    });
   });
 
   it('answers 404 when an owner of tenant A calls a route of tenant B', async () => {
     const { context } = await signedIn(aUser({ tenantId: 'tenant_A' }), 'read', { tenantId: 'tenant_B' });
 
     await expect(guard.canActivate(context)).rejects.toThrow(NotFoundException);
+    await expect(guard.canActivate(context)).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'COMPANY_NOT_FOUND' }),
+    });
   });
 
   it('lets a platform admin into any tenant route and exposes the user on the request', async () => {

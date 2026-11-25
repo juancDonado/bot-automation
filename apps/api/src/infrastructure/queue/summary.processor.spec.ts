@@ -59,13 +59,13 @@ describe('SummaryProcessor', () => {
   });
 
   it('does not retry an engine failure that cannot succeed', async () => {
-    execute.mockRejectedValue(new SummaryFailedError('invalid api key', false));
+    execute.mockRejectedValue(new SummaryFailedError('AI_ENGINE_MISCONFIGURED', false));
 
     await expect(processor.process(JOB)).rejects.toBeInstanceOf(UnrecoverableError);
   });
 
   it('retries an engine failure that may pass', async () => {
-    execute.mockRejectedValue(new SummaryFailedError('timeout', true));
+    execute.mockRejectedValue(new SummaryFailedError('AI_ENGINE_UNAVAILABLE', true));
 
     await expect(processor.process(JOB)).rejects.toBeInstanceOf(SummaryFailedError);
   });

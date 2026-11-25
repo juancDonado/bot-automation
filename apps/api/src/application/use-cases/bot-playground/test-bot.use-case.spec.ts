@@ -153,7 +153,8 @@ describe('TestBotUseCase', () => {
     const error = (await execute().catch((caught: unknown) => caught)) as BotTestFailedError;
 
     expect(error).toBeInstanceOf(BotTestFailedError);
-    expect(error.message).toBe('No pudimos probar el bot: revisá la configuración del motor de IA de la empresa.');
+    expect(error.code).toBe('AI_ENGINE_MISCONFIGURED');
+    expect(error.message).not.toContain('sk-123');
   });
 
   it('saves nothing when the engine fails', async () => {

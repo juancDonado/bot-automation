@@ -12,6 +12,7 @@ import { BaseExceptionFilter } from '@nestjs/core';
 import {
   AdminAlreadyExistsError,
   AiEngineConfigInvalidError,
+  ApplicationError,
   BotTestFailedError,
   ChannelNotConfiguredError,
   ConversationAssignedToOtherError,
@@ -38,6 +39,8 @@ import {
   WeakPasswordError,
 } from '../../../application';
 import { ChannelDeliveryError, DomainError } from '../../../domain';
+import { errorBody } from './error-body';
+import { invalidInput } from './parse-input.util';
 
 const NOT_FOUND = [
   TenantNotFoundError,
@@ -60,6 +63,7 @@ const CONFLICT = [
   ReplyWindowClosedError,
   ConversationClosedError,
   NothingToSummarizeError,
+  ConversationNotWithHumanError,
 ];
 const UNAUTHORIZED = [InvalidCredentialsError, SessionInvalidError];
 const BAD_REQUEST = [WeakPasswordError, DomainError];
@@ -68,32 +72,38 @@ function isOneOf(error: unknown, types: readonly (abstract new (...args: never[]
   return types.some((type) => error instanceof type);
 }
 
-/** Maps portal application/domain errors to HTTP statuses; anything else passes through. */
+const AI_ENGINE_CONFIG_MESSAGES: Record<AiEngineConfigInvalidError['reason'], string> = {
+  REQUIRED: 'Required.',
+  BASE_URL_NOT_USED: 'This provider takes no base URL.',
+  BASE_URL_NOT_PUBLIC_HTTPS: 'The URL must be public and use https://.',
+};
+
+/**
+ * Maps portal application/domain errors to HTTP statuses, each with its stable `code` and `params`
+ * (see `errorBody`); anything else passes through.
+ */
 export function toPortalHttpError(error: unknown): unknown {
   if (error instanceof AiEngineConfigInvalidError) {
     // Same body as parseInput's 400, so the portal paints it on the field.
-    return new BadRequestException({
-      message: 'Invalid input.',
-      errors: [{ field: error.field, message: error.reason }],
-    });
-  }
-  if (error instanceof ConversationNotWithHumanError) {
-    return new ConflictException('El bot está atendiendo esta conversación: tomala para responder.');
+    return invalidInput([{ field: error.field, code: error.reason, message: AI_ENGINE_CONFIG_MESSAGES[error.reason] }]);
   }
   if (error instanceof ChannelDeliveryError) {
-    return new BadGatewayException('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.');
+    return new BadGatewayException(errorBody('CHANNEL_REJECTED', `The channel rejected the message: ${error.message}`));
   }
+  if (!(error instanceof ApplicationError || error instanceof DomainError)) return error;
+
+  const body = errorBody(error.code, error.message, error.params);
   if (
     error instanceof SummaryFailedError ||
     error instanceof BotTestFailedError ||
     error instanceof ReplySuggestionFailedError
   ) {
-    return new BadGatewayException(error.message);
+    return new BadGatewayException(body);
   }
-  if (isOneOf(error, NOT_FOUND)) return new NotFoundException(error.message);
-  if (isOneOf(error, CONFLICT)) return new ConflictException(error.message);
-  if (isOneOf(error, UNAUTHORIZED)) return new UnauthorizedException(error.message);
-  if (isOneOf(error, BAD_REQUEST)) return new BadRequestException(error.message);
+  if (isOneOf(error, NOT_FOUND)) return new NotFoundException(body);
+  if (isOneOf(error, CONFLICT)) return new ConflictException(body);
+  if (isOneOf(error, UNAUTHORIZED)) return new UnauthorizedException(body);
+  if (isOneOf(error, BAD_REQUEST)) return new BadRequestException(body);
   return error;
 }
 

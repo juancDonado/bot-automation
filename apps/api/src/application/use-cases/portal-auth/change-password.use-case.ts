@@ -22,7 +22,7 @@ export class ChangePasswordUseCase {
     }
     assertStrongPassword(newPassword);
     if (newPassword === currentPassword) {
-      throw new WeakPasswordError('The new password must be different from the current one.');
+      throw new WeakPasswordError('PASSWORD_UNCHANGED');
     }
 
     const updated = user.with({

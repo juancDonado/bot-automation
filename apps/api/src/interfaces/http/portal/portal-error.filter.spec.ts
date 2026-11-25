@@ -1,3 +1,4 @@
+import type { HttpException } from '@nestjs/common';
 import {
   BadGatewayException,
   BadRequestException,
@@ -32,13 +33,13 @@ describe('toPortalHttpError', () => {
     [new AdminAlreadyExistsError(), ConflictException],
     [new InvalidCredentialsError(), UnauthorizedException],
     [new SessionInvalidError(), UnauthorizedException],
-    [new WeakPasswordError('short'), BadRequestException],
-    [new DomainError('bad'), BadRequestException],
+    [new WeakPasswordError('PASSWORD_UNCHANGED'), BadRequestException],
+    [new DomainError('INVALID_INPUT', 'bad'), BadRequestException],
     [new ConversationAssignedToOtherError('Ana'), ConflictException],
     [new ReplyWindowClosedError(), ConflictException],
     [new ConversationClosedError(), ConflictException],
     [new NothingToSummarizeError(), ConflictException],
-    [new SummaryFailedError('timeout', true), BadGatewayException],
+    [new SummaryFailedError('AI_ENGINE_UNAVAILABLE', true), BadGatewayException],
     [new ConversationNotWithHumanError('c', 'OPEN'), ConflictException],
     [new ChannelDeliveryError('WhatsApp send failed: HTTP 401', false), BadGatewayException],
   ])('maps %p', (error, expected) => {
@@ -51,29 +52,59 @@ describe('toPortalHttpError', () => {
   });
 
   it('reports an invalid AI engine configuration on its field, like any other invalid input', () => {
-    const error = toPortalHttpError(new AiEngineConfigInvalidError('apiKey', 'Completá este campo'));
+    const error = toPortalHttpError(new AiEngineConfigInvalidError('apiKey', 'REQUIRED'));
 
     expect(error).toBeInstanceOf(BadRequestException);
     expect((error as BadRequestException).getResponse()).toEqual({
+      code: 'INVALID_INPUT',
       message: 'Invalid input.',
-      errors: [{ field: 'apiKey', message: 'Completá este campo' }],
+      errors: [{ field: 'apiKey', code: 'REQUIRED', message: expect.any(String) }],
     });
   });
 });
 
-describe('toPortalHttpError — human inbox messages', () => {
-  it('tells who holds the conversation, in Spanish', () => {
-    const error = toPortalHttpError(new ConversationAssignedToOtherError('Ana')) as ConflictException;
-    expect(error.message).toBe('La atiende Ana: tomala para responder.');
+describe('toPortalHttpError — error codes the portal translates', () => {
+  const body = (error: unknown) => (toPortalHttpError(error) as HttpException).getResponse();
+
+  it('sends the code and the values the text needs', () => {
+    expect(body(new EmailAlreadyInUseError('a@b.c'))).toEqual({
+      code: 'EMAIL_TAKEN',
+      message: expect.any(String),
+      params: { email: 'a@b.c' },
+    });
   });
 
-  it('explains in Spanish that the bot has the conversation', () => {
-    const error = toPortalHttpError(new ConversationNotWithHumanError('c', 'OPEN')) as ConflictException;
-    expect(error.message).toBe('El bot está atendiendo esta conversación: tomala para responder.');
+  it('sends no params when the text needs none', () => {
+    expect(body(new ReplyWindowClosedError())).toEqual({ code: 'REPLY_WINDOW_CLOSED', message: expect.any(String) });
   });
 
-  it('says the channel rejected the message', () => {
-    const error = toPortalHttpError(new ChannelDeliveryError('HTTP 401', false)) as BadGatewayException;
-    expect(error.message).toBe('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.');
+  it('says who holds the conversation, or nobody in particular', () => {
+    expect(body(new ConversationAssignedToOtherError('Ana'))).toMatchObject({
+      code: 'CONVERSATION_ASSIGNED_TO_OTHER',
+      params: { assignee: 'Ana' },
+    });
+    expect(body(new ConversationAssignedToOtherError(null))).not.toHaveProperty('params');
+  });
+
+  it('sends the minimum length of a password that is too short', () => {
+    expect(body(new WeakPasswordError('PASSWORD_TOO_SHORT', { minimum: 12 }))).toMatchObject({
+      code: 'PASSWORD_TOO_SHORT',
+      params: { minimum: 12 },
+    });
+  });
+
+  it.each([
+    [new ConversationNotWithHumanError('c', 'OPEN'), 'CONVERSATION_NOT_WITH_HUMAN'],
+    [new ChannelDeliveryError('HTTP 401', false), 'CHANNEL_REJECTED'],
+    [new SummaryFailedError('AI_ENGINE_MISCONFIGURED', false), 'AI_ENGINE_MISCONFIGURED'],
+    [new TenantNotFoundError('t'), 'COMPANY_NOT_FOUND'],
+    [new DomainError('QUICK_REPLY_LIMIT', 'too many', { max: 50 }), 'QUICK_REPLY_LIMIT'],
+  ])('codes %p', (error, code) => {
+    expect(body(error)).toMatchObject({ code });
+  });
+
+  it('never sends Spanish text: the portal writes it', () => {
+    const error = new ConversationAssignedToOtherError('Ana');
+    expect(JSON.stringify(body(error))).not.toMatch(/tomala|atiende/);
   });
 });

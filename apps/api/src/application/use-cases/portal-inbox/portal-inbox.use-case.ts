@@ -66,7 +66,7 @@ export class PortalInboxUseCase {
     }
     const current = await this.detail(tenantId, conversationId);
     if (conversation.assignedUserId !== null && !conversation.isAssignedTo(actor.userId)) {
-      throw new ConversationAssignedToOtherError(current.summary.assignee?.name ?? 'otra persona');
+      throw new ConversationAssignedToOtherError(current.summary.assignee?.name ?? null);
     }
     if (current.replyWindowEndsAt === null || this.clock() >= current.replyWindowEndsAt) {
       throw new ReplyWindowClosedError();
@@ -108,7 +108,7 @@ export class PortalInboxUseCase {
     const taken = conversation.assignTo(actor.userId, this.clock());
     if (!(await this.conversations.assignIfUnchanged(taken, previousAssignee))) {
       const now = await this.detail(conversation.tenantId, conversation.id);
-      throw new ConversationAssignedToOtherError(now.summary.assignee?.name ?? 'otra persona');
+      throw new ConversationAssignedToOtherError(now.summary.assignee?.name ?? null);
     }
     const type = previousAssignee === null ? AssignmentEventType.TAKEN : AssignmentEventType.TRANSFERRED;
     await this.recordEvent(taken, type, actor, fromName);

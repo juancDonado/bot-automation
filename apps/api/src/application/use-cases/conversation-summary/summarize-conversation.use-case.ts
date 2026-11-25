@@ -10,8 +10,12 @@ import {
   type SummaryTrigger,
   systemClock,
 } from '../../../domain';
-import { ConversationNotFoundError, NothingToSummarizeError, SummaryFailedError } from '../../errors/application.error';
-import { ENGINE_MISCONFIGURED, ENGINE_UNAVAILABLE } from '../../errors/engine-messages';
+import {
+  ConversationNotFoundError,
+  engineFailureCause,
+  NothingToSummarizeError,
+  SummaryFailedError,
+} from '../../errors/application.error';
 import {
   CLOCK,
   CONVERSATION_SUMMARY_REPOSITORY_PORT,
@@ -24,8 +28,6 @@ export const SUMMARY_PROMPT =
   'Resumí en español, en máximo 3 líneas y sin inventar: 1) qué quiere el cliente, 2) qué hizo el bot (incluidas acciones como registrar un lead o consultar un pedido), 3) datos que el cliente ya dio. Sin saludos ni formato extra.';
 export const SUMMARY_MAX_CHARS = 600;
 export const SUMMARY_CONTEXT_MESSAGES = 40;
-
-const NO_TEXT = 'el motor de IA no devolvió un resumen, probá de nuevo.';
 
 export interface SummarizeConversationInput {
   readonly tenantId: string;
@@ -89,14 +91,14 @@ export class SummarizeConversationUseCase {
         incomingMessage: standInIncoming(tenantId, detail, lastCustomer, 'summary'),
       });
       const text = decision.type === 'MESSAGE' ? decision.content.trim().slice(0, SUMMARY_MAX_CHARS).trim() : '';
-      if (!text) throw new SummaryFailedError(NO_TEXT, true);
+      if (!text) throw new SummaryFailedError('AI_EMPTY_ANSWER', true);
       return text;
     } catch (error) {
       if (error instanceof SummaryFailedError) throw error;
       if (error instanceof AIEngineError) {
         // The raw provider error stays in the log: agents only see what to do about it.
         this.logger.warn(`Summary of conversation ${detail.summary.id} failed: ${error.message}`);
-        throw new SummaryFailedError(error.retryable ? ENGINE_UNAVAILABLE : ENGINE_MISCONFIGURED, error.retryable);
+        throw new SummaryFailedError(engineFailureCause(error.retryable), error.retryable);
       }
       throw error;
     }

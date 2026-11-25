@@ -25,12 +25,12 @@ export class ManagePlansUseCase {
 
 function validPlan<T extends Partial<PlanInput>>(input: T): T {
   const name = input.name?.trim();
-  if (name !== undefined && !name) throw new DomainError('The plan name cannot be empty.');
+  if (name !== undefined && !name) throw new DomainError('INVALID_INPUT', 'The plan name cannot be empty.');
   if (input.monthlyPrice !== undefined && !MONEY_PATTERN.test(input.monthlyPrice)) {
-    throw new DomainError('monthlyPrice must be an amount like 49.90.');
+    throw new DomainError('INVALID_INPUT', 'monthlyPrice must be an amount like 49.90.');
   }
   if (input.currency !== undefined && !CURRENCY_PATTERN.test(input.currency)) {
-    throw new DomainError('currency must be a 3-letter ISO code like USD.');
+    throw new DomainError('INVALID_INPUT', 'currency must be a 3-letter ISO code like USD.');
   }
   return name === undefined ? input : { ...input, name };
 }

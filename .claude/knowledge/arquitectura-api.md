@@ -94,6 +94,11 @@ interfaces/  →  infrastructure/  →  application/  →  domain/
   **404** (no 403) para que no se puedan sondear ids. Los permisos viven solo en
   `domain/users/portal-permissions.ts` (`canPerform`). Entrada validada con zod vía
   `parseInput` (body `.strict()`); errores de aplicación → HTTP en `portal-error.filter.ts`.
+  **Todo error que llega al portal lleva `code` estable** (y `params` si el texto necesita
+  valores): `DomainError` y `ApplicationError` lo reciben en el constructor, los guards y utils
+  HTTP usan `errorBody(code, message)`. El texto lo escribe la web en su idioma; `message` va
+  en inglés, solo para logs. Un código nuevo se suma a la tabla "Errors" del README y a
+  `apiErrors` de la web en el mismo trabajo. Nunca textos en español en el backend.
   Métodos de controller `async` (así un error de validación es un rechazo, no un throw).
 - **Lecturas del portal**: puertos de consulta propios (`PortalConversationQueryPort`,
   `PortalMetricsQueryPort`, `*AdminRepositoryPort`) con read models de `domain/portal/`,

@@ -23,9 +23,12 @@ export class RecordPaymentUseCase {
     tenantId: string,
     input: PaymentInput,
   ): Promise<SubscriptionDetails & { readonly payment: Payment }> {
-    if (input.periodTo <= input.periodFrom) throw new DomainError('periodTo must be after periodFrom.');
-    if (!MONEY_PATTERN.test(input.amount)) throw new DomainError('amount must be an amount like 49.90.');
-    if (!CURRENCY_PATTERN.test(input.currency)) throw new DomainError('currency must be a 3-letter ISO code.');
+    if (input.periodTo <= input.periodFrom)
+      throw new DomainError('END_BEFORE_START', 'periodTo must be after periodFrom.');
+    if (!MONEY_PATTERN.test(input.amount))
+      throw new DomainError('INVALID_INPUT', 'amount must be an amount like 49.90.');
+    if (!CURRENCY_PATTERN.test(input.currency))
+      throw new DomainError('INVALID_INPUT', 'currency must be a 3-letter ISO code.');
     const current = await this.subscriptions.find(tenantId);
     if (!current) throw new SubscriptionNotFoundError(tenantId);
 
