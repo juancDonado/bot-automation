@@ -1,4 +1,5 @@
-import { SUBSCRIPTION_STATUS_LABEL, SubscriptionStatus } from '@/domain/subscription';
+import { useTranslation } from 'react-i18next';
+import { SubscriptionStatus } from '@/domain/subscription';
 import { Badge, type BadgeTone } from './ui/badge';
 
 const TONE: Readonly<Record<SubscriptionStatus, BadgeTone>> = {
@@ -10,10 +11,14 @@ const TONE: Readonly<Record<SubscriptionStatus, BadgeTone>> = {
 
 /** The state of a subscription, always as text (the color only reinforces it). */
 export function SubscriptionBadge({ status }: { status: SubscriptionStatus }) {
-  return <Badge tone={TONE[status]}>{SUBSCRIPTION_STATUS_LABEL[status]}</Badge>;
+  const { t } = useTranslation();
+  return <Badge tone={TONE[status]}>{t(`subscription.status.${status}`)}</Badge>;
 }
 
 export function ActiveBadge({ isActive, feminine = true }: { isActive: boolean; feminine?: boolean }) {
-  const [on, off] = feminine ? ['Activa', 'Desactivada'] : ['Activo', 'Inactivo'];
+  const { t } = useTranslation();
+  const [on, off] = feminine
+    ? [t('common.activeFeminine'), t('common.inactiveFeminine')]
+    : [t('common.activeMasculine'), t('common.inactiveMasculine')];
   return <Badge tone={isActive ? 'ok' : 'neutral'}>{isActive ? on : off}</Badge>;
 }

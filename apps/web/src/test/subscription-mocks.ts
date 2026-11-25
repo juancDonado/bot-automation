@@ -21,7 +21,7 @@ export const ADMIN_VIEW = {
   id: 'tenant_1',
   name: 'Casa Nébula',
   isActive: true,
-  aiSystemPrompt: 'Sos el asistente de Casa Nébula.',
+  aiSystemPrompt: 'Eres el asistente de Casa Nébula.',
   handoffWebhookUrl: null,
   handoffWebhookSecretMasked: null,
   channels: ['WHATSAPP'],

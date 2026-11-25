@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, KeyRound, Pencil, Power, PowerOff } from 'lucide-react';
 import { useState } from 'react';
-import { Role, ROLE_LABEL, type PortalUser } from '@/domain/user';
+import { useTranslation } from 'react-i18next';
+import { Role, type PortalUser } from '@/domain/user';
 import { FormAlert } from '@/ui/components/form-alert';
 import { PageHeader } from '@/ui/components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
@@ -12,7 +13,7 @@ import { Card } from '@/ui/components/ui/card';
 import { Dialog, DialogActions } from '@/ui/components/ui/dialog';
 import { SelectMenu } from '@/ui/components/ui/select-menu';
 import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
-import { GENERIC_SAVE_ERROR } from '@/ui/lib/form-errors';
+import { genericSaveError } from '@/ui/lib/form-errors';
 import { formatDateTime } from '@/ui/lib/format';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
@@ -23,6 +24,7 @@ import { UserFormDialog } from './user-form-dialog';
 type Shown = { userName: string; password: string } | null;
 
 export function UsersPage() {
+  const { t } = useTranslation();
   const me = useSession();
   const { users, tenants } = useServices();
   const queryClient = useQueryClient();
@@ -59,12 +61,12 @@ export function UsersPage() {
 
   const companyFilter = (
     <SelectMenu
-      aria-label="Filtrar por empresa"
+      aria-label={t('users.filterByCompany')}
       className="h-9 w-auto min-w-[210px]"
       value={tenantId}
-      searchPlaceholder="Buscar empresa…"
+      searchPlaceholder={t('layout.searchCompany')}
       options={[
-        { value: '', label: 'Todas las empresas', icon: <Building2 className="h-4 w-4" aria-hidden /> },
+        { value: '', label: t('users.allCompanies'), icon: <Building2 className="h-4 w-4" aria-hidden /> },
         ...(companies.data?.map((company) => ({ value: company.id, label: company.name })) ?? []),
       ]}
       onChange={setTenantId}
@@ -74,38 +76,38 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
-        title="Usuarios"
-        description="Quiénes entran al portal de cada empresa"
+        title={t('users.title')}
+        description={t('users.description')}
         actions={
           <>
             {companyFilter}
-            <Button onClick={() => setEditing(null)}>+ Nuevo usuario</Button>
+            <Button onClick={() => setEditing(null)}>{t('users.new')}</Button>
           </>
         }
       />
       {toggle.isError ? (
         <div className="mb-4">
-          <FormAlert>{GENERIC_SAVE_ERROR}</FormAlert>
+          <FormAlert>{genericSaveError()}</FormAlert>
         </div>
       ) : null}
       <Card className="overflow-hidden">
         {query.isPending ? (
-          <LoadingState label="Cargando usuarios…" />
+          <LoadingState label={t('users.loading')} />
         ) : query.isError ? (
-          <ErrorState message="No pudimos cargar los usuarios" onRetry={() => void query.refetch()} />
+          <ErrorState message={t('users.failed')} onRetry={() => void query.refetch()} />
         ) : query.data.length === 0 ? (
-          <EmptyState message="No hay usuarios" />
+          <EmptyState message={t('users.empty')} />
         ) : (
-          <Table aria-label="Usuarios">
+          <Table aria-label={t('users.title')}>
             <thead>
               <Tr>
-                <Th>Usuario</Th>
-                <Th>Empresa</Th>
-                <Th>Rol</Th>
-                <Th>Último ingreso</Th>
-                <Th>Estado</Th>
+                <Th>{t('users.colUser')}</Th>
+                <Th>{t('users.colCompany')}</Th>
+                <Th>{t('users.colRole')}</Th>
+                <Th>{t('users.colLastLogin')}</Th>
+                <Th>{t('users.colStatus')}</Th>
                 <Th>
-                  <span className="sr-only">Acciones</span>
+                  <span className="sr-only">{t('users.colActions')}</span>
                 </Th>
               </Tr>
             </thead>
@@ -121,16 +123,16 @@ export function UsersPage() {
                     <Td>{user.tenantName ?? '—'}</Td>
                     <Td>
                       <Badge tone={user.role === Role.TENANT_AGENT ? 'neutral' : 'accent'}>
-                        {ROLE_LABEL[user.role]}
+                        {t(`roles.${user.role}`)}
                       </Badge>
                     </Td>
                     <Td className="tabular-nums text-muted-foreground">
-                      {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Nunca'}
+                      {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : t('users.never')}
                     </Td>
                     <Td>
                       <span className="flex flex-wrap items-center gap-1.5">
                         <ActiveBadge isActive={user.isActive} feminine={false} />
-                        {user.mustChangePassword ? <Badge tone="warn">Contraseña temporal</Badge> : null}
+                        {user.mustChangePassword ? <Badge tone="warn">{t('users.temporaryPassword')}</Badge> : null}
                       </span>
                     </Td>
                     <Td>
@@ -138,8 +140,8 @@ export function UsersPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Editar a ${user.name}`}
-                          title="Editar"
+                          aria-label={t('users.editUser', { name: user.name })}
+                          title={t('common.edit')}
                           onClick={() => setEditing(user)}
                         >
                           <Pencil className="h-4 w-4" aria-hidden />
@@ -147,8 +149,8 @@ export function UsersPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Resetear contraseña de ${user.name}`}
-                          title="Resetear contraseña"
+                          aria-label={t('users.resetUser', { name: user.name })}
+                          title={t('users.reset')}
                           onClick={() => setResetting(user)}
                         >
                           <KeyRound className="h-4 w-4" aria-hidden />
@@ -157,8 +159,10 @@ export function UsersPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            aria-label={`${user.isActive ? 'Desactivar' : 'Reactivar'} a ${user.name}`}
-                            title={user.isActive ? 'Desactivar' : 'Reactivar'}
+                            aria-label={t(user.isActive ? 'users.deactivateUser' : 'users.reactivateUser', {
+                              name: user.name,
+                            })}
+                            title={user.isActive ? t('users.deactivate') : t('users.reactivate')}
                             disabled={toggle.isPending}
                             onClick={() => toggle.mutate(user)}
                           >
@@ -199,16 +203,16 @@ export function UsersPage() {
           if (!open) setResetting(null);
           reset.reset();
         }}
-        title={resetting ? `Resetear la contraseña de ${resetting.name}` : 'Resetear contraseña'}
-        description="Se cierran sus sesiones abiertas y va a tener que elegir una nueva contraseña al entrar."
+        title={resetting ? t('users.resetTitle', { name: resetting.name }) : t('users.reset')}
+        description={t('users.resetDescription')}
       >
-        {reset.isError ? <FormAlert>{GENERIC_SAVE_ERROR}</FormAlert> : null}
+        {reset.isError ? <FormAlert>{genericSaveError()}</FormAlert> : null}
         <DialogActions>
           <Button variant="outline" onClick={() => setResetting(null)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button disabled={reset.isPending} onClick={() => resetting && reset.mutate(resetting)}>
-            {reset.isPending ? 'Reseteando…' : 'Resetear contraseña'}
+            {reset.isPending ? t('users.resetting') : t('users.reset')}
           </Button>
         </DialogActions>
       </Dialog>

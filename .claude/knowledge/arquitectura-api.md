@@ -199,6 +199,9 @@ interfaces/  →  infrastructure/  →  application/  →  domain/
 - `import type` para importar solo tipos.
 - Comentarios y código en inglés (como el código existente); documentación de `.claude/` en
   español.
+- Tablas del `README.md` (contrato "Admin portal API"): un `|` dentro de una celda, aunque esté
+  en código (`reply | null`), parte la fila en columnas de más, y Prettier la reformatea rota.
+  Escribirlo `\|` (GitHub lo muestra como `|`).
 
 ## Tests
 

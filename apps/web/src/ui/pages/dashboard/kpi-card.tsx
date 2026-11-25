@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { useId } from 'react';
 import { percentChange } from '@/domain/metrics';
@@ -16,11 +17,18 @@ interface KpiCardProps {
 
 /** One headline number with its variation as a pill. The trend is an icon + text, never color alone. */
 export function KpiCard({ label, value, previous, higherIsBetter = true }: KpiCardProps) {
+  const { t } = useTranslation();
   const labelId = useId();
   const change = percentChange(value, previous);
   const Icon = change === null || change === 0 ? Minus : change > 0 ? TrendingUp : TrendingDown;
   const text =
-    change === null ? 'Sin datos previos' : change > 0 ? `+${change}%` : change < 0 ? `−${Math.abs(change)}%` : '0%';
+    change === null
+      ? t('dashboard.noPrevious')
+      : change > 0
+        ? `+${change}%`
+        : change < 0
+          ? `−${Math.abs(change)}%`
+          : '0%';
   const good = change !== null && change !== 0 && change > 0 === higherIsBetter;
   const tone: BadgeTone = change === null || change === 0 ? 'neutral' : good ? 'ok' : 'bad';
 
@@ -33,10 +41,10 @@ export function KpiCard({ label, value, previous, higherIsBetter = true }: KpiCa
         <span className="text-[32px] font-semibold leading-none tracking-tight tabular-nums">
           {formatNumber(value)}
         </span>
-        <Badge tone={tone} title={change === null ? undefined : 'vs. período anterior'} className="gap-1">
+        <Badge tone={tone} title={change === null ? undefined : t('dashboard.vsPrevious')} className="gap-1">
           <Icon className="h-3 w-3" aria-hidden />
           {text}
-          {change !== null ? <span className="sr-only"> vs. período anterior</span> : null}
+          {change !== null ? <span className="sr-only"> {t('dashboard.vsPrevious')}</span> : null}
         </Badge>
       </p>
     </Card>

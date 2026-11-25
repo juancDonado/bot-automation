@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { CreatedUser } from '@/application/ports/users.port';
-import { needsCompany, type PortalUser, Role, ROLE_DESCRIPTION } from '@/domain/user';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { needsCompany, type PortalUser, Role } from '@/domain/user';
 import { Field } from '@/ui/components/field';
 import { FormAlert } from '@/ui/components/form-alert';
 import { Button } from '@/ui/components/ui/button';
@@ -18,18 +20,24 @@ import { useServices } from '@/ui/services-context';
 /** Owners first: the usual case when onboarding a company. */
 const ROLES = [Role.TENANT_OWNER, Role.TENANT_AGENT, Role.PLATFORM_ADMIN] as const;
 
-const schema = z
-  .object({
-    name: z.string().trim().min(1, 'Ingresá el nombre').max(120, 'Usá hasta 120 caracteres'),
-    email: z.string().trim().email('Ingresá un email válido'),
-    role: z.nativeEnum(Role),
-    tenantId: z.string(),
-  })
-  .refine((values) => !needsCompany(values.role) || values.tenantId !== '', {
-    path: ['tenantId'],
-    message: 'Elegí la empresa',
-  });
-type UserForm = z.infer<typeof schema>;
+function userSchema(t: TFunction) {
+  return z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, t('users.form.nameRequired'))
+        .max(120, t('users.form.maxLength', { count: 120 })),
+      email: z.string().trim().email(t('users.form.emailInvalid')),
+      role: z.nativeEnum(Role),
+      tenantId: z.string(),
+    })
+    .refine((values) => !needsCompany(values.role) || values.tenantId !== '', {
+      path: ['tenantId'],
+      message: t('users.form.companyRequired'),
+    });
+}
+type UserForm = z.infer<ReturnType<typeof userSchema>>;
 type SaveResult = { kind: 'created'; created: CreatedUser } | { kind: 'updated'; user: PortalUser };
 
 interface UserFormDialogProps {
@@ -44,8 +52,10 @@ interface UserFormDialogProps {
 }
 
 export function UserFormDialog({ user, isSelf, open, onOpenChange, onCreated, onUpdated }: UserFormDialogProps) {
+  const { t } = useTranslation();
   const { users, tenants } = useServices();
   const companies = useQuery({ queryKey: TENANTS_KEY, queryFn: () => tenants.list() });
+  const schema = useMemo(() => userSchema(t), [t]);
   const form = useForm<UserForm>({
     resolver: zodResolver(schema),
     values: user
@@ -76,7 +86,7 @@ export function UserFormDialog({ user, isSelf, open, onOpenChange, onCreated, on
       setFormError(
         applyApiError(error, form.setError, {
           fields: ['name', 'email', 'role', 'tenantId'],
-          conflict: 'Ya existe un usuario con ese email',
+          conflict: t('users.form.emailTaken'),
         }),
       ),
   });
@@ -90,8 +100,8 @@ export function UserFormDialog({ user, isSelf, open, onOpenChange, onCreated, on
         if (!next) form.reset();
         onOpenChange(next);
       }}
-      title={user ? 'Editar usuario' : 'Nuevo usuario'}
-      description={user ? undefined : 'Le vamos a generar una contraseña temporal para el primer ingreso.'}
+      title={user ? t('users.form.editTitle') : t('users.form.newTitle')}
+      description={user ? undefined : t('users.form.newDescription')}
     >
       <form
         noValidate
@@ -99,27 +109,31 @@ export function UserFormDialog({ user, isSelf, open, onOpenChange, onCreated, on
         onSubmit={(event) => void form.handleSubmit((v) => save.mutate(v))(event)}
       >
         {formError ? <FormAlert>{formError}</FormAlert> : null}
-        <Field label="Nombre" error={error('name')}>
+        <Field label={t('users.form.name')} error={error('name')}>
           <Input autoComplete="off" autoFocus {...form.register('name')} />
         </Field>
-        <Field label="Email" error={error('email')} hint={user ? 'El email no se puede cambiar.' : undefined}>
+        <Field
+          label={t('users.form.email')}
+          error={error('email')}
+          hint={user ? t('users.form.emailFixed') : undefined}
+        >
           <Input type="email" autoComplete="off" disabled={user !== null} {...form.register('email')} />
         </Field>
-        <Field label="Rol" error={error('role')}>
+        <Field label={t('users.form.role')} error={error('role')}>
           <SelectMenu
             disabled={isSelf}
             value={role}
-            options={ROLES.map((option) => ({ value: option, label: ROLE_DESCRIPTION[option] }))}
+            options={ROLES.map((option) => ({ value: option, label: t(`roleDescriptions.${option}`) }))}
             onChange={(option) => form.setValue('role', option, { shouldDirty: true })}
           />
         </Field>
         {needsCompany(role) ? (
-          <Field label="Empresa" error={error('tenantId')}>
+          <Field label={t('users.form.company')} error={error('tenantId')}>
             <SelectMenu
               disabled={isSelf}
               value={form.watch('tenantId')}
-              placeholder={companies.isPending ? 'Cargando…' : 'Elegí una empresa'}
-              searchPlaceholder="Buscar empresa…"
+              placeholder={companies.isPending ? t('common.loading') : t('layout.pickCompany')}
+              searchPlaceholder={t('layout.searchCompany')}
               options={companies.data?.map((company) => ({ value: company.id, label: company.name })) ?? []}
               onChange={(tenantId) =>
                 form.setValue('tenantId', tenantId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
@@ -129,10 +143,10 @@ export function UserFormDialog({ user, isSelf, open, onOpenChange, onCreated, on
         ) : null}
         <DialogActions>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Guardando…' : user ? 'Guardar' : 'Crear usuario'}
+            {save.isPending ? t('common.saving') : user ? t('common.save') : t('users.form.create')}
           </Button>
         </DialogActions>
       </form>

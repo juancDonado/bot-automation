@@ -54,7 +54,7 @@ describe('channels', () => {
     expect(whatsapp.getByLabelText('Access token')).toHaveAttribute('placeholder', '••••oken · vacío = conservar');
     expect(whatsapp.getAllByText(/se guardan cifrados/i)).toHaveLength(1);
     expect(whatsapp.getByLabelText('Access token')).toHaveAccessibleDescription(
-      'Dejalo vacío para conservar el actual',
+      'Déjalo vacío para conservar el actual',
     );
 
     const instagram = await card('Instagram');
@@ -136,7 +136,7 @@ describe('channels', () => {
     await app.user.type(instagram.getByLabelText('Access token'), 'IGQ-token');
     await app.user.click(instagram.getByRole('button', { name: 'Conectar' }));
 
-    expect(await instagram.findByText('Completá este campo')).toBeInTheDocument();
+    expect(await instagram.findByText('Completa este campo')).toBeInTheDocument();
     expect(bodies).toEqual([]);
   });
 
@@ -195,7 +195,7 @@ describe('channels', () => {
     await waitFor(() =>
       expect(whatsapp.getByRole('tab', { name: 'Credenciales' })).toHaveAttribute('aria-selected', 'true'),
     );
-    expect(whatsapp.getByText('Completá este campo')).toBeInTheDocument();
+    expect(whatsapp.getByText('Completa este campo')).toBeInTheDocument();
   });
 
   it('turns a channel off', async () => {

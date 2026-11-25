@@ -15,7 +15,14 @@ describe('CreateFirstAdminUseCase', () => {
       list: jest.fn(),
       create: jest.fn((input) =>
         Promise.resolve(
-          User.create({ ...input, id: 'user_1', sessionVersion: 0, lastLoginAt: null, createdAt: new Date() }),
+          User.create({
+            ...input,
+            id: 'user_1',
+            sessionVersion: 0,
+            lastLoginAt: null,
+            locale: null,
+            createdAt: new Date(),
+          }),
         ),
       ),
       save: jest.fn(),

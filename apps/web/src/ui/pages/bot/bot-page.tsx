@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/ui/components/page-header';
 import { ErrorState, LoadingState } from '@/ui/components/query-states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/components/ui/tabs';
@@ -15,6 +16,7 @@ import { ToolsList } from './tools-list';
 
 /** Platform admin only: what the company's bot knows, what it can do, and whom it notifies. */
 export function BotPage() {
+  const { t } = useTranslation();
   const tenantId = useTenantId();
   const { tenants, tools } = useServices();
   const query = useQuery({ queryKey: ['tenant', tenantId], queryFn: () => tenants.get(tenantId) });
@@ -22,7 +24,7 @@ export function BotPage() {
   const search: { tab?: unknown } = useSearch({ strict: false });
   const tab: BotTab = isBotTab(search.tab) ? search.tab : 'prompt';
   const navigate = useNavigate();
-  // The prompt being edited (per company): "Probá tu bot" uses it, and it survives switching tabs.
+  // The prompt being edited (per company): "Prueba tu bot" uses it, and it survives switching tabs.
   const [draft, setDraft] = useState<{ tenantId: string; text: string } | null>(null);
   // The page stays mounted across companies: coming back to one starts from its saved prompt again.
   useEffect(() => setDraft(null), [tenantId]);
@@ -36,20 +38,22 @@ export function BotPage() {
     // On desktop the whole screen fits the window: long content scrolls inside its card.
     <div className="flex flex-col lg:h-full">
       <PageHeader
-        title="Configuración del bot"
-        description={query.data ? `${query.data.name} · solo el administrador` : 'Solo el administrador'}
+        title={t('bot.title')}
+        description={query.data ? t('bot.descriptionOf', { name: query.data.name }) : t('bot.description')}
       />
       {query.isPending ? (
-        <LoadingState label="Cargando configuración…" />
+        <LoadingState label={t('bot.loading')} />
       ) : query.isError || !query.data.bot ? (
-        <ErrorState message="No pudimos cargar la configuración del bot" onRetry={() => void query.refetch()} />
+        <ErrorState message={t('bot.failed')} onRetry={() => void query.refetch()} />
       ) : (
         <Tabs value={tab} onValueChange={openTab} className="flex min-h-0 flex-1 flex-col gap-4">
-          <TabsList aria-label="Secciones del bot" className="self-start">
-            <TabsTrigger value="prompt">Prompt y prueba</TabsTrigger>
-            <TabsTrigger value="tools">{toolList.data ? `Tools (${toolList.data.length})` : 'Tools'}</TabsTrigger>
-            <TabsTrigger value="engine">Motor de IA</TabsTrigger>
-            <TabsTrigger value="handoff">Derivación</TabsTrigger>
+          <TabsList aria-label={t('bot.sections')} className="self-start">
+            <TabsTrigger value="prompt">{t('bot.tabs.prompt')}</TabsTrigger>
+            <TabsTrigger value="tools">
+              {toolList.data ? t('bot.tabs.toolsCount', { count: toolList.data.length }) : t('bot.tabs.tools')}
+            </TabsTrigger>
+            <TabsTrigger value="engine">{t('bot.tabs.engine')}</TabsTrigger>
+            <TabsTrigger value="handoff">{t('bot.tabs.handoff')}</TabsTrigger>
           </TabsList>
           <TabsContent value="prompt" className="min-h-0 flex-1">
             <div className="grid gap-4 lg:h-full lg:grid-cols-2">

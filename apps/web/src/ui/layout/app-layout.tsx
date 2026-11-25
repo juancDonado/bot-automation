@@ -1,9 +1,11 @@
 import { Outlet, useParams } from '@tanstack/react-router';
 import { Bot, Menu, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/components/ui/button';
 import { cn } from '@/ui/lib/cn';
 import { can } from '@/domain/permissions';
+import { useUserLanguage } from '@/ui/i18n/use-language';
 import { useSession } from '@/ui/session';
 import { Sidebar } from './sidebar';
 import { useInboxAlerts } from './use-inbox-alerts';
@@ -12,7 +14,9 @@ import { SubscriptionBanner } from './subscription-banner';
 /** Fixed sidebar on desktop; on small screens it slides in from a menu button. */
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { t } = useTranslation();
   const user = useSession();
+  useUserLanguage(user);
   const params = useParams({ strict: false });
   // Owners and agents have one company; the admin gets alerts for the one on screen, if any.
   const alerts = useInboxAlerts(user.tenantId ?? params.tenantId, can(user, 'conversations.reply'));
@@ -35,7 +39,7 @@ export function AppLayout() {
       {menuOpen ? (
         <button
           type="button"
-          aria-label="Cerrar menú"
+          aria-label={t('layout.closeMenu')}
           className="fixed inset-0 z-30 bg-foreground/40 md:hidden"
           onClick={() => setMenuOpen(false)}
         />
@@ -44,7 +48,7 @@ export function AppLayout() {
         <Button
           variant="outline"
           size="icon"
-          aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-label={menuOpen ? t('layout.closeMenu') : t('layout.openMenu')}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
@@ -54,7 +58,7 @@ export function AppLayout() {
           <span className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground" aria-hidden>
             <Bot className="h-4 w-4" />
           </span>
-          Bot Portal
+          {t('common.appName')}
         </span>
       </div>
       <SubscriptionBanner />

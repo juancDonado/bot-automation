@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import type { ConversationCounts, ConversationFilter } from '@/domain/conversation';
 import { cn } from '@/ui/lib/cn';
 import { formatNumber } from '@/ui/lib/format';
@@ -8,12 +9,7 @@ import { LIVE_COUNTS } from './live';
 
 type Tab = 'all' | 'unassigned' | 'mine' | 'leads';
 
-const TABS: readonly { tab: Tab; label: string }[] = [
-  { tab: 'all', label: 'Todas' },
-  { tab: 'unassigned', label: 'Sin asignar' },
-  { tab: 'mine', label: 'Mías' },
-  { tab: 'leads', label: 'Leads' },
-];
+const TABS: readonly Tab[] = ['all', 'unassigned', 'mine', 'leads'];
 
 function tabOf(filter: ConversationFilter): Tab {
   if (filter.onlyLeads) return 'leads';
@@ -35,6 +31,7 @@ interface InboxTabsProps {
 
 /** Kit segmented control with the number of each inbox view (LiveConnect-style counters). */
 export function InboxTabs({ tenantId, filter, onFilterChange }: InboxTabsProps) {
+  const { t } = useTranslation();
   const { conversations } = useServices();
   const counts = useQuery({
     queryKey: conversationCountsKey(tenantId),
@@ -44,8 +41,12 @@ export function InboxTabs({ tenantId, filter, onFilterChange }: InboxTabsProps) 
   const current = tabOf(filter);
 
   return (
-    <div role="group" aria-label="Vista" className="inline-flex flex-wrap gap-1 rounded-md bg-accent p-1">
-      {TABS.map(({ tab, label }) => {
+    <div
+      role="group"
+      aria-label={t('conversations.tabs.label')}
+      className="inline-flex flex-wrap gap-1 rounded-md bg-accent p-1"
+    >
+      {TABS.map((tab) => {
         const count = counts.data?.[tab satisfies keyof ConversationCounts];
         const pressed = tab === current;
         return (
@@ -61,7 +62,7 @@ export function InboxTabs({ tenantId, filter, onFilterChange }: InboxTabsProps) 
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {label}{' '}
+            {t(`conversations.tabs.${tab}`)}{' '}
             {count !== undefined ? (
               <span
                 className={cn(

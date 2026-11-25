@@ -31,6 +31,7 @@ export * from './use-cases/portal-auth/create-first-admin.use-case';
 export * from './use-cases/portal-auth/login.use-case';
 export * from './use-cases/portal-auth/resolve-session-user.use-case';
 export * from './use-cases/portal-auth/change-password.use-case';
+export * from './use-cases/portal-auth/set-user-locale.use-case';
 export * from './use-cases/portal-conversations/list-portal-conversations.use-case';
 export * from './use-cases/portal-conversations/get-portal-conversation.use-case';
 export * from './use-cases/portal-conversations/count-portal-conversations.use-case';

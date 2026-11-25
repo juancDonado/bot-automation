@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
@@ -13,6 +14,7 @@ import { useServices } from '@/ui/services-context';
 import { PlanFormDialog } from './plan-form-dialog';
 
 export function PlansPage() {
+  const { t } = useTranslation();
   const { plans } = useServices();
   const query = useQuery({ queryKey: ['plans'], queryFn: () => plans.list() });
   // undefined: closed; null: creating; a plan: editing it.
@@ -21,27 +23,27 @@ export function PlansPage() {
   return (
     <>
       <PageHeader
-        title="Planes"
-        description="Lo que ofrecés a las empresas"
-        actions={<Button onClick={() => setEditing(null)}>+ Nuevo plan</Button>}
+        title={t('plans.title')}
+        description={t('plans.description')}
+        actions={<Button onClick={() => setEditing(null)}>{t('plans.new')}</Button>}
       />
       <Card className="overflow-hidden">
         {query.isPending ? (
-          <LoadingState label="Cargando planes…" />
+          <LoadingState label={t('plans.loading')} />
         ) : query.isError ? (
-          <ErrorState message="No pudimos cargar los planes" onRetry={() => void query.refetch()} />
+          <ErrorState message={t('plans.failed')} onRetry={() => void query.refetch()} />
         ) : query.data.length === 0 ? (
-          <EmptyState message="Todavía no hay planes" />
+          <EmptyState message={t('plans.empty')} />
         ) : (
-          <Table aria-label="Planes">
+          <Table aria-label={t('plans.title')}>
             <thead>
               <Tr>
-                <Th>Nombre</Th>
-                <Th>Precio mensual</Th>
-                <Th>Descripción</Th>
-                <Th>Estado</Th>
+                <Th>{t('plans.name')}</Th>
+                <Th>{t('plans.monthlyPrice')}</Th>
+                <Th>{t('plans.planDescription')}</Th>
+                <Th>{t('companies.colStatus')}</Th>
                 <Th>
-                  <span className="sr-only">Acciones</span>
+                  <span className="sr-only">{t('users.colActions')}</span>
                 </Th>
               </Tr>
             </thead>
@@ -58,7 +60,7 @@ export function PlansPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Editar ${plan.name}`}
+                      aria-label={t('companies.editCompany', { name: plan.name })}
                       onClick={() => setEditing(plan)}
                     >
                       <Pencil className="h-4 w-4" aria-hidden />

@@ -10,7 +10,7 @@ describe('route guards', () => {
 
     const app = renderApp('/t/tenant_1/dashboard');
 
-    await screen.findByRole('heading', { name: 'Ingresá a Bot Portal' });
+    await screen.findByRole('heading', { name: 'Ingresa a Bot Portal' });
     expect(app.href()).toBe('/login?redirect=%2Ft%2Ftenant_1%2Fdashboard');
   });
 
@@ -19,7 +19,7 @@ describe('route guards', () => {
 
     const app = renderApp('/t/tenant_1/dashboard');
 
-    await screen.findByRole('heading', { name: 'Elegí tu contraseña' });
+    await screen.findByRole('heading', { name: 'Elige tu contraseña' });
     expect(app.href()).toBe('/change-password');
   });
 
@@ -28,7 +28,7 @@ describe('route guards', () => {
 
     const app = renderApp('/t/tenant_1/channels');
 
-    await screen.findByRole('heading', { name: 'No tenés acceso a esta sección' });
+    await screen.findByRole('heading', { name: 'No tienes acceso a esta sección' });
     expect(app.href()).toBe('/forbidden');
   });
 
@@ -69,7 +69,7 @@ describe('a session that ends while using the portal', () => {
 
     const app = renderApp('/companies');
 
-    expect(await screen.findByText('Tu sesión terminó, ingresá de nuevo')).toBeInTheDocument();
+    expect(await screen.findByText('Tu sesión terminó, ingresa de nuevo')).toBeInTheDocument();
     expect(app.href()).toBe('/login?expired=1');
     expect(app.queryClient.getQueryData(['session'])).toBeFalsy();
     expect(app.queryClient.getQueryData(['tenants'])).toBeUndefined();

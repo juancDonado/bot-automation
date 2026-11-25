@@ -8,6 +8,6 @@ describe('App', () => {
 
     renderApp('/login');
 
-    expect(await screen.findByRole('heading', { name: 'Ingresá a Bot Portal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ingresa a Bot Portal' })).toBeInTheDocument();
   });
 });

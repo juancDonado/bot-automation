@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   BarChart3,
   Bell,
@@ -15,29 +16,31 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { can, type PortalAction } from '@/domain/permissions';
-import { ROLE_LABEL } from '@/domain/user';
 import { Avatar } from '@/ui/components/avatar';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { CompanySwitcher } from './company-switcher';
+import { LanguageMenu } from './language-menu';
 
 const LINK =
   'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-border hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar';
 // Active item: the kit's white pill with dark text.
 const ACTIVE = { className: '!bg-sidebar-accent !text-sidebar-accent-foreground shadow-card' };
 
+type NavLabel = 'dashboard' | 'conversations' | 'channels' | 'bot' | 'companies' | 'users' | 'plans';
+
 const COMPANY_ITEMS = [
-  { to: '/t/$tenantId/dashboard', label: 'Dashboard', icon: BarChart3, action: 'metrics.read' },
-  { to: '/t/$tenantId/conversations', label: 'Conversaciones', icon: MessagesSquare, action: 'conversations.read' },
-  { to: '/t/$tenantId/channels', label: 'Canales', icon: PlugZap, action: 'channels.manage' },
-  { to: '/t/$tenantId/bot', label: 'Configuración del bot', icon: Bot, action: 'bot.manage' },
-] as const satisfies readonly { to: string; label: string; icon: LucideIcon; action: PortalAction }[];
+  { to: '/t/$tenantId/dashboard', label: 'dashboard', icon: BarChart3, action: 'metrics.read' },
+  { to: '/t/$tenantId/conversations', label: 'conversations', icon: MessagesSquare, action: 'conversations.read' },
+  { to: '/t/$tenantId/channels', label: 'channels', icon: PlugZap, action: 'channels.manage' },
+  { to: '/t/$tenantId/bot', label: 'bot', icon: Bot, action: 'bot.manage' },
+] as const satisfies readonly { to: string; label: NavLabel; icon: LucideIcon; action: PortalAction }[];
 
 const PLATFORM_ITEMS = [
-  { to: '/companies', label: 'Empresas', icon: Building2, action: 'tenant.manage' },
-  { to: '/users', label: 'Usuarios', icon: Users, action: 'users.manage' },
-  { to: '/plans', label: 'Planes', icon: CreditCard, action: 'plans.manage' },
-] as const satisfies readonly { to: string; label: string; icon: LucideIcon; action: PortalAction }[];
+  { to: '/companies', label: 'companies', icon: Building2, action: 'tenant.manage' },
+  { to: '/users', label: 'users', icon: Users, action: 'users.manage' },
+  { to: '/plans', label: 'plans', icon: CreditCard, action: 'plans.manage' },
+] as const satisfies readonly { to: string; label: NavLabel; icon: LucideIcon; action: PortalAction }[];
 
 interface SidebarProps {
   onNavigate?: () => void;
@@ -48,6 +51,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggleAlerts }: SidebarProps) {
+  const { t } = useTranslation();
   const user = useSession();
   const { auth } = useServices();
   const queryClient = useQueryClient();
@@ -75,14 +79,14 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
           <Bot className="h-5 w-5" />
         </span>
         <div className="leading-tight">
-          <p className="text-[15px] font-semibold text-white">Bot Portal</p>
-          <p className="text-xs">Atención automatizada</p>
+          <p className="text-[15px] font-semibold text-white">{t('common.appName')}</p>
+          <p className="text-xs">{t('layout.tagline')}</p>
         </div>
       </div>
       {isAdmin ? <CompanySwitcher tenantId={tenantId} /> : null}
-      <nav aria-label="Menú principal" className="flex-1 space-y-6 overflow-y-auto">
+      <nav aria-label={t('layout.mainMenu')} className="flex-1 space-y-6 overflow-y-auto">
         {companyItems.length > 0 && tenantId !== undefined ? (
-          <NavSection title="Principal">
+          <NavSection title={t('layout.sectionMain')}>
             {companyItems.map((item) => (
               <Link
                 key={item.to}
@@ -93,7 +97,7 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
                 onClick={onNavigate}
               >
                 <item.icon className="h-4 w-4" aria-hidden />
-                {item.label}
+                {t(`layout.nav.${item.label}`)}
                 {item.to === '/t/$tenantId/conversations' && unassigned > 0 ? (
                   <span className="ml-auto rounded-full bg-warning px-1.5 text-xs font-semibold tabular-nums text-white">
                     {unassigned}
@@ -104,27 +108,28 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
           </NavSection>
         ) : null}
         {platformItems.length > 0 ? (
-          <NavSection title="Plataforma">
+          <NavSection title={t('layout.sectionPlatform')}>
             {platformItems.map((item) => (
               <Link key={item.to} to={item.to} className={LINK} activeProps={ACTIVE} onClick={onNavigate}>
                 <item.icon className="h-4 w-4" aria-hidden />
-                {item.label}
+                {t(`layout.nav.${item.label}`)}
               </Link>
             ))}
           </NavSection>
         ) : null}
       </nav>
-      <div className="mt-4 flex items-center gap-3 border-t border-sidebar-border px-1 pt-4">
+      <LanguageMenu className="mt-4 px-1" />
+      <div className="mt-3 flex items-center gap-3 border-t border-sidebar-border px-1 pt-4">
         <Avatar name={user.name} className="h-9 w-9 bg-white text-sidebar" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-white">{user.name}</p>
-          <p className="truncate text-xs">{ROLE_LABEL[user.role]}</p>
+          <p className="truncate text-xs">{t(`roles.${user.role}`)}</p>
         </div>
         {onToggleAlerts ? (
           <button
             type="button"
-            aria-label={alertsOn ? 'Silenciar avisos' : 'Activar avisos'}
-            title={alertsOn ? 'Silenciar avisos de derivaciones' : 'Activar avisos de derivaciones'}
+            aria-label={alertsOn ? t('layout.muteAlerts') : t('layout.unmuteAlerts')}
+            title={alertsOn ? t('layout.muteAlertsHint') : t('layout.unmuteAlertsHint')}
             onClick={onToggleAlerts}
             className="grid h-8 w-8 flex-none place-items-center rounded-full border border-sidebar-border text-sidebar-foreground transition-colors hover:bg-sidebar-border hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar"
           >
@@ -133,8 +138,8 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
         ) : null}
         <button
           type="button"
-          aria-label="Cerrar sesión"
-          title="Cerrar sesión"
+          aria-label={t('layout.logout')}
+          title={t('layout.logout')}
           disabled={logout.isPending}
           onClick={() => logout.mutate()}
           className="grid h-8 w-8 flex-none place-items-center rounded-full border border-sidebar-border text-sidebar-foreground transition-colors hover:bg-sidebar-border hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar disabled:opacity-50"

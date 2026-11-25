@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IdCard, PanelRightClose } from 'lucide-react';
 import { Channel, CHANNEL_LABEL } from '@/domain/channel';
 import { contactName, type ContactProfile } from '@/domain/conversation';
@@ -31,21 +32,29 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 function ContactDetails({ profile }: { profile: ContactProfile }) {
+  const { t } = useTranslation();
   const lead = profile.latestLead;
   return (
     <div className="space-y-4 text-sm">
       <div>
         <p className="text-[15px] font-semibold">{contactName(profile.contact)}</p>
         <dl className="mt-1 divide-y">
-          <Row label={profile.channel === Channel.WHATSAPP ? 'Teléfono' : 'ID'} value={profile.contact.externalId} />
-          <Row label="Canal" value={CHANNEL_LABEL[profile.channel]} />
-          <Row label="Primer contacto" value={formatDateTime(profile.firstContactAt)} />
-          <Row label="Mensajes del cliente" value={formatNumber(profile.inboundMessages)} />
-          <Row label="Leads" value={formatNumber(profile.leads)} />
+          <Row
+            label={
+              profile.channel === Channel.WHATSAPP ? t('conversations.contact.phone') : t('conversations.contact.id')
+            }
+            value={profile.contact.externalId}
+          />
+          <Row label={t('conversations.contact.channel')} value={CHANNEL_LABEL[profile.channel]} />
+          <Row label={t('conversations.contact.firstContact')} value={formatDateTime(profile.firstContactAt)} />
+          <Row label={t('conversations.contact.inbound')} value={formatNumber(profile.inboundMessages)} />
+          <Row label={t('conversations.contact.leads')} value={formatNumber(profile.leads)} />
         </dl>
       </div>
-      <section aria-label="Último lead">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Último lead</h3>
+      <section aria-label={t('conversations.contact.lastLead')}>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t('conversations.contact.lastLead')}
+        </h3>
         {lead ? (
           <>
             <dl className="mt-1 divide-y">
@@ -58,7 +67,7 @@ function ContactDetails({ profile }: { profile: ContactProfile }) {
             </p>
           </>
         ) : (
-          <p className="mt-1 text-muted-foreground">El bot todavía no registró datos de este cliente.</p>
+          <p className="mt-1 text-muted-foreground">{t('conversations.contact.noLead')}</p>
         )}
       </section>
     </div>
@@ -66,9 +75,11 @@ function ContactDetails({ profile }: { profile: ContactProfile }) {
 }
 
 function ContactBody({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
+  const { t } = useTranslation();
   const query = useContactProfile(tenantId, conversationId);
-  if (query.isPending) return <LoadingState label="Cargando contacto…" />;
-  if (query.isError) return <ErrorState message="No pudimos cargar el contacto" onRetry={() => void query.refetch()} />;
+  if (query.isPending) return <LoadingState label={t('conversations.contact.loading')} />;
+  if (query.isError)
+    return <ErrorState message={t('conversations.contact.failed')} onRetry={() => void query.refetch()} />;
   return <ContactDetails profile={query.data} />;
 }
 
@@ -81,13 +92,14 @@ interface ContactPanelProps {
 
 /** Column next to the chat on wide screens (from 1280 px); folds into a thin rail. */
 export function ContactPanel({ tenantId, conversationId, open, onToggle }: ContactPanelProps) {
+  const { t } = useTranslation();
   if (!open) {
     return (
       <div className="flex justify-center py-3">
         <button
           type="button"
-          aria-label="Mostrar contacto"
-          title="Mostrar contacto"
+          aria-label={t('conversations.contact.show')}
+          title={t('conversations.contact.show')}
           className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onToggle}
         >
@@ -97,13 +109,15 @@ export function ContactPanel({ tenantId, conversationId, open, onToggle }: Conta
     );
   }
   return (
-    <aside aria-label="Datos del contacto" className="p-[18px] pt-3">
+    <aside aria-label={t('conversations.contact.panel')} className="p-[18px] pt-3">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contacto</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t('conversations.contact.title')}
+        </h2>
         <button
           type="button"
-          aria-label="Ocultar contacto"
-          title="Ocultar contacto"
+          aria-label={t('conversations.contact.hide')}
+          title={t('conversations.contact.hide')}
           className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onToggle}
         >
@@ -117,14 +131,15 @@ export function ContactPanel({ tenantId, conversationId, open, onToggle }: Conta
 
 /** Below 1280 px the panel does not fit: the chat header opens the same data in a dialog. */
 export function ContactButton({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button size="sm" variant="outline" className="xl:hidden" onClick={() => setOpen(true)}>
         <IdCard className="h-3.5 w-3.5" aria-hidden />
-        Contacto
+        {t('conversations.contact.title')}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen} title="Contacto" className="max-w-sm">
+      <Dialog open={open} onOpenChange={setOpen} title={t('conversations.contact.title')} className="max-w-sm">
         {open ? <ContactBody tenantId={tenantId} conversationId={conversationId} /> : null}
       </Dialog>
     </>

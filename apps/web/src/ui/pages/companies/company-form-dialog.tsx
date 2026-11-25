@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { type z } from 'zod';
 import { Field } from '@/ui/components/field';
 import { FormAlert } from '@/ui/components/form-alert';
 import { Button } from '@/ui/components/ui/button';
@@ -13,16 +13,19 @@ import { applyApiError } from '@/ui/lib/form-errors';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
-const schema = z.object({
-  name: z.string().trim().min(1, 'Ingresá el nombre de la empresa').max(120, 'Usá hasta 120 caracteres'),
-});
-type CompanyForm = z.infer<typeof schema>;
+import { useTranslation } from 'react-i18next';
+
+import { companyNameSchema } from './company-name-schema';
+
+type CompanyForm = z.infer<ReturnType<typeof companyNameSchema>>;
 
 /** Creates a company and opens it, to give it a subscription, channels and users next. */
 export function CompanyFormDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   const { tenants } = useServices();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const schema = useMemo(() => companyNameSchema(t), [t]);
   const form = useForm<CompanyForm>({ resolver: zodResolver(schema), defaultValues: { name: '' } });
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -45,8 +48,8 @@ export function CompanyFormDialog({ open, onOpenChange }: { open: boolean; onOpe
         setFormError(null);
         onOpenChange(next);
       }}
-      title="Nueva empresa"
-      description="Después le asignás la suscripción, los canales y los usuarios."
+      title={t('companies.form.newTitle')}
+      description={t('companies.form.newDescription')}
     >
       <form
         noValidate
@@ -54,15 +57,15 @@ export function CompanyFormDialog({ open, onOpenChange }: { open: boolean; onOpe
         onSubmit={(event) => void form.handleSubmit((v) => create.mutate(v))(event)}
       >
         {formError ? <FormAlert>{formError}</FormAlert> : null}
-        <Field label="Nombre" error={form.formState.errors.name?.message}>
+        <Field label={t('companies.form.name')} error={form.formState.errors.name?.message}>
           <Input autoFocus autoComplete="off" {...form.register('name')} />
         </Field>
         <DialogActions>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Creando…' : 'Crear empresa'}
+            {create.isPending ? t('companies.form.creating') : t('companies.form.create')}
           </Button>
         </DialogActions>
       </form>

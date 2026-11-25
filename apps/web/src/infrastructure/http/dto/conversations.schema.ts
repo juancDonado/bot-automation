@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ConversationStatus, messageText, type TimelineItem } from '@/domain/conversation';
+import { ConversationStatus, describeMessage, type TimelineItem } from '@/domain/conversation';
 import { channelSchema, isoDate } from './common.schema';
 
 export const conversationSummarySchema = z.object({
@@ -66,7 +66,7 @@ function toTimelineItem(item: z.infer<typeof timelineItemSchema>): TimelineItem 
     kind: 'message',
     id: item.id,
     fromCustomer: item.direction === 'INBOUND',
-    text: messageText(item.content),
+    ...describeMessage(item.content),
     pending: item.deliveryStatus === 'PENDING',
     author: item.sentBy?.name ?? null,
     at: item.at,

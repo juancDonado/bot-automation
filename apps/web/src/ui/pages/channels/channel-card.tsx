@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import {
   buildChannelSave,
   CHANNEL_FIELDS,
@@ -25,10 +26,10 @@ import { useServices } from '@/ui/services-context';
 import { ChannelIcon } from './channel-icon';
 import { WebhookSetup } from './webhook-setup';
 
-const STATE: Readonly<Record<ChannelState, { label: string; tone: BadgeTone }>> = {
-  connected: { label: 'Conectado', tone: 'ok' },
-  inactive: { label: 'Desactivado', tone: 'warn' },
-  unconfigured: { label: 'Sin configurar', tone: 'neutral' },
+const STATE_TONE: Readonly<Record<ChannelState, BadgeTone>> = {
+  connected: 'ok',
+  inactive: 'warn',
+  unconfigured: 'neutral',
 };
 
 type FormValues = Record<string, string>;
@@ -43,12 +44,13 @@ function initialValues(view: ChannelView): FormValues {
 }
 
 export function ChannelCard({ tenantId, view }: { tenantId: string; view: ChannelView }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const formId = useId();
   const { channels } = useServices();
   const queryClient = useQueryClient();
   const fields = CHANNEL_FIELDS[view.channel];
-  const state = STATE[channelState(view)];
+  const state = channelState(view);
   const form = useForm<FormValues>({ defaultValues: initialValues(view) });
   const [formError, setFormError] = useState<string | null>(null);
   // Results and errors show in the credentials: acting from the webhook tab brings it back.
@@ -84,7 +86,7 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
     const result = buildChannelSave(view, values);
     if (!result.ok) {
       showCredentials();
-      for (const key of result.missing) form.setError(key, { message: 'Completá este campo' });
+      for (const key of result.missing) form.setError(key, { message: t('channels.required') });
       return;
     }
     save.mutate(result.input);
@@ -93,16 +95,20 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
   const credentials = (
     <form id={formId} className="grid gap-3" noValidate onSubmit={(event) => void submit(event)}>
       {formError ? <FormAlert>{formError}</FormAlert> : null}
-      {toggle.isError ? <FormAlert>No se pudo cambiar el estado del canal, probá de nuevo</FormAlert> : null}
+      {toggle.isError ? <FormAlert>{t('channels.toggleFailed')}</FormAlert> : null}
       {fields.public.map((field) => (
-        <Field key={field.key} label={field.label} error={form.formState.errors[field.key]?.message}>
+        <Field
+          key={field.key}
+          label={t(`channels.fields.${field.key}`)}
+          error={form.formState.errors[field.key]?.message}
+        >
           <Input autoComplete="off" {...form.register(field.key)} />
         </Field>
       ))}
       {fields.secret.map((field) => (
         <SecretField
           key={field.key}
-          label={field.label}
+          label={t(`channels.fields.${field.key}`)}
           masked={view.maskedSecrets[field.key]}
           error={form.formState.errors[field.key]?.message}
           hintInPlaceholder
@@ -120,19 +126,19 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
           <h2 id={titleId} className="text-base font-semibold">
             {CHANNEL_LABEL[view.channel]}
           </h2>
-          <Badge tone={state.tone} className="ml-auto">
-            {state.label}
+          <Badge tone={STATE_TONE[state]} className="ml-auto">
+            {t(`channels.state.${state}`)}
           </Badge>
         </div>
         {view.isConfigured ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Switch
-              label="Canal activo"
+              label={t('channels.active')}
               checked={view.isActive}
               disabled={toggle.isPending}
               onCheckedChange={(checked) => toggle.mutate(checked)}
             />
-            <span aria-hidden>{view.isActive ? 'Recibiendo mensajes' : 'Pausado: el bot no responde'}</span>
+            <span aria-hidden>{view.isActive ? t('channels.receiving') : t('channels.paused')}</span>
           </div>
         ) : null}
       </header>
@@ -143,9 +149,12 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
           onValueChange={(value) => setSection(value === 'webhook' ? 'webhook' : 'credentials')}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <TabsList aria-label={`Configuración de ${CHANNEL_LABEL[view.channel]}`} className="mx-5 mt-4 self-start">
-            <TabsTrigger value="credentials">Credenciales</TabsTrigger>
-            <TabsTrigger value="webhook">Webhook Meta</TabsTrigger>
+          <TabsList
+            aria-label={t('channels.settingsOf', { channel: CHANNEL_LABEL[view.channel] })}
+            className="mx-5 mt-4 self-start"
+          >
+            <TabsTrigger value="credentials">{t('channels.credentials')}</TabsTrigger>
+            <TabsTrigger value="webhook">{t('channels.webhookTab')}</TabsTrigger>
           </TabsList>
           {/* Kept mounted: what was typed survives a look at the webhook. */}
           <TabsContent
@@ -166,27 +175,27 @@ export function ChannelCard({ tenantId, view }: { tenantId: string; view: Channe
       <footer className="grid gap-2 border-t p-5">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Lock className="h-3 w-3" aria-hidden />
-          Los secretos se guardan cifrados y nunca se vuelven a mostrar completos.
+          {t('channels.secretsNote')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" form={formId} disabled={save.isPending}>
-            {save.isPending ? 'Guardando…' : view.isConfigured ? 'Guardar' : 'Conectar'}
+            {save.isPending ? t('common.saving') : view.isConfigured ? t('common.save') : t('channels.connect')}
           </Button>
           {view.isConfigured ? (
             <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
-              {test.isPending ? 'Probando…' : 'Probar conexión'}
+              {test.isPending ? t('channels.testing') : t('channels.test')}
             </Button>
           ) : null}
           <span role="status" className="text-sm text-muted-foreground">
-            {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
+            {save.isSuccess && !form.formState.isDirty ? t('channels.saved') : ''}
           </span>
         </div>
-        {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
+        {test.isError ? <FormAlert>{t('channels.testFailed')}</FormAlert> : null}
         {test.data ? (
           test.data.ok ? (
-            <FormAlert tone="info">Conexión correcta</FormAlert>
+            <FormAlert tone="info">{t('channels.testOk')}</FormAlert>
           ) : (
-            <FormAlert>Meta respondió: {test.data.reason}</FormAlert>
+            <FormAlert>{t('channels.metaSaid', { reason: test.data.reason })}</FormAlert>
           )
         ) : null}
       </footer>

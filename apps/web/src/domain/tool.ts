@@ -28,7 +28,7 @@ export const DEFAULT_TOOL_TIMEOUT_MS = 10_000;
 
 export type SchemaParseResult =
   | { readonly ok: true; readonly schema: Readonly<Record<string, unknown>> }
-  | { readonly ok: false; readonly error: string };
+  | { readonly ok: false; readonly error: 'invalidJson' | 'notObject' };
 
 /** Reads the parameters typed as JSON; the AI provider only accepts an object schema. */
 export function parseParametersSchema(text: string): SchemaParseResult {
@@ -36,7 +36,7 @@ export function parseParametersSchema(text: string): SchemaParseResult {
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'No es un JSON válido' };
+    return { ok: false, error: 'invalidJson' };
   }
   if (
     typeof parsed !== 'object' ||
@@ -45,7 +45,7 @@ export function parseParametersSchema(text: string): SchemaParseResult {
     !('type' in parsed) ||
     parsed.type !== 'object'
   ) {
-    return { ok: false, error: 'Tiene que ser un objeto: {"type": "object", ...}' };
+    return { ok: false, error: 'notObject' };
   }
   return { ok: true, schema: parsed };
 }

@@ -1,6 +1,14 @@
 import { DomainError } from '../errors/domain.error';
 import { UserRole } from './user-role.enum';
 
+/** Languages the portal is translated to. */
+export const PORTAL_LOCALES = ['es', 'en'] as const;
+export type PortalLocale = (typeof PORTAL_LOCALES)[number];
+
+export function isPortalLocale(value: unknown): value is PortalLocale {
+  return PORTAL_LOCALES.includes(value as PortalLocale);
+}
+
 /** Emails are compared case- and whitespace-insensitively everywhere. */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -19,6 +27,8 @@ export interface UserProps {
   /** Bumped to invalidate every session issued before (password reset, role change, deactivation). */
   readonly sessionVersion: number;
   readonly lastLoginAt: Date | null;
+  /** Portal language the user chose; null = follow the browser. */
+  readonly locale: PortalLocale | null;
   readonly createdAt: Date;
 }
 
@@ -81,6 +91,10 @@ export class User {
 
   get lastLoginAt(): Date | null {
     return this.props.lastLoginAt;
+  }
+
+  get locale(): PortalLocale | null {
+    return this.props.locale;
   }
 
   get createdAt(): Date {

@@ -64,6 +64,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
           mustChangePassword: user.mustChangePassword,
           sessionVersion: user.sessionVersion,
           lastLoginAt: user.lastLoginAt,
+          locale: user.locale,
         },
       });
       if (count === 0) throw new UserChangedConcurrentlyError(user.id);

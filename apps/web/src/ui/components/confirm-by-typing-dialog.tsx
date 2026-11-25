@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Field } from './field';
 import { Button } from './ui/button';
 import { Dialog, DialogActions } from './ui/dialog';
@@ -22,6 +23,7 @@ interface ConfirmByTypingDialogProps {
 /** Strong confirmation for actions that hurt if done by mistake (deactivating a company). */
 export function ConfirmByTypingDialog(props: ConfirmByTypingDialogProps) {
   const { open, onOpenChange, title, description, expected, confirmLabel, onConfirm, pending, error } = props;
+  const { t } = useTranslation();
   const [typed, setTyped] = useState('');
   const matches = typed === expected;
 
@@ -41,15 +43,15 @@ export function ConfirmByTypingDialog(props: ConfirmByTypingDialogProps) {
           if (matches && !pending) onConfirm();
         }}
       >
-        <Field label={`Escribí "${expected}" para confirmar`} error={error ?? undefined}>
+        <Field label={t('common.typeToConfirm', { text: expected })} error={error ?? undefined}>
           <Input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoFocus />
         </Field>
         <DialogActions>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" variant="danger" disabled={!matches || pending}>
-            {pending ? 'Un momento…' : confirmLabel}
+            {pending ? t('common.oneMoment') : confirmLabel}
           </Button>
         </DialogActions>
       </form>

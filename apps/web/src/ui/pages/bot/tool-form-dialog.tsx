@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import type { TFunction } from 'i18next';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import {
@@ -22,26 +24,31 @@ import { Input } from '@/ui/components/ui/input';
 import { Textarea } from '@/ui/components/ui/textarea';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
-import { WEBHOOK_URL_ERROR } from './handoff-webhook-form';
 
 const DEFAULT_SCHEMA = '{\n  "type": "object",\n  "properties": {}\n}';
 
 /** `requireSecret`: a new tool needs one; an existing one keeps its own when left empty. */
-function toolSchema(requireSecret: boolean) {
+function toolSchema(requireSecret: boolean, t: TFunction) {
+  const between = t('bot.tools.form.timeoutRange', { min: MIN_TOOL_TIMEOUT_MS, max: MAX_TOOL_TIMEOUT_MS });
   return z.object({
-    name: z.string().trim().regex(TOOL_NAME_PATTERN, 'Usá letras, números, _ o - (hasta 64, sin espacios)'),
-    description: z.string().trim().min(1, 'Contale a la IA cuándo usarla').max(1000, 'Usá hasta 1000 caracteres'),
+    name: z.string().trim().regex(TOOL_NAME_PATTERN, t('bot.tools.form.nameInvalid')),
+    description: z
+      .string()
+      .trim()
+      .min(1, t('bot.tools.form.descriptionRequired'))
+      .max(1000, t('users.form.maxLength', { count: 1000 })),
     parameters: z.string().superRefine((text, context) => {
       const result = parseParametersSchema(text);
-      if (!result.ok) context.addIssue({ code: z.ZodIssueCode.custom, message: result.error });
+      if (!result.ok)
+        context.addIssue({ code: z.ZodIssueCode.custom, message: t(`bot.tools.form.schema.${result.error}`) });
     }),
-    webhookUrl: z.string().trim().refine(isAllowedWebhookUrl, WEBHOOK_URL_ERROR),
-    webhookSecret: requireSecret ? z.string().trim().min(1, 'Ingresá el secreto') : z.string().trim(),
+    webhookUrl: z.string().trim().refine(isAllowedWebhookUrl, t('bot.webhookUrlInvalid')),
+    webhookSecret: requireSecret ? z.string().trim().min(1, t('bot.tools.form.secretRequired')) : z.string().trim(),
     timeoutMs: z.coerce
-      .number({ invalid_type_error: 'Ingresá un número' })
-      .int('Ingresá un número entero')
-      .min(MIN_TOOL_TIMEOUT_MS, `Entre ${MIN_TOOL_TIMEOUT_MS} y ${MAX_TOOL_TIMEOUT_MS}`)
-      .max(MAX_TOOL_TIMEOUT_MS, `Entre ${MIN_TOOL_TIMEOUT_MS} y ${MAX_TOOL_TIMEOUT_MS}`),
+      .number({ invalid_type_error: t('bot.tools.form.number') })
+      .int(t('bot.tools.form.integer'))
+      .min(MIN_TOOL_TIMEOUT_MS, between)
+      .max(MAX_TOOL_TIMEOUT_MS, between),
     isActive: z.boolean(),
     countsAsLead: z.boolean(),
     readOnly: z.boolean(),
@@ -100,9 +107,11 @@ interface ToolFormDialogProps {
 }
 
 export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormDialogProps) {
+  const { t } = useTranslation();
   const { tools } = useServices();
   const queryClient = useQueryClient();
-  const form = useForm<ToolForm>({ resolver: zodResolver(toolSchema(tool === null)), values: formValues(tool) });
+  const schema = useMemo(() => toolSchema(tool === null, t), [tool, t]);
+  const form = useForm<ToolForm>({ resolver: zodResolver(schema), values: formValues(tool) });
   const [formError, setFormError] = useState<string | null>(null);
 
   const save = useMutation({
@@ -118,7 +127,7 @@ export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormD
       setFormError(
         applyApiError(error, form.setError, {
           fields: ['name', 'description', 'webhookUrl', 'webhookSecret', 'timeoutMs'],
-          conflict: 'Esta empresa ya tiene una tool con ese nombre',
+          conflict: t('bot.tools.form.nameTaken'),
         }),
       ),
   });
@@ -132,8 +141,8 @@ export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormD
         if (!next) form.reset();
         onOpenChange(next);
       }}
-      title={tool ? 'Editar tool' : 'Nueva tool'}
-      description="Una acción que el bot puede pedirle a un workflow externo (n8n, Make, Zapier…)."
+      title={tool ? t('bot.tools.form.editTitle') : t('bot.tools.form.newTitle')}
+      description={t('bot.tools.form.description')}
       className="max-w-2xl"
     >
       <form
@@ -147,31 +156,35 @@ export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormD
         }
       >
         {formError ? <FormAlert>{formError}</FormAlert> : null}
-        <Field label="Nombre" error={error('name')} hint="Lo ve la IA, por ejemplo registrar_lead.">
+        <Field label={t('bot.tools.form.name')} error={error('name')} hint={t('bot.tools.form.nameHint')}>
           <Input autoComplete="off" autoFocus className="font-mono" {...form.register('name')} />
         </Field>
-        <Field label="Descripción" error={error('description')} hint="Cuándo usarla y cuándo no.">
+        <Field
+          label={t('bot.tools.form.descriptionLabel')}
+          error={error('description')}
+          hint={t('bot.tools.form.descriptionHint')}
+        >
           <Textarea {...form.register('description')} />
         </Field>
-        <Field label="Parámetros (JSON Schema)" error={error('parameters')}>
+        <Field label={t('bot.tools.form.parameters')} error={error('parameters')}>
           <Textarea className="min-h-36 font-mono text-xs" spellCheck={false} {...form.register('parameters')} />
         </Field>
-        <Field label="URL del webhook" error={error('webhookUrl')}>
+        <Field label={t('bot.webhookUrl')} error={error('webhookUrl')}>
           <Input type="url" autoComplete="off" placeholder="https://…" {...form.register('webhookUrl')} />
         </Field>
         <SecretField
-          label="Secreto del webhook"
+          label={t('bot.webhookSecret')}
           masked={tool?.webhookSecretMasked}
           error={error('webhookSecret')}
           {...form.register('webhookSecret')}
         />
-        <Field label="Tiempo máximo (ms)" error={error('timeoutMs')}>
+        <Field label={t('bot.tools.form.timeout')} error={error('timeoutMs')}>
           <Input type="number" inputMode="numeric" {...form.register('timeoutMs')} />
         </Field>
         <div className="flex flex-wrap gap-6 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" {...form.register('isActive')} />
-            Activa
+            {t('common.activeFeminine')}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -179,22 +192,19 @@ export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormD
               className="h-4 w-4 accent-[rgb(var(--primary))]"
               {...form.register('countsAsLead')}
             />
-            Cuenta como lead
+            {t('bot.tools.form.countsAsLead')}
           </label>
-          <label
-            className="flex items-center gap-2"
-            title="Solo lee datos (por ejemplo, buscar en el catálogo): Prueba tu bot la ejecuta de verdad en vez de simularla."
-          >
+          <label className="flex items-center gap-2" title={t('bot.tools.form.readOnlyHint')}>
             <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" {...form.register('readOnly')} />
-            Solo consulta
+            {t('bot.tools.readOnly')}
           </label>
         </div>
         <DialogActions>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Guardando…' : tool ? 'Guardar' : 'Crear tool'}
+            {save.isPending ? t('common.saving') : tool ? t('common.save') : t('bot.tools.form.create')}
           </Button>
         </DialogActions>
       </form>

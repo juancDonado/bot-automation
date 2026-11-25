@@ -2,9 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { type z } from 'zod';
 import { ApiError } from '@/application/errors';
 import type { TenantPatch, TenantView } from '@/domain/tenant';
 import { ConfirmByTypingDialog } from '@/ui/components/confirm-by-typing-dialog';
@@ -16,19 +17,19 @@ import { ActiveBadge } from '@/ui/components/subscription-badge';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { Input } from '@/ui/components/ui/input';
-import { applyApiError, GENERIC_SAVE_ERROR } from '@/ui/lib/form-errors';
+import { applyApiError, genericSaveError } from '@/ui/lib/form-errors';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 import { useTenantId } from '@/ui/tenant';
+import { companyNameSchema } from './company-name-schema';
 import { SubscriptionSection } from './subscription-section';
 
-const schema = z.object({
-  name: z.string().trim().min(1, 'Ingresá el nombre de la empresa').max(120, 'Usá hasta 120 caracteres'),
-});
-type NameForm = z.infer<typeof schema>;
+type NameForm = z.infer<ReturnType<typeof companyNameSchema>>;
 
 function CompanyData({ company, onSave }: { company: TenantView; onSave: (patch: TenantPatch) => Promise<unknown> }) {
+  const { t } = useTranslation();
   const titleId = useId();
+  const schema = useMemo(() => companyNameSchema(t), [t]);
   const form = useForm<NameForm>({ resolver: zodResolver(schema), values: { name: company.name } });
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -44,7 +45,7 @@ function CompanyData({ company, onSave }: { company: TenantView; onSave: (patch:
   return (
     <Card role="region" aria-labelledby={titleId} className="p-6">
       <h2 id={titleId} className="mb-4 text-base font-semibold">
-        Datos de la empresa
+        {t('companies.detail.data')}
       </h2>
       <form
         noValidate
@@ -56,11 +57,11 @@ function CompanyData({ company, onSave }: { company: TenantView; onSave: (patch:
             <FormAlert>{formError}</FormAlert>
           </div>
         ) : null}
-        <Field label="Nombre" error={form.formState.errors.name?.message}>
+        <Field label={t('companies.form.name')} error={form.formState.errors.name?.message}>
           <Input autoComplete="off" {...form.register('name')} />
         </Field>
         <Button type="submit" variant="outline" disabled={form.formState.isSubmitting}>
-          Guardar
+          {t('common.save')}
         </Button>
       </form>
     </Card>
@@ -68,6 +69,7 @@ function CompanyData({ company, onSave }: { company: TenantView; onSave: (patch:
 }
 
 export function CompanyDetailPage() {
+  const { t } = useTranslation();
   const tenantId = useTenantId();
   const { tenants } = useServices();
   const queryClient = useQueryClient();
@@ -85,19 +87,19 @@ export function CompanyDetailPage() {
   const back = (
     <Link to="/companies" className="mb-3 inline-flex items-center gap-1.5 text-xs text-info hover:underline">
       <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-      Empresas
+      {t('companies.title')}
     </Link>
   );
 
-  if (query.isPending) return <LoadingState label="Cargando empresa…" />;
+  if (query.isPending) return <LoadingState label={t('companies.detail.loading')} />;
   if (query.isError) {
     return (
       <>
         {back}
         {query.error instanceof ApiError && query.error.status === 404 ? (
-          <EmptyState message="No encontramos esa empresa" />
+          <EmptyState message={t('companies.detail.notFound')} />
         ) : (
-          <ErrorState message="No pudimos cargar la empresa" onRetry={() => void query.refetch()} />
+          <ErrorState message={t('companies.detail.failed')} onRetry={() => void query.refetch()} />
         )}
       </>
     );
@@ -114,11 +116,11 @@ export function CompanyDetailPage() {
             <ActiveBadge isActive={company.isActive} />
             {company.isActive ? (
               <Button variant="danger" onClick={() => setConfirming(true)}>
-                Desactivar empresa
+                {t('companies.detail.deactivate')}
               </Button>
             ) : (
               <Button disabled={update.isPending} onClick={() => update.mutate({ isActive: true })}>
-                Reactivar empresa
+                {t('companies.detail.reactivate')}
               </Button>
             )}
           </>
@@ -126,7 +128,7 @@ export function CompanyDetailPage() {
       />
       {update.isError && !confirming ? (
         <div className="mb-4">
-          <FormAlert>{GENERIC_SAVE_ERROR}</FormAlert>
+          <FormAlert>{genericSaveError()}</FormAlert>
         </div>
       ) : null}
       <div className="grid gap-4">
@@ -136,12 +138,12 @@ export function CompanyDetailPage() {
       <ConfirmByTypingDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Desactivar ${company.name}`}
-        description={`El bot dejará de contestar a los clientes de ${company.name} y sus usuarios no podrán entrar al portal. Reactivarla devuelve ambas cosas.`}
+        title={t('companies.detail.deactivateTitle', { name: company.name })}
+        description={t('companies.detail.deactivateDescription', { name: company.name })}
         expected={company.name}
-        confirmLabel="Desactivar"
+        confirmLabel={t('users.deactivate')}
         pending={update.isPending}
-        error={update.isError ? GENERIC_SAVE_ERROR : null}
+        error={update.isError ? genericSaveError() : null}
         onConfirm={() => update.mutate({ isActive: false }, { onSuccess: () => setConfirming(false) })}
       />
     </>

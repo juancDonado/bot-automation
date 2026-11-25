@@ -21,7 +21,7 @@ function generator(): jest.Mocked<CredentialGeneratorPort> {
 
 function persisted(user: NewUser): Promise<User> {
   return Promise.resolve(
-    User.create({ ...user, id: 'user_new', sessionVersion: 0, lastLoginAt: null, createdAt: new Date() }),
+    User.create({ ...user, id: 'user_new', sessionVersion: 0, lastLoginAt: null, locale: null, createdAt: new Date() }),
   );
 }
 

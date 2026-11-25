@@ -26,7 +26,7 @@ describe('ConfirmByTypingDialog', () => {
   it('only lets confirm once the exact text is typed', async () => {
     const { onConfirm, user } = setup();
     const confirm = screen.getByRole('button', { name: 'Desactivar empresa' });
-    const input = screen.getByLabelText('Escribí "Casa Nébula" para confirmar');
+    const input = screen.getByLabelText('Escribe "Casa Nébula" para confirmar');
 
     expect(confirm).toBeDisabled();
     await user.type(input, 'casa nébula');
@@ -69,13 +69,13 @@ describe('SecretField', () => {
     expect(input).toHaveAttribute('type', 'password');
     expect(input).toHaveAttribute('placeholder', '••••oken');
     expect(input).toHaveValue('');
-    expect(screen.getByText('Dejalo vacío para conservar el actual')).toBeInTheDocument();
+    expect(screen.getByText('Déjalo vacío para conservar el actual')).toBeInTheDocument();
   });
 
   it('has no hint when nothing is stored yet', () => {
     render(<SecretField label="Access token" masked={null} />);
 
-    expect(screen.queryByText('Dejalo vacío para conservar el actual')).not.toBeInTheDocument();
+    expect(screen.queryByText('Déjalo vacío para conservar el actual')).not.toBeInTheDocument();
   });
 });
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { DailyMessages } from '@/domain/metrics';
 import { CHART_INK, SERIES } from '@/ui/lib/chart-colors';
@@ -13,30 +14,28 @@ const tooltipStyle = {
 };
 const tooltipText = { color: 'rgb(var(--primary-foreground))' };
 
-const BARS = [
-  { key: 'inbound', label: 'Recibidos' },
-  { key: 'botReplies', label: 'Respondidos por el bot' },
-] as const satisfies readonly { key: keyof DailyMessages; label: string }[];
+const BARS = ['inbound', 'botReplies'] as const satisfies readonly (keyof DailyMessages)[];
 
 /** Card content: title with the legend at its right, then received vs. bot replies per day on one axis. */
 export function MessagesChart({ days }: { days: readonly DailyMessages[] }) {
+  const { t } = useTranslation();
   const total = days.reduce((sum, day) => sum + day.inbound, 0);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Mensajes por día</h2>
-        <ul aria-label="Leyenda" className="flex gap-3.5 text-xs text-muted-foreground">
+        <h2 className="text-base font-semibold">{t('dashboard.messagesPerDay')}</h2>
+        <ul aria-label={t('dashboard.legend')} className="flex gap-3.5 text-xs text-muted-foreground">
           {BARS.map((bar, index) => (
-            <li key={bar.key} className="flex items-center gap-1.5">
+            <li key={bar} className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full" style={{ background: SERIES[index] }} aria-hidden />
-              {bar.label}
+              {t(`dashboard.series.${bar}`)}
             </li>
           ))}
         </ul>
       </div>
       <div
         role="img"
-        aria-label={`Mensajes por día: ${formatNumber(total)} recibidos en ${days.length} días`}
+        aria-label={t('dashboard.chartSummary', { total: formatNumber(total), count: days.length })}
         className="mt-5 h-72 w-full lg:h-auto lg:min-h-[140px] lg:flex-1"
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -70,9 +69,9 @@ export function MessagesChart({ days }: { days: readonly DailyMessages[] }) {
             />
             {BARS.map((bar, index) => (
               <Bar
-                key={bar.key}
-                dataKey={bar.key}
-                name={bar.label}
+                key={bar}
+                dataKey={bar}
+                name={t(`dashboard.series.${bar}`)}
                 fill={SERIES[index]}
                 radius={[4, 4, 0, 0]}
                 maxBarSize={18}

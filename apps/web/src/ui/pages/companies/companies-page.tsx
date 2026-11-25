@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CHANNEL_LABEL } from '@/domain/channel';
 import { formatUtcDay } from '@/domain/dates';
 import { SubscriptionStatus } from '@/domain/subscription';
@@ -18,53 +19,56 @@ import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 import { CompanyFormDialog } from './company-form-dialog';
 
-const FILTERS: readonly { value: TenantListFilter; label: string }[] = [
-  { value: 'all', label: 'Todas' },
-  { value: SubscriptionStatus.EXPIRING, label: 'Por vencer' },
-  { value: SubscriptionStatus.GRACE, label: 'En gracia' },
-  { value: SubscriptionStatus.EXPIRED, label: 'Vencidas' },
-];
+const FILTERS = ['all', SubscriptionStatus.EXPIRING, SubscriptionStatus.GRACE, SubscriptionStatus.EXPIRED] as const;
 
 export function CompaniesPage() {
+  const { t } = useTranslation();
   const { tenants } = useServices();
   const query = useQuery({ queryKey: TENANTS_KEY, queryFn: () => tenants.list() });
   const [filter, setFilter] = useState<TenantListFilter>('all');
   const [creating, setCreating] = useState(false);
 
-  const filters = <Segmented label="Filtrar por suscripción" options={FILTERS} value={filter} onChange={setFilter} />;
+  const filters = (
+    <Segmented
+      label={t('companies.filterLabel')}
+      options={FILTERS.map((value) => ({ value, label: t(`companies.filters.${value}`) }))}
+      value={filter}
+      onChange={setFilter}
+    />
+  );
 
   const rows = query.data?.filter((tenant) => matchesTenantFilter(tenant, filter)) ?? [];
   return (
     <>
       <PageHeader
-        title="Empresas"
-        description="Clientes de la plataforma"
+        title={t('companies.title')}
+        description={t('companies.description')}
         actions={
           <>
             {filters}
-            <Button onClick={() => setCreating(true)}>+ Nueva empresa</Button>
+            <Button onClick={() => setCreating(true)}>{t('companies.new')}</Button>
           </>
         }
       />
       <Card className="overflow-hidden">
         {query.isPending ? (
-          <LoadingState label="Cargando empresas…" />
+          <LoadingState label={t('companies.loading')} />
         ) : query.isError ? (
-          <ErrorState message="No pudimos cargar las empresas" onRetry={() => void query.refetch()} />
+          <ErrorState message={t('companies.failed')} onRetry={() => void query.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState message={filter === 'all' ? 'Todavía no hay empresas' : 'Ninguna empresa en este estado'} />
+          <EmptyState message={filter === 'all' ? t('companies.empty') : t('companies.emptyFiltered')} />
         ) : (
-          <Table aria-label="Empresas">
+          <Table aria-label={t('companies.title')}>
             <thead>
               <Tr>
-                <Th>Empresa</Th>
-                <Th>Canales</Th>
-                <Th>Usuarios</Th>
-                <Th>Conversaciones (30 d)</Th>
-                <Th>Vencimiento</Th>
-                <Th>Estado</Th>
+                <Th>{t('companies.colCompany')}</Th>
+                <Th>{t('companies.colChannels')}</Th>
+                <Th>{t('companies.colUsers')}</Th>
+                <Th>{t('companies.colConversations')}</Th>
+                <Th>{t('companies.colExpiry')}</Th>
+                <Th>{t('companies.colStatus')}</Th>
                 <Th>
-                  <span className="sr-only">Acciones</span>
+                  <span className="sr-only">{t('users.colActions')}</span>
                 </Th>
               </Tr>
             </thead>
@@ -96,7 +100,7 @@ export function CompaniesPage() {
                         </span>
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">Sin suscripción</span>
+                      <span className="text-muted-foreground">{t('companies.noSubscription')}</span>
                     )}
                   </Td>
                   <Td>
@@ -106,8 +110,8 @@ export function CompaniesPage() {
                     <Link
                       to="/companies/$tenantId"
                       params={{ tenantId: tenant.id }}
-                      aria-label={`Editar ${tenant.name}`}
-                      title="Editar"
+                      aria-label={t('companies.editCompany', { name: tenant.name })}
+                      title={t('common.edit')}
                       className="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Pencil className="h-4 w-4" aria-hidden />

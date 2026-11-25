@@ -1,7 +1,7 @@
 import type { User, UserProps } from '../users/user.entity';
 
 /** A user before it has an id, session state or login history. */
-export type NewUser = Omit<UserProps, 'id' | 'createdAt' | 'sessionVersion' | 'lastLoginAt'>;
+export type NewUser = Omit<UserProps, 'id' | 'createdAt' | 'sessionVersion' | 'lastLoginAt' | 'locale'>;
 
 export interface UserRepositoryPort {
   findById(id: string): Promise<User | null>;

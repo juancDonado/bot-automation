@@ -1,4 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/components/ui/button';
 
 function StatusPage({ title, children }: { title: string; children: React.ReactNode }) {
@@ -12,38 +13,44 @@ function StatusPage({ title, children }: { title: string; children: React.ReactN
   );
 }
 
-const homeLink = (
-  <Link to="/" className="text-sm text-info underline-offset-4 hover:underline">
-    Volver al inicio
-  </Link>
-);
+function HomeLink() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/" className="text-sm text-info underline-offset-4 hover:underline">
+      {t('status.home')}
+    </Link>
+  );
+}
 
 export function ForbiddenPage() {
+  const { t } = useTranslation();
   return (
-    <StatusPage title="No tenés acceso a esta sección">
-      <p className="text-sm text-muted-foreground">Si creés que deberías verla, pedile acceso al administrador.</p>
-      {homeLink}
+    <StatusPage title={t('status.forbiddenTitle')}>
+      <p className="text-sm text-muted-foreground">{t('status.forbiddenBody')}</p>
+      <HomeLink />
     </StatusPage>
   );
 }
 
 export function NotFoundPage() {
+  const { t } = useTranslation();
   return (
-    <StatusPage title="No encontramos esa página">
-      <p className="text-sm text-muted-foreground">Puede que el enlace esté mal o que ya no exista.</p>
-      {homeLink}
+    <StatusPage title={t('status.notFoundTitle')}>
+      <p className="text-sm text-muted-foreground">{t('status.notFoundBody')}</p>
+      <HomeLink />
     </StatusPage>
   );
 }
 
 export function ErrorPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   return (
-    <StatusPage title="Algo salió mal">
-      <p className="text-sm text-muted-foreground">No pudimos mostrar esta pantalla. Probá de nuevo.</p>
+    <StatusPage title={t('status.errorTitle')}>
+      <p className="text-sm text-muted-foreground">{t('status.errorBody')}</p>
       <div>
         <Button variant="outline" onClick={() => void router.invalidate()}>
-          Reintentar
+          {t('common.retry')}
         </Button>
       </div>
     </StatusPage>

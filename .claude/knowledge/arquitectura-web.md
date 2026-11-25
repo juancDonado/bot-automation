@@ -42,7 +42,20 @@ src/
   del formulario sin cerrarlo, 401 limpia la caché y lleva a `/login?expired=1`.
 - **Reglas de negocio** (estado de suscripción, períodos, montos): funciones puras en `domain/`
   con su test; los componentes no las reimplementan.
-- **Copy**: español rioplatense con voseo. Marca "Bot Portal".
+- **Idiomas (i18n)**: ningún texto visible va fijo en un componente. Todo sale de
+  `ui/i18n/locales/es.ts` (la fuente, agrupada por pantalla, `common` para lo compartido) con
+  `const { t } = useTranslation()`; `en.ts` está tipado como `Messages`, así que una clave que
+  falta o sobra rompe el build, y las claves de `t()` se verifican al compilar
+  (`ui/i18n/i18next.d.ts`). Plurales con sufijos `_one`/`_other` y `{ count }`. El dominio no
+  produce textos: devuelve datos o claves (`replyWindow`, `describeMessage`,
+  `subscriptionBanner.kind`) y la UI los traduce; las etiquetas por enum van como claves
+  (`conversations.status.OPEN`). Los esquemas Zod de formularios con mensajes se arman con
+  `t` (`function xSchema(t: TFunction)` + `useMemo`); fuera de React (helpers de `ui/lib`) se usa
+  `i18n.t`. Números y fechas con `formatNumber`/`formatDateTime` (`ui/lib/format.ts`), que siguen
+  el idioma en pantalla. El idioma del usuario se guarda en su cuenta (`PATCH /portal/auth/me`);
+  sin elección, el del navegador. Los tests corren en español (`test/setup.ts`).
+- **Copy**: español latinoamericano neutro, con tú (nunca voseo: "Prueba", "Elige", "puedes").
+  Marca "Bot Portal".
 - **Estilo**: la referencia visual es `docs/superpowers/specs/2026-11-21-rediseno-portal-fintech-design.md`
   (Fintech Dashboard UI Kit, acento negro/gris, Inter Tight). Tema claro único con sidebar oscuro;
   sin degradados (salvo la marca de Instagram). Colores solo por los tokens shadcn de
@@ -52,7 +65,7 @@ src/
   texto secundario es `text-muted-foreground`. Dentro del sidebar el foco usa
   `focus-visible:ring-white` (el `ring` oscuro no se ve sobre `sidebar`). Reutilizá `Segmented`
   (filtros tipo toggle), `Avatar` (iniciales), los primitivos de `components/ui/` y
-  `SELECT_CLASS` (`components/ui/field-class.ts`) para todo `<select>` nativo.
+  `SelectMenu` (`components/ui/select-menu.tsx`) en lugar de todo `<select>` nativo.
 - **Grillas con contenido largo** (URLs, tokens): un ítem de grid tiene `min-width: auto` y se sale
   de su columna; usá `min-w-0` en el ítem y `grid-cols-[minmax(0,1fr)]` en las grillas internas.
 - **Cambios en `tailwind.config.ts`** (colores o degradados nuevos): el servidor de Vite que ya

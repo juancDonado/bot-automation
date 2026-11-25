@@ -15,6 +15,7 @@ export function aUser(overrides: Partial<UserProps> = {}): User {
     mustChangePassword: false,
     sessionVersion: 0,
     lastLoginAt: null,
+    locale: null,
     createdAt: new Date('2026-11-01T00:00:00Z'),
     ...overrides,
   });

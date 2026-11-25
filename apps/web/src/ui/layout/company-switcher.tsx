@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SelectMenu } from '@/ui/components/ui/select-menu';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
@@ -21,6 +22,7 @@ function currentSection(pathname: string): Section {
 
 /** Platform admin only: picks the company whose screens are shown. */
 export function CompanySwitcher({ tenantId }: { tenantId: string | undefined }) {
+  const { t } = useTranslation();
   const { tenants } = useServices();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -29,14 +31,14 @@ export function CompanySwitcher({ tenantId }: { tenantId: string | undefined }) 
 
   return (
     <div className="mb-6 grid gap-1.5 text-xs text-sidebar-foreground">
-      <span id={labelId}>Empresa</span>
+      <span id={labelId}>{t('layout.company')}</span>
       <SelectMenu
         aria-labelledby={labelId}
         variant="sidebar"
         value={tenantId ?? ''}
         disabled={!companies.data}
-        placeholder={companies.isError ? 'No se pudieron cargar' : 'Elegí una empresa'}
-        searchPlaceholder="Buscar empresa…"
+        placeholder={companies.isError ? t('layout.companiesFailed') : t('layout.pickCompany')}
+        searchPlaceholder={t('layout.searchCompany')}
         options={companies.data?.map((company) => ({ value: company.id, label: company.name })) ?? []}
         onChange={(id) => void navigate({ to: SECTION_ROUTES[currentSection(pathname)], params: { tenantId: id } })}
       />

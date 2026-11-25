@@ -351,7 +351,7 @@ describe('human inbox', () => {
     server.use(
       http.post('/portal/tenants/tenant_1/conversations/conv_2/messages', () =>
         HttpResponse.json(
-          { message: 'El canal no aceptó el mensaje. Probá de nuevo en unos minutos.' },
+          { message: 'El canal no aceptó el mensaje. Intenta de nuevo en unos minutos.' },
           { status: 502 },
         ),
       ),
@@ -362,7 +362,7 @@ describe('human inbox', () => {
     await app.user.type(box, 'Hola{Enter}');
 
     expect(
-      await screen.findByText('El canal no aceptó el mensaje. Probá de nuevo en unos minutos.'),
+      await screen.findByText('El canal no aceptó el mensaje. Intenta de nuevo en unos minutos.'),
     ).toBeInTheDocument();
     expect(box).toHaveValue('Hola');
   });

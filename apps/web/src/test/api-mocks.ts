@@ -9,6 +9,7 @@ export const OWNER = {
   role: 'TENANT_OWNER',
   tenantId: 'tenant_1',
   mustChangePassword: false,
+  locale: null,
 };
 export const AGENT = {
   ...OWNER,
@@ -24,6 +25,7 @@ export const ADMIN = {
   role: 'PLATFORM_ADMIN',
   tenantId: null,
   mustChangePassword: false,
+  locale: null,
 };
 
 export const TENANTS = [

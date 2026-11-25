@@ -60,10 +60,10 @@ describe('company detail', () => {
     await app.user.click(await screen.findByRole('button', { name: 'Desactivar empresa' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Desactivar Casa Nébula' }));
     expect(dialog.getByText(/El bot dejará de contestar a los clientes de Casa Nébula/)).toBeInTheDocument();
-    await app.user.type(dialog.getByLabelText('Escribí "Casa Nébula" para confirmar'), 'casa nebula');
+    await app.user.type(dialog.getByLabelText('Escribe "Casa Nébula" para confirmar'), 'casa nebula');
     expect(dialog.getByRole('button', { name: 'Desactivar' })).toBeDisabled();
-    await app.user.clear(dialog.getByLabelText('Escribí "Casa Nébula" para confirmar'));
-    await app.user.type(dialog.getByLabelText('Escribí "Casa Nébula" para confirmar'), 'Casa Nébula');
+    await app.user.clear(dialog.getByLabelText('Escribe "Casa Nébula" para confirmar'));
+    await app.user.type(dialog.getByLabelText('Escribe "Casa Nébula" para confirmar'), 'Casa Nébula');
     await app.user.click(dialog.getByRole('button', { name: 'Desactivar' }));
 
     expect(await screen.findByText('Desactivada')).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe('company detail', () => {
     await app.user.type(dialog.getByLabelText('Monto'), '49,999');
     await app.user.click(dialog.getByRole('button', { name: 'Registrar pago' }));
 
-    expect(await dialog.findByText('Ingresá un monto como 49.90')).toBeInTheDocument();
+    expect(await dialog.findByText('Ingresa un monto como 49.90')).toBeInTheDocument();
   });
 
   it('says so when the company does not exist', async () => {
