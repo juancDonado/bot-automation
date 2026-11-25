@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
-import { formatMoney } from '@/domain/money';
 import type { Plan } from '@/domain/plan';
 import { PageHeader } from '@/ui/components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
@@ -10,6 +9,7 @@ import { ActiveBadge } from '@/ui/components/subscription-badge';
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
+import { formatMoney } from '@/ui/lib/format';
 import { useServices } from '@/ui/services-context';
 import { PlanFormDialog } from './plan-form-dialog';
 

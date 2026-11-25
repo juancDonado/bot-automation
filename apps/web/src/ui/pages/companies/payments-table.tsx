@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { formatUtcDay } from '@/domain/dates';
-import { formatMoney } from '@/domain/money';
 import type { Payment } from '@/domain/subscription';
 import { EmptyState } from '@/ui/components/query-states';
 import { Card } from '@/ui/components/ui/card';
 import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
+import { formatMoney, formatUtcDay } from '@/ui/lib/format';
 
 export function PaymentsTable({ payments }: { payments: readonly Payment[] }) {
   const { t } = useTranslation();

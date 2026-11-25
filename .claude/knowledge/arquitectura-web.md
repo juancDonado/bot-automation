@@ -51,8 +51,9 @@ src/
   `subscriptionBanner.kind`) y la UI los traduce; las etiquetas por enum van como claves
   (`conversations.status.OPEN`). Los esquemas Zod de formularios con mensajes se arman con
   `t` (`function xSchema(t: TFunction)` + `useMemo`); fuera de React (helpers de `ui/lib`) se usa
-  `i18n.t`. Números y fechas con `formatNumber`/`formatDateTime` (`ui/lib/format.ts`), que siguen
-  el idioma en pantalla. El idioma del usuario se guarda en su cuenta (`PATCH /portal/auth/me`);
+  `i18n.t`. Números, fechas y montos con `formatNumber`/`formatDateTime`/`formatUtcDay`/`formatMoney`
+  (`ui/lib/format.ts`), que siguen el idioma en pantalla (`es-CO` / `en-US`); el dominio devuelve
+  `Date` y montos como string, nunca texto formateado. El idioma del usuario se guarda en su cuenta (`PATCH /portal/auth/me`);
   sin elección, el del navegador. Los tests corren en español (`test/setup.ts`).
 - **Copy**: español latinoamericano neutro, con tú (nunca voseo: "Prueba", "Elige", "puedes").
   Marca "Bot Portal".

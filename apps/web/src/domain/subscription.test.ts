@@ -24,7 +24,7 @@ describe('subscriptionBanner', () => {
     expect(subscriptionBanner(user(Role.TENANT_OWNER), summary(SubscriptionStatus.EXPIRING))).toEqual({
       tone: 'warning',
       kind: 'expiring',
-      date: '31/12/2026',
+      date: new Date('2026-12-31T00:00:00Z'),
     });
   });
 
@@ -34,7 +34,7 @@ describe('subscriptionBanner', () => {
       expect(subscriptionBanner(user(Role.TENANT_OWNER), summary(status))).toEqual({
         tone: 'danger',
         kind: 'suspending',
-        date: '10/01/2027',
+        date: new Date('2027-01-10T00:00:00Z'),
       });
     },
   );

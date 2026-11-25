@@ -1,4 +1,4 @@
-import { addUtcMonth, formatUtcDay } from './dates';
+import { addUtcMonth } from './dates';
 import { can } from './permissions';
 import type { SessionUser } from './user';
 
@@ -22,8 +22,8 @@ export interface SubscriptionBanner {
   readonly tone: 'warning' | 'danger';
   /** `expiring`: the subscription ends on `date`; `suspending`: the service is turned off on `date`. */
   readonly kind: 'expiring' | 'suspending';
-  /** The day, already as text (dd/mm/yyyy). */
-  readonly date: string;
+  /** The calendar day (UTC midnight); the UI writes it in the language on screen. */
+  readonly date: Date;
 }
 
 /**
@@ -34,10 +34,10 @@ export function subscriptionBanner(user: SessionUser, summary: SubscriptionSumma
   if (!summary || user.tenantId === null || !can(user, 'subscription.read')) return null;
   switch (summary.status) {
     case SubscriptionStatus.EXPIRING:
-      return { tone: 'warning', kind: 'expiring', date: formatUtcDay(summary.expiresAt) };
+      return { tone: 'warning', kind: 'expiring', date: summary.expiresAt };
     case SubscriptionStatus.GRACE:
     case SubscriptionStatus.EXPIRED:
-      return { tone: 'danger', kind: 'suspending', date: formatUtcDay(summary.suspendsAt) };
+      return { tone: 'danger', kind: 'suspending', date: summary.suspendsAt };
     case SubscriptionStatus.ACTIVE:
       return null;
   }

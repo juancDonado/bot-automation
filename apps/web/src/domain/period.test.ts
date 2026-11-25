@@ -1,5 +1,5 @@
 import { percentChange } from './metrics';
-import { formatMoney, isMoney } from './money';
+import { isMoney } from './money';
 import { lastDays } from './period';
 
 describe('lastDays', () => {
@@ -44,12 +44,5 @@ describe('money', () => {
 
   it.each(['', '-1', '49.999', '1,50', 'abc', '123456789'])('rejects %s', (value) => {
     expect(isMoney(value)).toBe(false);
-  });
-
-  it('formats an amount with its currency', () => {
-    const formatted = formatMoney('49.90', 'USD');
-
-    expect(formatted).toContain('49,90');
-    expect(formatted).toContain('US$');
   });
 });

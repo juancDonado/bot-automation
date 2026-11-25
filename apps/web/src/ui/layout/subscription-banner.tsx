@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { can } from '@/domain/permissions';
 import { subscriptionBanner } from '@/domain/subscription';
 import { cn } from '@/ui/lib/cn';
+import { formatUtcDay } from '@/ui/lib/format';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 
@@ -42,8 +43,10 @@ export function SubscriptionBanner() {
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden />
       <span>
-        {t(banner.kind === 'expiring' ? 'subscription.expiresOn' : 'subscription.suspendsOn', { date: banner.date })}.{' '}
-        {t('subscription.renewHint')}
+        {t(banner.kind === 'expiring' ? 'subscription.expiresOn' : 'subscription.suspendsOn', {
+          date: formatUtcDay(banner.date),
+        })}
+        . {t('subscription.renewHint')}
       </span>
     </div>
   );

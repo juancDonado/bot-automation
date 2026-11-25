@@ -4,7 +4,6 @@ import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CHANNEL_LABEL } from '@/domain/channel';
-import { formatUtcDay } from '@/domain/dates';
 import { SubscriptionStatus } from '@/domain/subscription';
 import { matchesTenantFilter, type TenantListFilter } from '@/domain/tenant';
 import { PageHeader } from '@/ui/components/page-header';
@@ -14,7 +13,7 @@ import { ActiveBadge, SubscriptionBadge } from '@/ui/components/subscription-bad
 import { Button } from '@/ui/components/ui/button';
 import { Card } from '@/ui/components/ui/card';
 import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
-import { formatNumber } from '@/ui/lib/format';
+import { formatNumber, formatUtcDay } from '@/ui/lib/format';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 import { CompanyFormDialog } from './company-form-dialog';
