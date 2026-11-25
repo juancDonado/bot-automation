@@ -287,7 +287,10 @@ describe('bot settings', () => {
     botIs();
     server.use(
       http.post(`${BASE}/tools`, () =>
-        HttpResponse.json({ message: 'The company already has a tool named "registrar_lead".' }, { status: 409 }),
+        HttpResponse.json(
+          { code: 'TOOL_NAME_TAKEN', message: 'Taken.', params: { name: 'registrar_lead' } },
+          { status: 409 },
+        ),
       ),
     );
     const app = renderApp('/t/tenant_1/bot?tab=tools');
@@ -300,7 +303,7 @@ describe('bot settings', () => {
     await app.user.type(form.getByLabelText('Secreto del webhook'), 's');
     await app.user.click(form.getByRole('button', { name: 'Crear tool' }));
 
-    expect(await form.findByRole('alert')).toHaveTextContent('Esta empresa ya tiene una tool con ese nombre');
+    expect(await form.findByRole('alert')).toHaveTextContent('Esta empresa ya tiene una tool llamada "registrar_lead"');
   });
 });
 
@@ -599,10 +602,7 @@ describe('Prueba tu bot', () => {
     playground();
     server.use(
       http.post(`${BASE}/bot/test`, () =>
-        HttpResponse.json(
-          { message: 'No pudimos probar el bot: revisá la configuración del motor de IA de la empresa.' },
-          { status: 502 },
-        ),
+        HttpResponse.json({ code: 'AI_ENGINE_MISCONFIGURED', message: 'Could not test the bot.' }, { status: 502 }),
       ),
     );
     const app = renderApp('/t/tenant_1/bot');
@@ -610,9 +610,7 @@ describe('Prueba tu bot', () => {
 
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
 
-    expect(
-      await box.findByText('No pudimos probar el bot: revisá la configuración del motor de IA de la empresa.'),
-    ).toBeInTheDocument();
+    expect(await box.findByText('Revisa la configuración del motor de IA de la empresa.')).toBeInTheDocument();
     expect(box.getByLabelText('Mensaje de prueba')).toHaveValue('Hola');
   });
 

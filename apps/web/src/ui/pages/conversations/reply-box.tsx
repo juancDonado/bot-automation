@@ -2,12 +2,12 @@ import { useMutation } from '@tanstack/react-query';
 import { Send, Sparkles, Zap } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '@/application/errors';
 import { replyWindow } from '@/domain/conversation';
 import { matchQuickReplies, slashQuery, type QuickReply } from '@/domain/quick-reply';
 import { Button } from '@/ui/components/ui/button';
 import { Textarea } from '@/ui/components/ui/textarea';
 import { cn } from '@/ui/lib/cn';
+import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { QuickRepliesPanel } from './quick-replies-panel';
 import { useQuickReplies } from './use-quick-replies';
@@ -103,11 +103,7 @@ export function ReplyBox({
     }
   };
 
-  const suggestError = suggest.isError
-    ? suggest.error instanceof ApiError && suggest.error.message
-      ? suggest.error.message
-      : t('conversations.reply.suggestFailed')
-    : null;
+  const suggestError = suggest.isError ? apiErrorMessage(suggest.error, t('conversations.reply.suggestFailed')) : null;
 
   return (
     <div className="grid gap-2 border-t bg-card px-[18px] py-3">

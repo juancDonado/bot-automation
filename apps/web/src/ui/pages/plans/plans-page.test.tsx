@@ -43,7 +43,7 @@ describe('plans', () => {
   it('keeps the form open and explains a repeated name', async () => {
     server.use(
       http.post('/portal/plans', () =>
-        HttpResponse.json({ message: 'A plan named "Pro" already exists.' }, { status: 409 }),
+        HttpResponse.json({ code: 'PLAN_NAME_TAKEN', message: 'Taken.', params: { name: 'Pro' } }, { status: 409 }),
       ),
     );
     const app = renderApp('/plans');
@@ -54,7 +54,7 @@ describe('plans', () => {
     await app.user.type(dialog.getByLabelText('Precio mensual'), '10');
     await app.user.click(dialog.getByRole('button', { name: 'Crear plan' }));
 
-    expect(await dialog.findByRole('alert')).toHaveTextContent('Ya existe un plan con ese nombre');
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Ya existe un plan llamado "Pro"');
   });
 
   it('edits a plan', async () => {

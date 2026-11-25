@@ -127,7 +127,6 @@ export function ToolFormDialog({ tenantId, tool, open, onOpenChange }: ToolFormD
       setFormError(
         applyApiError(error, form.setError, {
           fields: ['name', 'description', 'webhookUrl', 'webhookSecret', 'timeoutMs'],
-          conflict: t('bot.tools.form.nameTaken'),
         }),
       ),
   });

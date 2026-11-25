@@ -12,6 +12,7 @@ import { Field } from '@/ui/components/field';
 import { FormAlert } from '@/ui/components/form-alert';
 import { Button } from '@/ui/components/ui/button';
 import { Input } from '@/ui/components/ui/input';
+import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { SESSION_KEY, useSession } from '@/ui/session';
 import { AuthShell } from './auth-shell';
@@ -55,7 +56,8 @@ export function ChangePasswordPage() {
     onError: (error) => {
       if (!(error instanceof ApiError)) return;
       if (error.status === 401) form.setError('currentPassword', { message: t('auth.changePassword.currentWrong') });
-      if (error.status === 400) form.setError('newPassword', { message: error.message });
+      if (error.status === 400)
+        form.setError('newPassword', { message: apiErrorMessage(error, t('common.saveFailed')) });
     },
   });
   const failedWithoutField =

@@ -51,11 +51,18 @@ describe('createApiClient', () => {
     expect(received).toEqual({ name: 'x' });
   });
 
-  it('turns a 400 into field errors', async () => {
+  it('turns a 400 into coded field errors', async () => {
     server.use(
       http.post('/portal/things', () =>
         HttpResponse.json(
-          { message: 'Invalid input.', errors: [{ field: 'email', message: 'Invalid email' }] },
+          {
+            code: 'INVALID_INPUT',
+            message: 'Invalid input.',
+            errors: [
+              { field: 'password', code: 'TOO_SHORT', params: { minimum: 12 }, message: 'Too short' },
+              { field: 'email', message: 'Invalid email' },
+            ],
+          },
           { status: 400 },
         ),
       ),
@@ -64,7 +71,26 @@ describe('createApiClient', () => {
     const error = await failure(() => client.post('/portal/things', thing, {}));
 
     expect(error.status).toBe(400);
-    expect(error.fieldErrors).toEqual({ email: 'Invalid email' });
+    expect(error.code).toBe('INVALID_INPUT');
+    expect(error.fieldErrors).toEqual({
+      password: { code: 'TOO_SHORT', params: { minimum: 12 } },
+      email: { code: 'INVALID', params: {} },
+    });
+  });
+
+  it('keeps the values the text of an error needs', async () => {
+    server.use(
+      http.post('/portal/things', () =>
+        HttpResponse.json(
+          { code: 'EMAIL_TAKEN', message: 'The email is already in use.', params: { email: 'ana@x.com' } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    const error = await failure(() => client.post('/portal/things', thing, {}));
+
+    expect(error.params).toEqual({ email: 'ana@x.com' });
   });
 
   it('keeps the error code and message of the API', async () => {

@@ -38,8 +38,13 @@ src/
 - **Secretos**: solo llegan enmascarados; un secreto vacío no se envía (el backend conserva el
   guardado). Nunca van a caché, URL, logs ni `localStorage`. La contraseña temporal se muestra una
   vez y se descarta.
-- **Errores**: `ApiError` (`status`, `code`, `fieldErrors`). 400 se pinta en el campo, 409 arriba
-  del formulario sin cerrarlo, 401 limpia la caché y lleva a `/login?expired=1`.
+- **Errores**: `ApiError` (`status`, `code`, `params`, `fieldErrors` con `{ code, params }`). 400 se
+  pinta en el campo, 409 arriba del formulario sin cerrarlo, 401 limpia la caché y lleva a
+  `/login?expired=1`. El texto sale siempre del `code` de la API vía `apiErrorMessage` /
+  `applyApiError` (`ui/lib/form-errors.ts`) con `apiErrors.codes|field|status` de los locales;
+  **nunca** se muestra `error.message` (inglés, solo depuración). Código desconocido → texto de la
+  pantalla (`apiErrorMessage`) o genérico por status (`applyApiError`). Un código nuevo de la API
+  se agrega a `apiErrors` en el mismo trabajo.
 - **Reglas de negocio** (estado de suscripción, períodos, montos): funciones puras en `domain/`
   con su test; los componentes no las reimplementan.
 - **Idiomas (i18n)**: ningún texto visible va fijo en un componente. Todo sale de

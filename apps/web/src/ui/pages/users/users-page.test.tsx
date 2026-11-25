@@ -126,7 +126,10 @@ describe('users', () => {
     usersAre();
     server.use(
       http.post('/portal/users', () =>
-        HttpResponse.json({ message: 'The email "ana@casanebula.com" is already in use.' }, { status: 409 }),
+        HttpResponse.json(
+          { code: 'EMAIL_TAKEN', message: 'Taken.', params: { email: 'ana@casanebula.com' } },
+          { status: 409 },
+        ),
       ),
     );
     const app = renderApp('/users');
@@ -137,7 +140,7 @@ describe('users', () => {
     await chooseOption(app.user, form.getByLabelText('Empresa'), 'Casa Nébula');
     await app.user.click(form.getByRole('button', { name: 'Crear usuario' }));
 
-    expect(await form.findByRole('alert')).toHaveTextContent('Ya existe un usuario con ese email');
+    expect(await form.findByRole('alert')).toHaveTextContent('Ya existe un usuario con el email ana@casanebula.com');
     expect(screen.getByRole('dialog', { name: 'Nuevo usuario' })).toBeInTheDocument();
   });
 

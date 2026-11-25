@@ -17,10 +17,15 @@ export interface ApiClient {
 /** A 401 from these is an answer to the request itself, not a session that ended. */
 const SESSION_ENDPOINTS = ['/portal/auth/login', '/portal/auth/me', '/portal/auth/change-password'];
 
+const paramsSchema = z.record(z.union([z.string(), z.number()]));
+
 const errorBodySchema = z.object({
   message: z.string().optional(),
   code: z.string().optional(),
-  errors: z.array(z.object({ field: z.string(), message: z.string() })).optional(),
+  params: paramsSchema.optional(),
+  errors: z
+    .array(z.object({ field: z.string(), code: z.string().optional(), params: paramsSchema.optional() }))
+    .optional(),
 });
 
 function withQuery(path: string, query?: Query): string {
@@ -35,8 +40,16 @@ function withQuery(path: string, query?: Query): string {
 async function toApiError(response: Response): Promise<ApiError> {
   const parsed = errorBodySchema.safeParse(await response.json().catch(() => null));
   const body = parsed.success ? parsed.data : {};
-  const fieldErrors = Object.fromEntries((body.errors ?? []).map((error) => [error.field, error.message]));
-  return new ApiError(response.status, body.message ?? `HTTP ${response.status}`, body.code ?? null, fieldErrors);
+  const fieldErrors = Object.fromEntries(
+    (body.errors ?? []).map((error) => [error.field, { code: error.code ?? 'INVALID', params: error.params ?? {} }]),
+  );
+  return new ApiError(
+    response.status,
+    body.message ?? `HTTP ${response.status}`,
+    body.code ?? null,
+    fieldErrors,
+    body.params ?? {},
+  );
 }
 
 /**
