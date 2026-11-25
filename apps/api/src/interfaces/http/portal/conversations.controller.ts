@@ -41,6 +41,13 @@ const listQuerySchema = z.object({
 });
 
 const replySchema = z.object({ text: z.string().trim().min(1).max(MAX_REPLY_LENGTH) });
+const templateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(512),
+    language: z.string().trim().min(2).max(15),
+    parameters: z.record(z.string().max(MAX_REPLY_LENGTH)).default({}),
+  })
+  .strict();
 
 type ConversationView = Omit<ConversationSummary, 'lastMessageAt'> & { readonly lastMessageAt: string };
 type DetailConversationView = ConversationView & { readonly replyWindowEndsAt: string | null };
@@ -184,6 +191,20 @@ export class ConversationsController {
     const { text } = parseInput(replySchema, body);
     const actor = actorOf(user);
     const message = await this.inbox.reply(tenantId, conversationId, actor, text);
+    return { message: toSentMessageView(message, actor) };
+  }
+
+  @Post(':conversationId/template')
+  @PortalAccess('conversations.reply')
+  async sendTemplate(
+    @Param('tenantId') tenantId: string,
+    @Param('conversationId') conversationId: string,
+    @Body() body: unknown,
+    @CurrentUser() user: User,
+  ): Promise<{ message: TimelineView }> {
+    const choice = parseInput(templateSchema, body);
+    const actor = actorOf(user);
+    const message = await this.inbox.sendTemplate(tenantId, conversationId, actor, choice);
     return { message: toSentMessageView(message, actor) };
   }
 

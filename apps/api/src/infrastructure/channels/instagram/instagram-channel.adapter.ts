@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
+  ChannelDeliveryError,
   ChannelType,
   type ChannelAdapterPort,
   MessageDirection,
@@ -53,6 +54,10 @@ export class InstagramChannelAdapter implements ChannelAdapterPort {
   }
 
   async sendOutbound(message: OutboundMessage, context: TenantChannelContext): Promise<SendMessageResult> {
+    if (message.content.type === 'TEMPLATE') {
+      // Message templates are a WhatsApp concept: retrying cannot make this work.
+      throw new ChannelDeliveryError('Instagram has no message templates.', false);
+    }
     const response = await fetch(
       `${GRAPH_API_BASE_URL}/me/messages?access_token=${encodeURIComponent(context.credentials.accessToken)}`,
       {

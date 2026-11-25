@@ -28,8 +28,14 @@ import {
   QuickReplyTitleTakenError,
   ReplySuggestionFailedError,
   ReplyWindowClosedError,
+  ReplyWindowOpenError,
   SessionInvalidError,
   SummaryFailedError,
+  TemplateNotAvailableError,
+  TemplateParamsMissingError,
+  TemplatesNotConfiguredError,
+  TemplatesUnavailableError,
+  TemplatesWhatsAppOnlyError,
   SubscriptionNotFoundError,
   TenantNotFoundError,
   ToolNameTakenError,
@@ -64,9 +70,17 @@ const CONFLICT = [
   ConversationClosedError,
   NothingToSummarizeError,
   ConversationNotWithHumanError,
+  TemplateNotAvailableError,
+  ReplyWindowOpenError,
 ];
 const UNAUTHORIZED = [InvalidCredentialsError, SessionInvalidError];
-const BAD_REQUEST = [WeakPasswordError, DomainError];
+const BAD_REQUEST = [
+  WeakPasswordError,
+  DomainError,
+  TemplatesNotConfiguredError,
+  TemplateParamsMissingError,
+  TemplatesWhatsAppOnlyError,
+];
 
 function isOneOf(error: unknown, types: readonly (abstract new (...args: never[]) => Error)[]): error is Error {
   return types.some((type) => error instanceof type);
@@ -96,7 +110,8 @@ export function toPortalHttpError(error: unknown): unknown {
   if (
     error instanceof SummaryFailedError ||
     error instanceof BotTestFailedError ||
-    error instanceof ReplySuggestionFailedError
+    error instanceof ReplySuggestionFailedError ||
+    error instanceof TemplatesUnavailableError
   ) {
     return new BadGatewayException(body);
   }

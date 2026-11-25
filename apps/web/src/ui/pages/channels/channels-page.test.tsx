@@ -8,7 +8,7 @@ const WHATSAPP = {
   channel: 'WHATSAPP',
   isConfigured: true,
   isActive: true,
-  publicFields: { phoneNumberId: '123' },
+  publicFields: { phoneNumberId: '123', businessAccountId: 'waba_1' },
   maskedSecrets: { accessToken: '••••oken', appSecret: '••••cret' },
   webhook: { callbackUrl: 'https://bot.example.com/webhooks/whatsapp/tenant_1', verifyToken: 'verify-abc' },
 };
@@ -92,7 +92,10 @@ describe('channels', () => {
 
   it('keeps the stored secrets when they are left empty', async () => {
     channelsAre();
-    const bodies = savingAnswers('WHATSAPP', { ...WHATSAPP, publicFields: { phoneNumberId: '456' } });
+    const bodies = savingAnswers('WHATSAPP', {
+      ...WHATSAPP,
+      publicFields: { phoneNumberId: '456', businessAccountId: 'waba_1' },
+    });
     const app = renderApp('/t/tenant_1/channels');
     const whatsapp = await card('WhatsApp');
 
@@ -101,7 +104,7 @@ describe('channels', () => {
     await app.user.click(whatsapp.getByRole('button', { name: 'Guardar' }));
 
     expect(await whatsapp.findByText('Guardado')).toBeInTheDocument();
-    expect(bodies).toEqual([{ publicFields: { phoneNumberId: '456' }, secrets: {} }]);
+    expect(bodies).toEqual([{ publicFields: { phoneNumberId: '456', businessAccountId: 'waba_1' }, secrets: {} }]);
     expect(whatsapp.getByLabelText('ID del número de teléfono')).toHaveValue('456');
   });
 
@@ -122,7 +125,10 @@ describe('channels', () => {
     );
     expect(whatsapp.getByLabelText('Access token')).toHaveValue('');
     expect(bodies).toEqual([
-      { publicFields: { phoneNumberId: '123' }, secrets: { accessToken: 'EAAG-new-token-9999' } },
+      {
+        publicFields: { phoneNumberId: '123', businessAccountId: 'waba_1' },
+        secrets: { accessToken: 'EAAG-new-token-9999' },
+      },
     ]);
     expect(document.body).not.toHaveTextContent('EAAG-new-token-9999');
   });

@@ -146,8 +146,20 @@ export interface RawMessageContent {
   readonly title?: string;
 }
 
-/** What a non-text message carries; OPTION = a button or list choice, UNSUPPORTED = anything else. */
-export const MESSAGE_MEDIA = ['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT', 'LOCATION', 'OPTION', 'UNSUPPORTED'] as const;
+/**
+ * What a non-text message carries; OPTION = a button or list choice, TEMPLATE = a WhatsApp template
+ * the business sent, UNSUPPORTED = anything else.
+ */
+export const MESSAGE_MEDIA = [
+  'IMAGE',
+  'AUDIO',
+  'VIDEO',
+  'DOCUMENT',
+  'LOCATION',
+  'OPTION',
+  'TEMPLATE',
+  'UNSUPPORTED',
+] as const;
 export type MessageMedia = (typeof MESSAGE_MEDIA)[number];
 
 const FILE_MEDIA = new Set<string>(['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT', 'LOCATION']);
@@ -156,6 +168,7 @@ const FILE_MEDIA = new Set<string>(['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT', 'LOCA
 export function describeMessage(content: RawMessageContent): { text: string; media: MessageMedia | null } {
   if (content.type === 'TEXT') return { text: content.text ?? '', media: null };
   if (content.type === 'INTERACTIVE') return { text: content.title ?? '', media: 'OPTION' };
+  if (content.type === 'TEMPLATE') return { text: content.text ?? '', media: 'TEMPLATE' };
   if (!FILE_MEDIA.has(content.type)) return { text: '', media: 'UNSUPPORTED' };
   return { text: content.caption ?? content.label ?? '', media: content.type as MessageMedia };
 }

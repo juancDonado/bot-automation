@@ -23,6 +23,16 @@ export interface InteractiveMessageContent {
   readonly title: string;
 }
 
+/** A WhatsApp template the business sent; `text` is what the customer read, values already in place. */
+export interface TemplateMessageContent {
+  readonly type: 'TEMPLATE';
+  readonly name: string;
+  readonly language: string;
+  /** Variable → value (`{ '1': 'Ana' }` or `{ nombre: 'Ana' }`). */
+  readonly parameters: Readonly<Record<string, string>>;
+  readonly text: string;
+}
+
 export interface UnsupportedMessageContent {
   readonly type: 'UNSUPPORTED';
   readonly rawType: string;
@@ -33,4 +43,5 @@ export type MessageContent =
   | MediaMessageContent
   | LocationMessageContent
   | InteractiveMessageContent
+  | TemplateMessageContent
   | UnsupportedMessageContent;

@@ -19,6 +19,7 @@ import { AuthController } from './auth.controller';
 import { ConversationsController } from './conversations.controller';
 import { MetricsController } from './metrics.controller';
 import { PortalAccessGuard } from './portal-access.guard';
+import { WhatsAppTemplatesController } from './whatsapp-templates.controller';
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
@@ -57,6 +58,7 @@ function loginEmailTracker(req: Record<string, unknown>): Promise<string> {
     ToolsController,
     PlansController,
     SubscriptionsController,
+    WhatsAppTemplatesController,
   ],
   // Global guard, but it only acts on @PortalController routes.
   providers: [{ provide: APP_GUARD, useClass: PortalAccessGuard }],

@@ -7,6 +7,7 @@ import {
   type NormalizedMessage,
   type OutboundMessage,
   type SendMessageResult,
+  type TemplateMessageContent,
   type TenantChannelContext,
 } from '../../../domain';
 import { toWhatsAppText } from '../shared/chat-text-format.util';
@@ -104,8 +105,27 @@ export class WhatsAppChannelAdapter implements ChannelAdapterPort {
             name: message.content.label,
           },
         };
+      case 'TEMPLATE':
+        return { type: 'template', template: toTemplatePayload(message.content) };
       default:
         return { type: 'text', text: { body: '' } };
     }
   }
+}
+
+/**
+ * Meta's `template` object: numbered variables go in their order ({{1}}, {{2}}…); named ones
+ * carry their `parameter_name`. A template without variables sends no components.
+ */
+function toTemplatePayload(content: TemplateMessageContent): Record<string, unknown> {
+  const entries = Object.entries(content.parameters);
+  const numbered = entries.every(([name]) => /^\d+$/.test(name));
+  const parameters = numbered
+    ? entries.sort(([a], [b]) => Number(a) - Number(b)).map(([, text]) => ({ type: 'text', text }))
+    : entries.map(([name, text]) => ({ type: 'text', parameter_name: name, text }));
+  return {
+    name: content.name,
+    language: { code: content.language },
+    ...(parameters.length > 0 ? { components: [{ type: 'body', parameters }] } : {}),
+  };
 }

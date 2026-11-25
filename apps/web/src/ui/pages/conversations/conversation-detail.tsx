@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Hand } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/application/errors';
-import { CHANNEL_LABEL } from '@/domain/channel';
-import { contactName, ConversationStatus, type TimelineItem } from '@/domain/conversation';
+import { Channel, CHANNEL_LABEL } from '@/domain/channel';
+import { contactName, ConversationStatus, replyWindow, type TimelineItem } from '@/domain/conversation';
 import { can } from '@/domain/permissions';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
 import { Button } from '@/ui/components/ui/button';
@@ -15,6 +15,7 @@ import { AssignmentActions } from './assignment-actions';
 import { ContactButton } from './contact-panel';
 import { LIVE_DETAIL } from './live';
 import { ReplyBox } from './reply-box';
+import { TemplateButton } from './template-dialog';
 import { SummaryCard } from './summary-card';
 import { TimelineEntry } from './timeline-item';
 
@@ -64,6 +65,13 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
   const canReply = can(user, 'conversations.reply');
   const withHuman = conversation.status === ConversationStatus.WAITING_HUMAN;
   const heldByOther = withHuman && conversation.assignee !== null && conversation.assignee.id !== user.id;
+  // WhatsApp only lets write again, once the 24 h window is over, with a template Meta approved.
+  const templateButton =
+    conversation.channel === Channel.WHATSAPP &&
+    conversation.status !== ConversationStatus.ARCHIVED &&
+    !replyWindow(replyWindowEndsAt, new Date()).open ? (
+      <TemplateButton tenantId={tenantId} conversationId={conversationId} onSent={() => void refresh()} />
+    ) : null;
 
   // The message being sent shows right away as "enviando" until the next refresh confirms it.
   const sending: TimelineItem | null =
@@ -138,6 +146,7 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
               : null
           }
           sending={send.isPending}
+          closedAction={templateButton}
           error={send.isError ? apiErrorMessage(send.error, t('conversations.detail.sendFailed')) : null}
           onSend={(text) =>
             send.mutateAsync(text).then(
@@ -146,14 +155,23 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
             )
           }
         />
-      ) : conversation.status === ConversationStatus.CLOSED ||
-        conversation.status === ConversationStatus.ARCHIVED ? null : (
+      ) : conversation.status === ConversationStatus.CLOSED ? (
+        templateButton === null ? null : (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted px-[18px] py-3 text-sm text-muted-foreground">
+            <span>{t('conversations.detail.closedTemplate')}</span>
+            {templateButton}
+          </div>
+        )
+      ) : conversation.status === ConversationStatus.ARCHIVED ? null : (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted px-[18px] py-3 text-sm text-muted-foreground">
           <span>{t('conversations.detail.botAttending')}</span>
-          <Button size="sm" variant="outline" disabled={take.isPending} onClick={() => take.mutate()}>
-            <Hand className="h-3.5 w-3.5" aria-hidden />
-            {t('conversations.detail.takeAndReply')}
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            {templateButton}
+            <Button size="sm" variant="outline" disabled={take.isPending} onClick={() => take.mutate()}>
+              <Hand className="h-3.5 w-3.5" aria-hidden />
+              {t('conversations.detail.takeAndReply')}
+            </Button>
+          </span>
         </div>
       )}
     </div>

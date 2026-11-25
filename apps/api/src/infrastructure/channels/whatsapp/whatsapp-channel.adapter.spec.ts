@@ -65,3 +65,61 @@ describe('WhatsAppChannelAdapter.normalizeInbound', () => {
     await expect(adapter.normalizeInbound({}, CONTEXT)).resolves.toEqual([]);
   });
 });
+
+describe('WhatsAppChannelAdapter.sendOutbound — templates', () => {
+  const adapter = new WhatsAppChannelAdapter();
+  afterEach(() => jest.restoreAllMocks());
+
+  async function sentBody(parameters: Record<string, string>): Promise<Record<string, unknown>> {
+    const spy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ messages: [{ id: 'wamid.t1' }] }), { status: 200 }));
+    await adapter.sendOutbound(
+      {
+        tenantId: 'tenant_1',
+        channel: ChannelType.WHATSAPP,
+        externalConversationId: '573000000000',
+        recipient: { externalId: '573000000000' },
+        content: { type: 'TEMPLATE', name: 'retomar', language: 'es_CO', parameters, text: 'irrelevante' },
+      },
+      CONTEXT,
+    );
+    const body = spy.mock.calls[0]?.[1]?.body;
+    if (typeof body !== 'string') throw new Error('expected a JSON body');
+    return JSON.parse(body) as Record<string, unknown>;
+  }
+
+  it('sends numbered variables in their order', async () => {
+    expect(await sentBody({ 2: 'A-12', 1: 'Ana' })).toMatchObject({
+      to: '573000000000',
+      type: 'template',
+      template: {
+        name: 'retomar',
+        language: { code: 'es_CO' },
+        components: [
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: 'Ana' },
+              { type: 'text', text: 'A-12' },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it('sends named variables by their name', async () => {
+    expect(await sentBody({ nombre: 'Ana' })).toMatchObject({
+      template: {
+        components: [{ type: 'body', parameters: [{ type: 'text', parameter_name: 'nombre', text: 'Ana' }] }],
+      },
+    });
+  });
+
+  it('sends a template without variables with no components', async () => {
+    const body = await sentBody({});
+
+    expect(body.template).toEqual({ name: 'retomar', language: { code: 'es_CO' } });
+  });
+});

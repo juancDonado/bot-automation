@@ -10,6 +10,7 @@ import type { SubscriptionsPort } from './ports/subscriptions.port';
 import type { TenantsPort } from './ports/tenants.port';
 import type { ToolsPort } from './ports/tools.port';
 import type { UsersPort } from './ports/users.port';
+import type { WhatsAppTemplatesPort } from './ports/whatsapp-templates.port';
 
 /** Everything the UI can ask the outside world for. Built once in `ui/main.tsx`. */
 export interface Services {
@@ -18,6 +19,7 @@ export interface Services {
   readonly metrics: MetricsPort;
   readonly conversations: ConversationsPort;
   readonly quickReplies: QuickRepliesPort;
+  readonly whatsAppTemplates: WhatsAppTemplatesPort;
   readonly channels: ChannelsPort;
   readonly subscriptions: SubscriptionsPort;
   readonly plans: PlansPort;

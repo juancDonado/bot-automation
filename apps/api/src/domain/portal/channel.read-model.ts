@@ -8,12 +8,13 @@ export interface ChannelCredentialFields {
 }
 
 /**
- * What a person types to connect each channel. Instagram replies through
+ * What a person types to connect each channel. WhatsApp also needs the business account id
+ * (`businessAccountId`, the WABA) to read the company's message templates. Instagram replies through
  * `/me/messages`, so the access token already identifies the account and
  * no account id is needed. `verifyToken` is not here: the system generates it.
  */
 export const CHANNEL_CREDENTIAL_FIELDS: Readonly<Record<ChannelType, ChannelCredentialFields>> = {
-  [ChannelType.WHATSAPP]: { public: ['phoneNumberId'], secret: ['accessToken', 'appSecret'] },
+  [ChannelType.WHATSAPP]: { public: ['phoneNumberId', 'businessAccountId'], secret: ['accessToken', 'appSecret'] },
   [ChannelType.INSTAGRAM]: { public: [], secret: ['accessToken', 'appSecret'] },
 };
 

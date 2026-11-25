@@ -23,6 +23,12 @@ import {
   WeakPasswordError,
 } from '../../../application';
 import { ChannelDeliveryError, DomainError } from '../../../domain';
+import {
+  ReplyWindowOpenError,
+  TemplateNotAvailableError,
+  TemplatesNotConfiguredError,
+  TemplatesUnavailableError,
+} from '../../../application/errors/portal.errors';
 import { toPortalHttpError } from './portal-error.filter';
 
 describe('toPortalHttpError', () => {
@@ -97,6 +103,10 @@ describe('toPortalHttpError — error codes the portal translates', () => {
     [new ConversationNotWithHumanError('c', 'OPEN'), 'CONVERSATION_NOT_WITH_HUMAN'],
     [new ChannelDeliveryError('HTTP 401', false), 'CHANNEL_REJECTED'],
     [new SummaryFailedError('AI_ENGINE_MISCONFIGURED', false), 'AI_ENGINE_MISCONFIGURED'],
+    [new TemplatesNotConfiguredError(), 'TEMPLATES_NOT_CONFIGURED'],
+    [new TemplateNotAvailableError('retomar'), 'TEMPLATE_NOT_AVAILABLE'],
+    [new ReplyWindowOpenError(), 'REPLY_WINDOW_OPEN'],
+    [new TemplatesUnavailableError(), 'TEMPLATES_UNAVAILABLE'],
     [new TenantNotFoundError('t'), 'COMPANY_NOT_FOUND'],
     [new DomainError('QUICK_REPLY_LIMIT', 'too many', { max: 50 }), 'QUICK_REPLY_LIMIT'],
   ])('codes %p', (error, code) => {

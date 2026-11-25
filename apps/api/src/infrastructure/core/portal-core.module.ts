@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   CHANNEL_CONNECTION_TESTER_PORT,
+  WHATSAPP_TEMPLATE_PORT,
   ChangePasswordUseCase,
   SetUserLocaleUseCase,
   CreateTenantUseCase,
@@ -21,6 +22,7 @@ import {
   GetPortalMetricsUseCase,
   GetTenantUseCase,
   ListChannelsUseCase,
+  ListWhatsAppTemplatesUseCase,
   ListPortalConversationsUseCase,
   ListTenantsUseCase,
   ListToolsUseCase,
@@ -50,6 +52,7 @@ import { AuthModule } from '../auth/auth.module';
 import { AiModule } from '../ai/ai.module';
 import { CoreModule } from './core.module';
 import { GraphApiConnectionTester } from '../channels/shared/graph-api-connection-tester';
+import { GraphApiTemplateGateway } from '../channels/whatsapp/graph-api-template-gateway';
 import { PersistenceModule } from '../persistence/persistence.module';
 
 const PORTAL_USE_CASES = [
@@ -70,6 +73,7 @@ const PORTAL_USE_CASES = [
   ClearBotTestChatUseCase,
   GetPortalMetricsUseCase,
   ListChannelsUseCase,
+  ListWhatsAppTemplatesUseCase,
   SaveChannelUseCase,
   SetChannelActiveUseCase,
   TestChannelConnectionUseCase,
@@ -117,6 +121,7 @@ const PORTAL_USE_CASES = [
       },
     },
     { provide: CHANNEL_CONNECTION_TESTER_PORT, useClass: GraphApiConnectionTester },
+    { provide: WHATSAPP_TEMPLATE_PORT, useClass: GraphApiTemplateGateway },
     {
       // Public base URL Meta reaches the webhooks at (shown in the portal as the callback URL).
       provide: PUBLIC_API_BASE_URL,

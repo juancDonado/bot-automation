@@ -114,7 +114,7 @@ describe('ConversationsController — human inbox', () => {
   const ANA = { id: 'u_ana', name: 'Ana' } as User;
   let list: { execute: jest.Mock };
   let get: { execute: jest.Mock };
-  let inbox: { take: jest.Mock; reply: jest.Mock; release: jest.Mock };
+  let inbox: { take: jest.Mock; reply: jest.Mock; release: jest.Mock; sendTemplate: jest.Mock };
   let counts: { execute: jest.Mock };
   let summarize: { execute: jest.Mock };
   let controller: ConversationsController;
@@ -122,7 +122,7 @@ describe('ConversationsController — human inbox', () => {
   beforeEach(() => {
     list = { execute: jest.fn().mockResolvedValue({ items: [], nextCursor: null }) };
     get = { execute: jest.fn() };
-    inbox = { take: jest.fn(), reply: jest.fn(), release: jest.fn() };
+    inbox = { take: jest.fn(), reply: jest.fn(), release: jest.fn(), sendTemplate: jest.fn() };
     counts = { execute: jest.fn().mockResolvedValue({ all: 1, unassigned: 0, mine: 0, leads: 0 }) };
     summarize = {
       execute: jest.fn().mockResolvedValue({
@@ -154,6 +154,40 @@ describe('ConversationsController — human inbox', () => {
   it('counts for the signed-in user', async () => {
     await expect(controller.counts('tenant_1', ANA)).resolves.toEqual({ all: 1, unassigned: 0, mine: 0, leads: 0 });
     expect(counts.execute).toHaveBeenCalledWith('tenant_1', 'u_ana');
+  });
+
+  it('sends the chosen template as the signed-in user', async () => {
+    inbox.sendTemplate.mockResolvedValue({
+      id: 'm1',
+      direction: 'OUTBOUND',
+      content: { type: 'TEMPLATE', name: 'retomar', language: 'es_CO', parameters: { 1: 'Laura' }, text: 'Hola Laura' },
+      deliveryStatus: 'SENT',
+      timestamp: new Date('2026-11-25T12:00:00Z'),
+    });
+
+    const result = await controller.sendTemplate(
+      'tenant_1',
+      'c1',
+      { name: 'retomar', language: 'es_CO', parameters: { 1: 'Laura' } },
+      ANA,
+    );
+
+    expect(inbox.sendTemplate).toHaveBeenCalledWith(
+      'tenant_1',
+      'c1',
+      { userId: 'u_ana', name: 'Ana' },
+      { name: 'retomar', language: 'es_CO', parameters: { 1: 'Laura' } },
+    );
+    expect(result.message).toMatchObject({ kind: 'message', sentBy: { name: 'Ana' }, at: '2026-11-25T12:00:00.000Z' });
+  });
+
+  it.each([
+    ['an extra field', { name: 'retomar', language: 'es_CO', parameters: {}, to: '57300' }],
+    ['no name', { name: ' ', language: 'es_CO', parameters: {} }],
+    ['a value that is not text', { name: 'retomar', language: 'es_CO', parameters: { 1: 5 } }],
+  ])('rejects a template with %s', async (_label, body) => {
+    await expect(controller.sendTemplate('tenant_1', 'c1', body, ANA)).rejects.toThrow(BadRequestException);
+    expect(inbox.sendTemplate).not.toHaveBeenCalled();
   });
 
   it('rejects a blank reply with 400', async () => {

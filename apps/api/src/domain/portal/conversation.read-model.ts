@@ -132,6 +132,8 @@ export function messagePreview(content: MessageContent): string {
       return content.label ?? '[LOCATION]';
     case 'INTERACTIVE':
       return content.title;
+    case 'TEMPLATE':
+      return content.text;
     case 'UNSUPPORTED':
       return `[${content.rawType}]`;
   }

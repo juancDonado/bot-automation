@@ -189,6 +189,15 @@ describe('conversation cursor', () => {
 describe('messagePreview', () => {
   it('uses the text, a caption or a placeholder', () => {
     expect(messagePreview({ type: 'TEXT', text: 'hola' })).toBe('hola');
+    expect(
+      messagePreview({
+        type: 'TEMPLATE',
+        name: 'retomar',
+        language: 'es_CO',
+        parameters: { 1: 'Ana' },
+        text: 'Hola Ana',
+      }),
+    ).toBe('Hola Ana');
     expect(messagePreview({ type: 'IMAGE', mediaUrl: 'u', mimeType: 'image/png', caption: 'foto' })).toBe('foto');
     expect(messagePreview({ type: 'AUDIO', mediaUrl: 'u', mimeType: 'audio/ogg' })).toBe('[AUDIO]');
   });

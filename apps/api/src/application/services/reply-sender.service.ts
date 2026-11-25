@@ -4,6 +4,7 @@ import {
   businessParticipant,
   ChannelDeliveryError,
   type Conversation,
+  type MessageContent,
   MessageDeliveryStatus,
   MessageDirection,
   type MessageRepositoryPort,
@@ -33,7 +34,8 @@ export class ReplySenderService {
   async send(
     tenantContext: TenantChannelContext,
     conversation: Conversation,
-    text: string,
+    /** Plain text, or other content (a WhatsApp template). */
+    content: string | MessageContent,
     inReplyToExternalMessageId?: string,
     /** A person writing from the portal; absent = the bot. */
     sentBy?: { readonly userId: string; readonly name: string },
@@ -48,7 +50,7 @@ export class ReplySenderService {
       externalMessageId: `pending:${id}`,
       sender: businessParticipant(tenantContext.tenantId),
       direction: MessageDirection.OUTBOUND,
-      content: { type: 'TEXT', text },
+      content: typeof content === 'string' ? { type: 'TEXT', text: content } : content,
       timestamp: new Date(),
       deliveryStatus: MessageDeliveryStatus.PENDING,
       inReplyToExternalMessageId,

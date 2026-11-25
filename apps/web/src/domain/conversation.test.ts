@@ -31,5 +31,6 @@ describe('describeMessage', () => {
     });
     expect(describeMessage({ type: 'INTERACTIVE', title: 'Sí' })).toEqual({ text: 'Sí', media: 'OPTION' });
     expect(describeMessage({ type: 'STICKER' })).toEqual({ text: '', media: 'UNSUPPORTED' });
+    expect(describeMessage({ type: 'TEMPLATE', text: 'Hola Ana' })).toEqual({ text: 'Hola Ana', media: 'TEMPLATE' });
   });
 });
