@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   CHANNEL_CONNECTION_TESTER_PORT,
   ChangePasswordUseCase,
+  SetUserLocaleUseCase,
   CreateTenantUseCase,
   CreateFirstAdminUseCase,
   CreateUserUseCase,
@@ -56,6 +57,7 @@ const PORTAL_USE_CASES = [
   LoginUseCase,
   ResolveSessionUserUseCase,
   ChangePasswordUseCase,
+  SetUserLocaleUseCase,
   ListPortalConversationsUseCase,
   GetPortalConversationUseCase,
   PortalInboxUseCase,

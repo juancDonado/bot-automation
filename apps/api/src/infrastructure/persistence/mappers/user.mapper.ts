@@ -1,5 +1,5 @@
 import type { User as PrismaUser, UserRole as PrismaUserRole } from '@prisma/client';
-import { User, type UserRole } from '../../../domain';
+import { isPortalLocale, User, type UserRole } from '../../../domain';
 
 export function toPrismaUserRole(role: UserRole): PrismaUserRole {
   return role;
@@ -17,6 +17,7 @@ export function toDomainUser(row: PrismaUser): User {
     mustChangePassword: row.mustChangePassword,
     sessionVersion: row.sessionVersion,
     lastLoginAt: row.lastLoginAt,
+    locale: isPortalLocale(row.locale) ? row.locale : null,
     createdAt: row.createdAt,
   });
 }

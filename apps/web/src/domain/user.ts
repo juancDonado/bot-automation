@@ -5,6 +5,10 @@ export enum Role {
   TENANT_AGENT = 'TENANT_AGENT',
 }
 
+/** Languages the portal speaks (same values as the backend's PORTAL_LOCALES). */
+export const LANGUAGES = ['es', 'en'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
 /** The signed-in user, as `GET /portal/auth/me` describes them. */
 export interface SessionUser {
   readonly id: string;
@@ -14,20 +18,9 @@ export interface SessionUser {
   /** Null only for the platform admin. */
   readonly tenantId: string | null;
   readonly mustChangePassword: boolean;
+  /** The portal language they chose; null = follow the browser. */
+  readonly locale: Language | null;
 }
-
-export const ROLE_LABEL: Readonly<Record<Role, string>> = {
-  [Role.PLATFORM_ADMIN]: 'Administrador',
-  [Role.TENANT_OWNER]: 'Dueño',
-  [Role.TENANT_AGENT]: 'Agente',
-};
-
-/** What each role can do, as the admin reads it when choosing one. */
-export const ROLE_DESCRIPTION: Readonly<Record<Role, string>> = {
-  [Role.TENANT_OWNER]: 'Dueño — configura canales, ve mensajes y métricas',
-  [Role.TENANT_AGENT]: 'Agente — ve mensajes y métricas',
-  [Role.PLATFORM_ADMIN]: 'Administrador',
-};
 
 /** A portal user as the platform admin manages them. */
 export interface PortalUser {

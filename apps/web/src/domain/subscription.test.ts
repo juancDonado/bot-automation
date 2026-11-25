@@ -9,6 +9,7 @@ const user = (role: Role): SessionUser => ({
   role,
   tenantId: role === Role.PLATFORM_ADMIN ? null : 'tenant_1',
   mustChangePassword: false,
+  locale: null,
 });
 
 const summary = (status: SubscriptionStatus): SubscriptionSummary => ({
@@ -22,7 +23,8 @@ describe('subscriptionBanner', () => {
   it('warns the owner when the subscription is about to expire', () => {
     expect(subscriptionBanner(user(Role.TENANT_OWNER), summary(SubscriptionStatus.EXPIRING))).toEqual({
       tone: 'warning',
-      message: 'Tu suscripción vence el 31/12/2026',
+      kind: 'expiring',
+      date: '31/12/2026',
     });
   });
 
@@ -31,7 +33,8 @@ describe('subscriptionBanner', () => {
     (status) => {
       expect(subscriptionBanner(user(Role.TENANT_OWNER), summary(status))).toEqual({
         tone: 'danger',
-        message: 'Tu servicio se suspenderá el 10/01/2027',
+        kind: 'suspending',
+        date: '10/01/2027',
       });
     },
   );

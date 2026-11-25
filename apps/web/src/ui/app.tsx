@@ -1,6 +1,7 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { RouterProvider, type RouterHistory } from '@tanstack/react-router';
 import type { Services } from '@/application/services';
+import './i18n/i18n';
 import { createQueryClient } from './query-client';
 import { createAppRouter, type AppRouter } from './router';
 import { ServicesProvider } from './services-provider';

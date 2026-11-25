@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import {
   acceptsApiKey,
   AI_MODEL_SUGGESTIONS,
-  AI_PROVIDER_LABEL,
   AI_PROVIDERS,
   buildAiEngineSave,
   needsBaseUrl,
@@ -26,8 +26,6 @@ import { formatDateTime } from '@/ui/lib/format';
 import { aiEngineKey } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
-const NO_TOOLS = 'Conectado, pero este modelo no usa herramientas: no va a poder registrar leads ni derivar a humano';
-
 function formValues(view: AiEngineView): FormValues {
   return {
     provider: view.provider,
@@ -39,6 +37,7 @@ function formValues(view: AiEngineView): FormValues {
 
 /** Platform admin only: the company's own LLM provider, model and key (or the platform's). */
 export function AiEngineForm({ tenantId }: { tenantId: string }) {
+  const { t } = useTranslation();
   const { aiEngine } = useServices();
   const query = useQuery({ queryKey: aiEngineKey(tenantId), queryFn: () => aiEngine.get(tenantId) });
 
@@ -46,16 +45,14 @@ export function AiEngineForm({ tenantId }: { tenantId: string }) {
     <Card role="region" aria-labelledby="ai-engine-title" className="grid gap-4 p-6">
       <div>
         <h2 id="ai-engine-title" className="text-base font-semibold">
-          Motor de IA
+          {t('bot.tabs.engine')}
         </h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          El modelo que responde a los clientes de esta empresa. Con su propia cuenta, el consumo lo paga la empresa.
-        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{t('bot.engine.hint')}</p>
       </div>
       {query.isPending ? (
-        <LoadingState label="Cargando motor de IA…" />
+        <LoadingState label={t('bot.engine.loading')} />
       ) : query.isError ? (
-        <ErrorState message="No pudimos cargar el motor de IA" onRetry={() => void query.refetch()} />
+        <ErrorState message={t('bot.engine.failed')} onRetry={() => void query.refetch()} />
       ) : (
         // Keyed by the saved state: after a save the form starts again from what the API returned.
         <EngineForm
@@ -69,6 +66,7 @@ export function AiEngineForm({ tenantId }: { tenantId: string }) {
 }
 
 function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }) {
+  const { t } = useTranslation();
   const modelsId = useId();
   const { aiEngine } = useServices();
   const queryClient = useQueryClient();
@@ -98,7 +96,7 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
     setFormError(null);
     const result = buildAiEngineSave(view, values);
     if (!result.ok) {
-      for (const field of result.missing) form.setError(field, { message: 'Completá este campo' });
+      for (const field of result.missing) form.setError(field, { message: t('channels.required') });
       return;
     }
     save.mutate(result.input);
@@ -110,24 +108,24 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
     <form className="grid gap-3" noValidate onSubmit={(event) => void submit(event)}>
       {view.lastError ? (
         <FormAlert>
-          Último error ({formatDateTime(view.lastError.at)}): {view.lastError.message}
+          {t('bot.engine.lastError', { at: formatDateTime(view.lastError.at), message: view.lastError.message })}
         </FormAlert>
       ) : null}
       {formError ? <FormAlert>{formError}</FormAlert> : null}
 
       <Field
-        label="Proveedor"
-        hint={provider === 'PLATFORM' ? `Usa el modelo de la plataforma (${view.model}).` : undefined}
+        label={t('bot.engine.provider')}
+        hint={provider === 'PLATFORM' ? t('bot.engine.platformModel', { model: view.model }) : undefined}
       >
         <SelectMenu
           value={provider}
-          options={AI_PROVIDERS.map((choice) => ({ value: choice, label: AI_PROVIDER_LABEL[choice] }))}
+          options={AI_PROVIDERS.map((choice) => ({ value: choice, label: t(`bot.engine.providers.${choice}`) }))}
           onChange={(choice) => form.setValue('provider', choice, { shouldDirty: true })}
         />
       </Field>
 
       {provider !== 'PLATFORM' ? (
-        <Field label="Modelo" error={form.formState.errors.model?.message}>
+        <Field label={t('bot.engine.model')} error={form.formState.errors.model?.message}>
           <Input autoComplete="off" list={modelsId} {...form.register('model')} />
         </Field>
       ) : null}
@@ -139,9 +137,9 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
 
       {needsBaseUrl(provider) ? (
         <Field
-          label="URL base"
+          label={t('bot.engine.baseUrl')}
           error={form.formState.errors.baseUrl?.message}
-          hint="https:// y accesible desde internet (por ejemplo, tu Ollama detrás de un proxy)."
+          hint={t('bot.engine.baseUrlHint')}
         >
           <Input type="url" autoComplete="off" placeholder="https://…/v1" {...form.register('baseUrl')} />
         </Field>
@@ -159,26 +157,26 @@ function EngineForm({ tenantId, view }: { tenantId: string; view: AiEngineView }
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? 'Guardando…' : 'Guardar motor'}
+          {save.isPending ? t('common.saving') : t('bot.engine.save')}
         </Button>
         <Button variant="outline" disabled={test.isPending || unsaved} onClick={() => test.mutate()}>
-          {test.isPending ? 'Probando…' : 'Probar conexión'}
+          {test.isPending ? t('channels.testing') : t('channels.test')}
         </Button>
         <span role="status" className="text-sm text-muted-foreground">
-          {save.isSuccess && !form.formState.isDirty ? 'Guardado' : ''}
+          {save.isSuccess && !form.formState.isDirty ? t('channels.saved') : ''}
         </span>
       </div>
-      {unsaved ? <p className="text-xs text-muted-foreground">Guardá los cambios para probarlos.</p> : null}
-      {test.isError ? <FormAlert>No se pudo probar la conexión, probá de nuevo</FormAlert> : null}
+      {unsaved ? <p className="text-xs text-muted-foreground">{t('bot.engine.saveToTest')}</p> : null}
+      {test.isError ? <FormAlert>{t('channels.testFailed')}</FormAlert> : null}
       {test.data ? (
         test.data.ok ? (
           test.data.supportsTools ? (
-            <FormAlert tone="info">Conexión correcta ({test.data.latencyMs} ms)</FormAlert>
+            <FormAlert tone="info">{t('bot.engine.testOk', { ms: test.data.latencyMs })}</FormAlert>
           ) : (
-            <FormAlert>{NO_TOOLS}</FormAlert>
+            <FormAlert>{t('bot.engine.noTools')}</FormAlert>
           )
         ) : (
-          <FormAlert>El proveedor respondió: {test.data.reason}</FormAlert>
+          <FormAlert>{t('bot.engine.providerSaid', { reason: test.data.reason })}</FormAlert>
         )
       ) : null}
     </form>

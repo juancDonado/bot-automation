@@ -9,14 +9,6 @@ export enum ConversationStatus {
   ARCHIVED = 'ARCHIVED',
 }
 
-export const CONVERSATION_STATUS_LABEL: Readonly<Record<ConversationStatus, string>> = {
-  [ConversationStatus.OPEN]: 'Abierta',
-  [ConversationStatus.WAITING_AI]: 'Esperando al bot',
-  [ConversationStatus.WAITING_HUMAN]: 'Esperando humano',
-  [ConversationStatus.CLOSED]: 'Cerrada',
-  [ConversationStatus.ARCHIVED]: 'Archivada',
-};
-
 export interface Contact {
   /** Phone number or channel id of the customer. */
   readonly externalId: string;
@@ -95,7 +87,10 @@ export type TimelineItem =
       readonly id: string;
       /** True when the customer wrote it; false when the business (bot or agent) did. */
       readonly fromCustomer: boolean;
+      /** The written text, or the caption / file name / option title of a non-text message. */
       readonly text: string;
+      /** What a non-text message carries (null for plain text); the UI names it. */
+      readonly media: MessageMedia | null;
       /** Stored but not yet confirmed as sent. */
       readonly pending: boolean;
       /** Person who wrote it from the portal; null = bot (or the customer). */
@@ -126,16 +121,20 @@ export type TimelineItem =
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
+export type ReplyWindow =
+  | { readonly open: false }
+  | { readonly open: true; readonly unit: 'hours' | 'minutes'; readonly left: number; readonly urgent: boolean };
+
 /**
  * Meta's free-text window (24 h after the customer's last message), as the
  * reply box shows it: hours left, minutes when under an hour (urgent), closed.
  */
-export function replyWindowLabel(endsAt: Date | null, now: Date): { open: boolean; text: string; urgent: boolean } {
+export function replyWindow(endsAt: Date | null, now: Date): ReplyWindow {
   const left = endsAt === null ? 0 : endsAt.getTime() - now.getTime();
-  if (left <= 0) return { open: false, text: 'Ventana cerrada', urgent: false };
+  if (left <= 0) return { open: false };
   if (left < HOUR_MS)
-    return { open: true, text: `quedan ${Math.max(1, Math.floor(left / MINUTE_MS))} min`, urgent: true };
-  return { open: true, text: `quedan ${Math.floor(left / HOUR_MS)} h`, urgent: false };
+    return { open: true, unit: 'minutes', left: Math.max(1, Math.floor(left / MINUTE_MS)), urgent: true };
+  return { open: true, unit: 'hours', left: Math.floor(left / HOUR_MS), urgent: false };
 }
 
 /** A message body as the API sends it; only the fields needed to describe it. */
@@ -147,26 +146,16 @@ export interface RawMessageContent {
   readonly title?: string;
 }
 
-const MEDIA_LABEL: Readonly<Record<string, string>> = {
-  IMAGE: 'Imagen',
-  AUDIO: 'Audio',
-  VIDEO: 'Video',
-  DOCUMENT: 'Documento',
-  LOCATION: 'Ubicación',
-};
+/** What a non-text message carries; OPTION = a button or list choice, UNSUPPORTED = anything else. */
+export const MESSAGE_MEDIA = ['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT', 'LOCATION', 'OPTION', 'UNSUPPORTED'] as const;
+export type MessageMedia = (typeof MESSAGE_MEDIA)[number];
 
-/** What to show for a message: its text, or a description of what it carries. */
-export function messageText(content: RawMessageContent): string {
-  if (content.type === 'TEXT') return content.text ?? '';
-  if (content.type === 'INTERACTIVE') return content.title ?? 'Opción elegida';
-  const label = MEDIA_LABEL[content.type];
-  if (!label) return 'Mensaje no soportado';
-  const detail = content.caption ?? content.label;
-  return detail ? `${label}: ${detail}` : label;
-}
+const FILE_MEDIA = new Set<string>(['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT', 'LOCATION']);
 
-/** Text of the mark a tool run leaves on the timeline. */
-export function toolMark(tool: { toolName: string; succeeded: boolean; countedAsLead: boolean }): string {
-  if (tool.countedAsLead) return 'Lead registrado';
-  return tool.succeeded ? `Tool ${tool.toolName}` : `Tool ${tool.toolName} (falló)`;
+/** A message as the inbox shows it: its text, or what it carries plus its caption, file name or title. */
+export function describeMessage(content: RawMessageContent): { text: string; media: MessageMedia | null } {
+  if (content.type === 'TEXT') return { text: content.text ?? '', media: null };
+  if (content.type === 'INTERACTIVE') return { text: content.title ?? '', media: 'OPTION' };
+  if (!FILE_MEDIA.has(content.type)) return { text: '', media: 'UNSUPPORTED' };
+  return { text: content.caption ?? content.label ?? '', media: content.type as MessageMedia };
 }

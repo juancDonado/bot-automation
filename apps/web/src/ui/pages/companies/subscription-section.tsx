@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import type { TFunction } from 'i18next';
+import { useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { SubscriptionOverview } from '@/application/ports/subscriptions.port';
@@ -20,19 +22,21 @@ import { useServices } from '@/ui/services-context';
 import { PaymentsTable } from './payments-table';
 import { RecordPaymentDialog } from './record-payment-dialog';
 
-const day = z.string().refine((value) => fromIsoDay(value) !== null, 'Elegí una fecha');
-const schema = z
-  .object({
-    planId: z.string().min(1, 'Elegí un plan'),
-    startsAt: day,
-    expiresAt: day,
-    notes: z.string().max(2000, 'Usá hasta 2000 caracteres'),
-  })
-  .refine((values) => values.expiresAt > values.startsAt, {
-    path: ['expiresAt'],
-    message: 'Tiene que ser posterior al inicio',
-  });
-type SubscriptionForm = z.infer<typeof schema>;
+function subscriptionSchema(t: TFunction) {
+  const day = z.string().refine((value) => fromIsoDay(value) !== null, t('companies.form.dateRequired'));
+  return z
+    .object({
+      planId: z.string().min(1, t('companies.subscription.planRequired')),
+      startsAt: day,
+      expiresAt: day,
+      notes: z.string().max(2000, t('users.form.maxLength', { count: 2000 })),
+    })
+    .refine((values) => values.expiresAt > values.startsAt, {
+      path: ['expiresAt'],
+      message: t('companies.subscription.afterStart'),
+    });
+}
+type SubscriptionForm = z.infer<ReturnType<typeof subscriptionSchema>>;
 
 function formValues(details: SubscriptionDetails | null): SubscriptionForm {
   return details
@@ -47,8 +51,10 @@ function formValues(details: SubscriptionDetails | null): SubscriptionForm {
 
 /** A company's manual subscription: plan, dates, state, payments. Platform admin only. */
 export function SubscriptionSection({ tenantId }: { tenantId: string }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const { subscriptions, plans } = useServices();
+  const schema = useMemo(() => subscriptionSchema(t), [t]);
   const queryClient = useQueryClient();
   const key = ['subscription', tenantId] as const;
   const overview = useQuery({ queryKey: key, queryFn: () => subscriptions.overview(tenantId) });
@@ -87,35 +93,35 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
       <Card role="region" aria-labelledby={titleId} className="grid gap-5 p-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h2 id={titleId} className="text-base font-semibold">
-            Suscripción
+            {t('companies.subscription.title')}
           </h2>
-          {details ? <Button onClick={() => setPaying(true)}>Registrar pago</Button> : null}
+          {details ? <Button onClick={() => setPaying(true)}>{t('companies.payments.record')}</Button> : null}
         </header>
         {overview.isPending ? (
-          <LoadingState label="Cargando suscripción…" />
+          <LoadingState label={t('companies.subscription.loading')} />
         ) : overview.isError ? (
-          <ErrorState message="No pudimos cargar la suscripción" onRetry={() => void overview.refetch()} />
+          <ErrorState message={t('companies.subscription.failed')} onRetry={() => void overview.refetch()} />
         ) : (
           <>
             {details?.summary ? (
               <dl className="grid gap-3 text-sm sm:grid-cols-3">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Estado</dt>
+                  <dt className="text-xs text-muted-foreground">{t('companies.colStatus')}</dt>
                   <dd className="mt-1">
                     <SubscriptionBadge status={details.summary.status} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Vence</dt>
+                  <dt className="text-xs text-muted-foreground">{t('companies.subscription.expires')}</dt>
                   <dd className="mt-1 tabular-nums">{formatUtcDay(details.summary.expiresAt)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Se suspende si no paga</dt>
+                  <dt className="text-xs text-muted-foreground">{t('companies.subscription.suspends')}</dt>
                   <dd className="mt-1 tabular-nums">{formatUtcDay(details.summary.suspendsAt)}</dd>
                 </div>
               </dl>
             ) : (
-              <p className="text-sm text-muted-foreground">Esta empresa no tiene suscripción: no vence nunca.</p>
+              <p className="text-sm text-muted-foreground">{t('companies.subscription.none')}</p>
             )}
             <form
               noValidate
@@ -129,29 +135,29 @@ export function SubscriptionSection({ tenantId }: { tenantId: string }) {
             >
               {formError ? <FormAlert>{formError}</FormAlert> : null}
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Plan" error={error('planId')}>
+                <Field label={t('companies.subscription.plan')} error={error('planId')}>
                   <SelectMenu
                     value={form.watch('planId')}
-                    placeholder={planList.isPending ? 'Cargando…' : 'Elegí un plan'}
+                    placeholder={planList.isPending ? t('common.loading') : t('companies.subscription.planRequired')}
                     options={selectablePlans.map((plan) => ({ value: plan.id, label: plan.name }))}
                     onChange={(planId) =>
                       form.setValue('planId', planId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
                     }
                   />
                 </Field>
-                <Field label="Desde" error={error('startsAt')}>
+                <Field label={t('companies.subscription.from')} error={error('startsAt')}>
                   <Input type="date" {...form.register('startsAt')} />
                 </Field>
-                <Field label="Vence" error={error('expiresAt')}>
+                <Field label={t('companies.subscription.expires')} error={error('expiresAt')}>
                   <Input type="date" {...form.register('expiresAt')} />
                 </Field>
               </div>
-              <Field label="Notas" error={error('notes')}>
+              <Field label={t('companies.subscription.notes')} error={error('notes')}>
                 <Input autoComplete="off" {...form.register('notes')} />
               </Field>
               <div>
                 <Button type="submit" variant="outline" disabled={save.isPending}>
-                  {save.isPending ? 'Guardando…' : 'Guardar suscripción'}
+                  {save.isPending ? t('common.saving') : t('companies.subscription.save')}
                 </Button>
               </div>
             </form>

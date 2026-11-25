@@ -115,3 +115,32 @@ describe('sidebar sections', () => {
     expect(screen.getByText('Plataforma')).toBeVisible();
   });
 });
+
+describe('portal language', () => {
+  it('switches the portal to English at once and saves it on the user', async () => {
+    signedInAs(AGENT);
+    let body: unknown;
+    server.use(
+      http.patch('/portal/auth/me', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ user: { ...AGENT, locale: 'en' } });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/dashboard');
+    await menuLinks();
+
+    await chooseOption(app.user, screen.getByRole('button', { name: 'Idioma' }), 'English');
+
+    const nav = await screen.findByRole('navigation', { name: 'Main menu' });
+    expect(within(nav).getByRole('link', { name: 'Conversations' })).toBeVisible();
+    await waitFor(() => expect(body).toEqual({ locale: 'en' }));
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('opens in the language the user saved, on any device', async () => {
+    signedInAs({ ...AGENT, locale: 'en' });
+    renderApp('/t/tenant_1/dashboard');
+
+    expect(await screen.findByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  });
+});

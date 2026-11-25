@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { LIVE_COUNTS } from '@/ui/pages/conversations/live';
 import { conversationCountsKey } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
-const TITLE = 'Bot Portal';
 const PREFERENCE_KEY = 'inbox-alerts';
 
 function readPreference(): boolean {
@@ -56,6 +56,7 @@ function canNotify(): boolean {
  * how many wait. The first answer only sets the baseline: loading the portal never alerts.
  */
 export function useInboxAlerts(tenantId: string | undefined, enabled: boolean) {
+  const { t } = useTranslation();
   const { conversations } = useServices();
   const router = useRouter();
   const [alertsOn, setAlertsOn] = useState(readPreference);
@@ -81,9 +82,7 @@ export function useInboxAlerts(tenantId: string | undefined, enabled: boolean) {
     chime();
     if (canNotify()) {
       try {
-        const notification = new Notification('Nueva conversación derivada', {
-          body: 'Un cliente espera que alguien del equipo lo atienda.',
-        });
+        const notification = new Notification(t('alerts.title'), { body: t('alerts.body') });
         notification.onclick = () => {
           window.focus();
           if (tenantId !== undefined) {
@@ -94,11 +93,12 @@ export function useInboxAlerts(tenantId: string | undefined, enabled: boolean) {
         // Some browsers (Android Chrome) only allow notifications from a service worker.
       }
     }
-  }, [active, alertsOn, query.data, router, tenantId]);
+  }, [active, alertsOn, query.data, router, t, tenantId]);
 
   useEffect(() => {
-    document.title = unassigned > 0 ? `(${unassigned}) ${TITLE}` : TITLE;
-  }, [unassigned]);
+    const title = t('common.appName');
+    document.title = unassigned > 0 ? `(${unassigned}) ${title}` : title;
+  }, [t, unassigned]);
 
   const toggleAlerts = useCallback(() => {
     const next = !alertsOn;

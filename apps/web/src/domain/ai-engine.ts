@@ -13,17 +13,6 @@ export const AI_PROVIDERS: readonly AiProviderChoice[] = [
   'OPENAI_COMPATIBLE',
 ];
 
-export const AI_PROVIDER_LABEL: Readonly<Record<AiProviderChoice, string>> = {
-  PLATFORM: 'Plataforma',
-  OPENAI: 'OpenAI',
-  ANTHROPIC: 'Claude (Anthropic)',
-  GEMINI: 'Gemini',
-  GROQ: 'Groq',
-  OPENROUTER: 'OpenRouter',
-  OLLAMA: 'Ollama',
-  OPENAI_COMPATIBLE: 'Otro compatible con OpenAI',
-};
-
 export const AI_MODEL_SUGGESTIONS: Readonly<Partial<Record<AiProviderChoice, readonly string[]>>> = {
   OPENAI: ['gpt-4o-mini'],
   ANTHROPIC: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],

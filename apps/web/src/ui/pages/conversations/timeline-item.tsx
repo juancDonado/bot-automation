@@ -1,5 +1,7 @@
+import type { TFunction } from 'i18next';
 import { ArrowRightLeft, Bot, Hand, UserRound, Wrench, type LucideIcon } from 'lucide-react';
-import { toolMark, type TimelineItem } from '@/domain/conversation';
+import { useTranslation } from 'react-i18next';
+import type { TimelineItem } from '@/domain/conversation';
 import { ChatText } from '@/ui/components/chat-text';
 import { cn } from '@/ui/lib/cn';
 import { formatDateTime } from '@/ui/lib/format';
@@ -19,27 +21,57 @@ function EventMark({ icon: Icon, text, at }: { icon: LucideIcon; text: string; a
 
 type AssignmentItem = Extract<TimelineItem, { kind: 'assignment' }>;
 
-function assignmentMark(item: AssignmentItem): { icon: LucideIcon; text: string } {
+function assignmentMark(item: AssignmentItem, t: TFunction): { icon: LucideIcon; text: string } {
   switch (item.type) {
     case 'TAKEN':
-      return { icon: Hand, text: `Tomada por ${item.actorName}` };
+      return { icon: Hand, text: t('conversations.timeline.taken', { name: item.actorName }) };
     case 'TRANSFERRED':
-      return { icon: ArrowRightLeft, text: `Transferida de ${item.fromName ?? 'otra persona'} a ${item.actorName}` };
+      return {
+        icon: ArrowRightLeft,
+        text: t('conversations.timeline.transferred', {
+          from: item.fromName ?? t('conversations.detail.someoneElse'),
+          to: item.actorName,
+        }),
+      };
     case 'RELEASED':
-      return { icon: Bot, text: `Devuelta al bot por ${item.actorName}` };
+      return { icon: Bot, text: t('conversations.timeline.released', { name: item.actorName }) };
   }
 }
 
+type ToolItem = Extract<TimelineItem, { kind: 'tool' }>;
+
+function toolMark(item: ToolItem, t: TFunction): string {
+  if (item.countedAsLead) return t('conversations.timeline.leadSaved');
+  return t(item.succeeded ? 'conversations.timeline.tool' : 'conversations.timeline.toolFailed', {
+    name: item.toolName,
+  });
+}
+
+type MessageItem = Extract<TimelineItem, { kind: 'message' }>;
+
+/** The text, or what the message carries ("Imagen: mi pedido"). */
+function messageText(item: MessageItem, t: TFunction): string {
+  if (item.media === null) return item.text;
+  const label = t(`conversations.timeline.media.${item.media}`);
+  if (item.media === 'OPTION') return item.text || label;
+  return item.text ? `${label}: ${item.text}` : label;
+}
+
 export function TimelineEntry({ item }: { item: TimelineItem }) {
-  if (item.kind === 'tool') return <EventMark icon={Wrench} text={toolMark(item)} at={item.at} />;
+  const { t } = useTranslation();
+  if (item.kind === 'tool') return <EventMark icon={Wrench} text={toolMark(item, t)} at={item.at} />;
   if (item.kind === 'handoff') {
-    const text = item.reason ? `El bot derivó: ${item.reason}` : 'Derivada a humano';
+    const text = item.reason
+      ? t('conversations.timeline.handoffReason', { reason: item.reason })
+      : t('conversations.timeline.handedOff');
     return <EventMark icon={UserRound} text={text} at={item.at} />;
   }
-  if (item.kind === 'assignment') return <EventMark {...assignmentMark(item)} at={item.at} />;
+  if (item.kind === 'assignment') return <EventMark {...assignmentMark(item, t)} at={item.at} />;
 
   const fromPerson = !item.fromCustomer && item.author !== null;
-  const who = item.fromCustomer ? 'Cliente' : (item.author ?? 'Bot');
+  const who = item.fromCustomer
+    ? t('conversations.timeline.customer')
+    : (item.author ?? t('conversations.timeline.bot'));
   return (
     <li className={cn('flex', item.fromCustomer ? 'justify-start' : 'justify-end')}>
       <div
@@ -51,10 +83,10 @@ export function TimelineEntry({ item }: { item: TimelineItem }) {
           item.pending && 'opacity-70',
         )}
       >
-        <ChatText text={item.text} />
+        <ChatText text={messageText(item, t)} />
         <p className={cn('mt-1 text-[11px]', fromPerson ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
           {who} · {formatDateTime(item.at)}
-          {item.pending ? ' · enviando' : ''}
+          {item.pending ? ` · ${t('conversations.timeline.sending')}` : ''}
         </p>
       </div>
     </li>

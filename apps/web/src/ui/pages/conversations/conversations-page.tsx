@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ConversationFilter } from '@/domain/conversation';
 import { PageHeader } from '@/ui/components/page-header';
 import { EmptyState } from '@/ui/components/query-states';
@@ -21,6 +22,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 /** List on the left, the chosen conversation on the right (one at a time on small screens). */
 export function ConversationsPage() {
+  const { t } = useTranslation();
   const tenantId = useTenantId();
   const queryClient = useQueryClient();
   const refreshing = useIsFetching({ queryKey: ['conversations', tenantId] }) > 0;
@@ -45,7 +47,7 @@ export function ConversationsPage() {
       }
     >
       <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-      Actualizar
+      {t('conversations.refresh')}
     </Button>
   );
 
@@ -53,8 +55,8 @@ export function ConversationsPage() {
     // Same height rule as every screen: on desktop it fits the window and the panes take what is left.
     <div className="flex flex-col lg:h-full">
       <PageHeader
-        title="Conversaciones"
-        description="Lo que el bot habló con tus clientes, y las que atiende tu equipo"
+        title={t('conversations.title')}
+        description={t('conversations.description')}
         actions={
           <>
             <ConversationFilters
@@ -89,7 +91,7 @@ export function ConversationsPage() {
         >
           {conversationId === undefined ? (
             <div className="grid flex-1 place-items-center">
-              <EmptyState message="Elegí una conversación para ver los mensajes" />
+              <EmptyState message={t('conversations.pickOne')} />
             </div>
           ) : (
             <>
@@ -99,7 +101,7 @@ export function ConversationsPage() {
                 className="flex items-center gap-1.5 border-b px-4 py-2 text-xs text-info lg:hidden"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-                Volver a la lista
+                {t('conversations.backToList')}
               </Link>
               <ConversationDetail key={conversationId} tenantId={tenantId} conversationId={conversationId} />
             </>

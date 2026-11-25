@@ -26,8 +26,11 @@ rol con `can(user, action)` (`src/domain/permissions.ts`); la seguridad real la 
 ## Stack
 
 React 18 + Vite 6 + TypeScript strict, pnpm, TanStack Router y Query, Tailwind + componentes
-estilo shadcn/ui, Recharts, react-hook-form + Zod, Vitest + Testing Library + MSW,
-ESLint + Prettier.
+estilo shadcn/ui, Recharts, react-hook-form + Zod, react-i18next (español e inglés, textos en
+`src/ui/i18n/locales/`), Vitest + Testing Library + MSW, ESLint + Prettier.
+
+El idioma se elige en el menú lateral y se guarda en la cuenta del usuario; si no eligió, se usa
+el del navegador (español cuando no es español ni inglés).
 
 ## Requisitos
 

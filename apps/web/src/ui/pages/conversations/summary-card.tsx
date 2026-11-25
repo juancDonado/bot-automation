@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ConversationSummaryView } from '@/domain/conversation';
 import { Button } from '@/ui/components/ui/button';
 import { formatDateTime, formatRelative } from '@/ui/lib/format';
@@ -13,11 +14,14 @@ interface SummaryCardProps {
 
 /** The AI summary above the chat (made on hand-off or asked for), with the button to refresh it. */
 export function SummaryCard({ summary, busy, error, onSummarize }: SummaryCardProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const origin = summary
     ? summary.trigger === 'HANDOFF'
-      ? 'al derivar'
-      : `pedido por ${summary.requestedByName ?? 'alguien del equipo'}`
+      ? t('conversations.summary.onHandoff')
+      : t('conversations.summary.requestedBy', {
+          name: summary.requestedByName ?? t('conversations.summary.someone'),
+        })
     : null;
 
   return (
@@ -26,7 +30,7 @@ export function SummaryCard({ summary, busy, error, onSummarize }: SummaryCardPr
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm">
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
           <span id={titleId} className="font-semibold">
-            Resumen
+            {t('conversations.summary.title')}
           </span>
           {summary ? (
             <span className="text-muted-foreground">
@@ -35,7 +39,11 @@ export function SummaryCard({ summary, busy, error, onSummarize }: SummaryCardPr
           ) : null}
         </p>
         <Button size="sm" variant="outline" disabled={busy} onClick={onSummarize}>
-          {busy ? 'Resumiendo…' : summary ? 'Resumir' : 'Resumir con IA'}
+          {busy
+            ? t('conversations.summary.summarizing')
+            : summary
+              ? t('conversations.summary.summarize')
+              : t('conversations.summary.summarizeAi')}
         </Button>
       </div>
       {summary ? <p className="mt-1.5 whitespace-pre-line text-sm text-foreground">{summary.text}</p> : null}

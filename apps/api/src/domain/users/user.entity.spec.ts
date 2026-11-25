@@ -14,6 +14,7 @@ function props(overrides: Partial<UserProps> = {}): UserProps {
     mustChangePassword: true,
     sessionVersion: 0,
     lastLoginAt: null,
+    locale: null,
     createdAt: new Date('2026-11-12T00:00:00Z'),
     ...overrides,
   };

@@ -1,6 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/ui/lib/cn';
 
 export interface SelectMenuOption<V extends string = string> {
@@ -49,14 +50,15 @@ export function SelectMenu<V extends string>({
   value,
   onChange,
   options,
-  placeholder = 'Elegí una opción',
+  placeholder,
   searchable = options.length >= SEARCH_FROM,
-  searchPlaceholder = 'Buscar…',
+  searchPlaceholder,
   disabled = false,
   variant = 'field',
   className,
   ...aria
 }: SelectMenuProps<V>) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
@@ -103,7 +105,7 @@ export function SelectMenu<V extends string>({
       >
         {selected?.icon ? <span className="flex flex-none items-center">{selected.icon}</span> : null}
         <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-muted-foreground')}>
-          {selected?.label ?? placeholder}
+          {selected?.label ?? placeholder ?? t('common.pickOption')}
         </span>
         {selected?.count !== undefined ? <CountBadge count={selected.count} /> : null}
         <ChevronDown
@@ -129,8 +131,8 @@ export function SelectMenu<V extends string>({
                 <Search className="h-3.5 w-3.5 flex-none text-muted-foreground" aria-hidden />
                 <input
                   type="search"
-                  aria-label={searchPlaceholder}
-                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder ?? t('common.search')}
+                  placeholder={searchPlaceholder ?? t('common.search')}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   onKeyDown={onSearchKeyDown}
@@ -168,7 +170,7 @@ export function SelectMenu<V extends string>({
               ))}
             </Menu.RadioGroup>
             {shown.length === 0 ? (
-              <p className="px-2.5 py-3 text-center text-sm text-muted-foreground">Sin resultados</p>
+              <p className="px-2.5 py-3 text-center text-sm text-muted-foreground">{t('common.noResults')}</p>
             ) : null}
           </div>
         </Menu.Content>

@@ -1,10 +1,10 @@
-import { Body, Get, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Get, HttpCode, Patch, Post, Res, UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { ChangePasswordUseCase, LoginUseCase } from '../../../application';
-import type { User } from '../../../domain';
+import { ChangePasswordUseCase, LoginUseCase, SetUserLocaleUseCase } from '../../../application';
+import { PORTAL_LOCALES, type User } from '../../../domain';
 import { CurrentUser } from './current-user.decorator';
 import { parseInput } from './parse-input.util';
 import { AllowPendingPasswordChange, PortalAccess, PortalController, PortalPublic } from './portal-access.decorator';
@@ -17,11 +17,14 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(1).max(256),
 });
 
+const preferencesSchema = z.object({ locale: z.enum(PORTAL_LOCALES).nullable() }).strict();
+
 @PortalController('portal/auth')
 export class AuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase,
     private readonly changePasswordUseCase: ChangePasswordUseCase,
+    private readonly setUserLocale: SetUserLocaleUseCase,
     private readonly jwt: JwtService,
   ) {}
 
@@ -48,6 +51,15 @@ export class AuthController {
   @AllowPendingPasswordChange()
   me(@CurrentUser() user: User): { user: SessionView } {
     return { user: toSessionView(user) };
+  }
+
+  /** The signed-in user's own preferences: today only the portal language (null = the browser's). */
+  @Patch('me')
+  @PortalAccess('tenant.read')
+  @AllowPendingPasswordChange()
+  async updateMe(@CurrentUser() user: User, @Body() body: unknown): Promise<{ user: SessionView }> {
+    const { locale } = parseInput(preferencesSchema, body);
+    return { user: toSessionView(await this.setUserLocale.execute(user.id, locale)) };
   }
 
   @Post('change-password')

@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
-import type { ChangePasswordUseCase, LoginUseCase } from '../../../application';
+import type { ChangePasswordUseCase, LoginUseCase, SetUserLocaleUseCase } from '../../../application';
 import { aUser } from '../../../testing/portal-fixtures';
 import { AuthController } from './auth.controller';
 import { SESSION_COOKIE } from './session-cookie';
@@ -17,14 +17,17 @@ describe('AuthController', () => {
   const jwt = new JwtService({ secret: 'test-secret', signOptions: { expiresIn: '8h' } });
   let login: jest.Mocked<Pick<LoginUseCase, 'execute'>>;
   let changePassword: jest.Mocked<Pick<ChangePasswordUseCase, 'execute'>>;
+  let setLocale: jest.Mocked<Pick<SetUserLocaleUseCase, 'execute'>>;
   let controller: AuthController;
 
   beforeEach(() => {
     login = { execute: jest.fn().mockResolvedValue(aUser()) };
     changePassword = { execute: jest.fn().mockResolvedValue(aUser({ sessionVersion: 1 })) };
+    setLocale = { execute: jest.fn().mockResolvedValue(aUser({ locale: 'en' })) };
     controller = new AuthController(
       login as unknown as LoginUseCase,
       changePassword as unknown as ChangePasswordUseCase,
+      setLocale as unknown as SetUserLocaleUseCase,
       jwt,
     );
   });
@@ -42,12 +45,30 @@ describe('AuthController', () => {
       role: 'TENANT_OWNER',
       tenantId: 'tenant_1',
       mustChangePassword: false,
+      locale: null,
     });
     expect(JSON.stringify(body)).not.toContain('argon2');
   });
 
   it('rejects a login body without password', async () => {
     await expect(controller.login({ email: 'ana@casanebula.com' }, fakeResponse())).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('saves the portal language of the signed-in user', async () => {
+    const body = await controller.updateMe(aUser(), { locale: 'en' });
+
+    expect(setLocale.execute).toHaveBeenCalledWith('user_1', 'en');
+    expect(body.user.locale).toBe('en');
+  });
+
+  it('accepts null to follow the browser and rejects other languages with 400', async () => {
+    await controller.updateMe(aUser(), { locale: null });
+    expect(setLocale.execute).toHaveBeenCalledWith('user_1', null);
+
+    await expect(controller.updateMe(aUser(), { locale: 'fr' })).rejects.toThrow(BadRequestException);
+    await expect(controller.updateMe(aUser(), { locale: 'es', role: 'PLATFORM_ADMIN' })).rejects.toThrow(
       BadRequestException,
     );
   });

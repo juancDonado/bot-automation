@@ -1,8 +1,13 @@
-const NUMBER = new Intl.NumberFormat('es-AR');
+import { currentLanguage, i18n } from '@/ui/i18n/i18n';
 
-/** `1.284` */
+/** Number and date conventions of the language on screen (Spanish keeps `1.284` and `14/11`). */
+function intlLocale(): string {
+  return currentLanguage() === 'en' ? 'en-US' : 'es-AR';
+}
+
+/** `1.284` (`1,284` in English). */
 export function formatNumber(value: number): string {
-  return NUMBER.format(value);
+  return new Intl.NumberFormat(intlLocale()).format(value);
 }
 
 /** Avatar text: `Laura Gómez` → `LG`, `Juan` → `JU`; `#` for a phone number, `?` when empty. */
@@ -29,25 +34,24 @@ export function formatDayLabel(day: string): string {
   return `${date}/${month}`;
 }
 
-const DATE_TIME = new Intl.DateTimeFormat('es-AR', {
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   day: '2-digit',
   month: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
-});
+};
 
 /** `14/11, 12:22` in the time zone of the browser (for moments, not calendar days). */
 export function formatDateTime(date: Date): string {
-  return DATE_TIME.format(date);
+  return new Intl.DateTimeFormat(intlLocale(), DATE_TIME_OPTIONS).format(date);
 }
 
 /** "recién", "hace 3 min", "hace 2 h", "hace 3 días" (Spanish, for timestamps in cards). */
 export function formatRelative(date: Date, now: Date): string {
   const seconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000));
-  if (seconds < 60) return 'recién';
-  if (seconds < 3600) return `hace ${Math.floor(seconds / 60)} min`;
-  if (seconds < 86400) return `hace ${Math.floor(seconds / 3600)} h`;
-  const days = Math.floor(seconds / 86400);
-  return `hace ${days} ${days === 1 ? 'día' : 'días'}`;
+  if (seconds < 60) return i18n.t('time.justNow');
+  if (seconds < 3600) return i18n.t('time.minutesAgo', { count: Math.floor(seconds / 60) });
+  if (seconds < 86400) return i18n.t('time.hoursAgo', { count: Math.floor(seconds / 3600) });
+  return i18n.t('time.daysAgo', { count: Math.floor(seconds / 86400) });
 }

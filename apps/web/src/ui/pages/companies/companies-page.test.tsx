@@ -92,6 +92,6 @@ describe('companies', () => {
     await app.user.click(await screen.findByRole('button', { name: '+ Nueva empresa' }));
     await app.user.click(screen.getByRole('button', { name: 'Crear empresa' }));
 
-    expect(await screen.findByText('Ingresá el nombre de la empresa')).toBeInTheDocument();
+    expect(await screen.findByText('Ingresa el nombre de la empresa')).toBeInTheDocument();
   });
 });

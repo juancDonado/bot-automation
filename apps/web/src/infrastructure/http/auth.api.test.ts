@@ -25,7 +25,7 @@ describe('auth API', () => {
   it('me() returns the signed-in user', async () => {
     server.use(http.get('/portal/auth/me', () => HttpResponse.json({ user: USER })));
 
-    await expect(auth.me()).resolves.toEqual({ ...USER, role: Role.TENANT_OWNER });
+    await expect(auth.me()).resolves.toEqual({ ...USER, role: Role.TENANT_OWNER, locale: null });
   });
 
   it('login sends the credentials and returns the user', async () => {
@@ -55,6 +55,29 @@ describe('auth API', () => {
     await auth.changePassword('old-pass', 'a-brand-new-password');
 
     expect(body).toEqual({ currentPassword: 'old-pass', newPassword: 'a-brand-new-password' });
+  });
+
+  it('reads the language the user chose and ignores one this build does not know', async () => {
+    server.use(http.get('/portal/auth/me', () => HttpResponse.json({ user: { ...USER, locale: 'en' } })));
+    expect((await auth.me())?.locale).toBe('en');
+
+    server.use(http.get('/portal/auth/me', () => HttpResponse.json({ user: { ...USER, locale: 'fr' } })));
+    expect((await auth.me())?.locale).toBeNull();
+  });
+
+  it('setLanguage saves the language on the user', async () => {
+    let body: unknown;
+    server.use(
+      http.patch('/portal/auth/me', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ user: { ...USER, locale: 'en' } });
+      }),
+    );
+
+    const user = await auth.setLanguage('en');
+
+    expect(body).toEqual({ locale: 'en' });
+    expect(user.locale).toBe('en');
   });
 
   it('logout resolves on 204', async () => {

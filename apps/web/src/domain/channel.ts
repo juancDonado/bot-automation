@@ -9,15 +9,14 @@ export const CHANNEL_LABEL: Readonly<Record<Channel, string>> = {
   [Channel.INSTAGRAM]: 'Instagram',
 };
 
+/** Credentials a channel asks for (the UI names them). */
+export type CredentialKey = 'phoneNumberId' | 'accessToken' | 'appSecret';
+
 interface CredentialField {
-  readonly key: string;
-  readonly label: string;
+  readonly key: CredentialKey;
 }
 
-const META_SECRETS: readonly CredentialField[] = [
-  { key: 'accessToken', label: 'Access token' },
-  { key: 'appSecret', label: 'App secret' },
-];
+const META_SECRETS: readonly CredentialField[] = [{ key: 'accessToken' }, { key: 'appSecret' }];
 
 /**
  * What a person types to connect each channel (mirror of the backend's
@@ -27,7 +26,7 @@ export const CHANNEL_FIELDS: Readonly<
   Record<Channel, { readonly public: readonly CredentialField[]; readonly secret: readonly CredentialField[] }>
 > = {
   [Channel.WHATSAPP]: {
-    public: [{ key: 'phoneNumberId', label: 'ID del número de teléfono' }],
+    public: [{ key: 'phoneNumberId' }],
     secret: META_SECRETS,
   },
   [Channel.INSTAGRAM]: { public: [], secret: META_SECRETS },

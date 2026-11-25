@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/ui/lib/cn';
 
 interface DialogProps {
@@ -14,6 +15,7 @@ interface DialogProps {
 
 /** Modal with a title (its accessible name), an optional description and a close button. */
 export function Dialog({ open, onOpenChange, title, description, children, className }: DialogProps) {
+  const { t } = useTranslation();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -34,7 +36,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
           ) : null}
           <div className="mt-5">{children}</div>
           <DialogPrimitive.Close
-            aria-label="Cerrar"
+            aria-label={t('common.close')}
             className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <X className="h-4 w-4" aria-hidden />

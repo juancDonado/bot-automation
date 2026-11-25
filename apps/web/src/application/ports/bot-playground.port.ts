@@ -17,7 +17,7 @@ export interface PlaygroundExchange {
   readonly at: Date;
 }
 
-/** "Probá tu bot": the admin's saved test chat with a company's bot (platform admin only). */
+/** "Prueba tu bot": the admin's saved test chat with a company's bot (platform admin only). */
 export interface BotPlaygroundPort {
   chat(tenantId: string): Promise<PlaygroundExchange[]>;
   /** One turn with the draft prompt; the server keeps the chat and answers with the saved exchange. */

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/application/errors';
 import { QUICK_REPLY_TITLE_MAX, type QuickReply, type QuickReplyInput } from '@/domain/quick-reply';
 import { Field } from '@/ui/components/field';
@@ -11,8 +12,6 @@ import { Textarea } from '@/ui/components/ui/textarea';
 import { cn } from '@/ui/lib/cn';
 import { useServices } from '@/ui/services-context';
 import { quickRepliesKey } from './use-quick-replies';
-
-const SAVE_FAILED = 'No pudimos guardar la respuesta rápida. Probá de nuevo.';
 
 interface QuickRepliesPanelProps {
   tenantId: string;
@@ -39,6 +38,7 @@ export function QuickRepliesPanel({
   onPick,
   onClose,
 }: QuickRepliesPanelProps) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState<QuickReply | 'new' | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const { quickReplies } = useServices();
@@ -73,8 +73,8 @@ export function QuickRepliesPanel({
             <Search className="h-3.5 w-3.5 flex-none text-muted-foreground" aria-hidden />
             <input
               type="search"
-              aria-label="Buscar respuesta rápida"
-              placeholder="Buscar respuesta rápida…"
+              aria-label={t('conversations.quickReplies.search')}
+              placeholder={t('conversations.quickReplies.searchPlaceholder')}
               className="h-7 w-full bg-transparent text-sm outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
               value={search.value}
               onChange={(event) => search.onChange(event.target.value)}
@@ -82,15 +82,15 @@ export function QuickRepliesPanel({
             />
           </label>
         ) : (
-          <p className="flex-1 text-xs text-muted-foreground">Respuestas rápidas · ↑↓ para elegir, Enter para usar</p>
+          <p className="flex-1 text-xs text-muted-foreground">{t('conversations.quickReplies.hint')}</p>
         )}
         <Button size="sm" variant="ghost" onClick={() => setEditing('new')}>
           <Plus className="h-3.5 w-3.5" aria-hidden />
-          Nueva respuesta
+          {t('conversations.quickReplies.new')}
         </Button>
         <button
           type="button"
-          aria-label="Cerrar respuestas rápidas"
+          aria-label={t('conversations.quickReplies.close')}
           className="rounded p-1 text-muted-foreground hover:bg-accent"
           onClick={onClose}
         >
@@ -98,15 +98,15 @@ export function QuickRepliesPanel({
         </button>
       </div>
       {loading ? (
-        <p className="px-3 py-2.5 text-sm text-muted-foreground">Cargando…</p>
+        <p className="px-3 py-2.5 text-sm text-muted-foreground">{t('common.loading')}</p>
       ) : failed ? (
-        <p className="px-3 py-2.5 text-sm text-destructive">No pudimos cargar las respuestas rápidas.</p>
+        <p className="px-3 py-2.5 text-sm text-destructive">{t('conversations.quickReplies.failed')}</p>
       ) : matches.length === 0 ? (
         <p className="px-3 py-2.5 text-sm text-muted-foreground">
-          {search?.value || !search ? 'Ninguna coincide.' : 'Todavía no hay respuestas rápidas: creá la primera.'}
+          {search?.value || !search ? t('conversations.quickReplies.noMatch') : t('conversations.quickReplies.none')}
         </p>
       ) : (
-        <ul aria-label="Respuestas rápidas" className="max-h-48 overflow-y-auto p-1">
+        <ul aria-label={t('conversations.quickReplies.title')} className="max-h-48 overflow-y-auto p-1">
           {matches.map((reply, index) => (
             <li
               key={reply.id}
@@ -114,10 +114,10 @@ export function QuickRepliesPanel({
             >
               {confirmingDelete === reply.id ? (
                 <div className="flex flex-1 items-center justify-between gap-2 px-2.5 py-1.5 text-sm">
-                  <span>¿Borrar «{reply.title}» para todo el equipo?</span>
+                  <span>{t('conversations.quickReplies.confirmDelete', { title: reply.title })}</span>
                   <span className="flex gap-1">
                     <Button size="sm" variant="ghost" onClick={() => setConfirmingDelete(null)}>
-                      No
+                      {t('conversations.quickReplies.no')}
                     </Button>
                     <Button
                       size="sm"
@@ -125,7 +125,7 @@ export function QuickRepliesPanel({
                       disabled={remove.isPending}
                       onClick={() => remove.mutate(reply.id)}
                     >
-                      Borrar
+                      {t('conversations.quickReplies.delete')}
                     </Button>
                   </span>
                 </div>
@@ -133,7 +133,7 @@ export function QuickRepliesPanel({
                 <>
                   <button
                     type="button"
-                    aria-label={`Insertar ${reply.title}`}
+                    aria-label={t('conversations.quickReplies.insert', { title: reply.title })}
                     className="min-w-0 flex-1 rounded-md px-2.5 py-1.5 text-left hover:bg-accent"
                     onClick={() => onPick(reply)}
                   >
@@ -142,7 +142,7 @@ export function QuickRepliesPanel({
                   </button>
                   <button
                     type="button"
-                    aria-label={`Editar ${reply.title}`}
+                    aria-label={t('conversations.quickReplies.edit', { title: reply.title })}
                     className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                     onClick={() => setEditing(reply)}
                   >
@@ -150,7 +150,7 @@ export function QuickRepliesPanel({
                   </button>
                   <button
                     type="button"
-                    aria-label={`Borrar ${reply.title}`}
+                    aria-label={t('conversations.quickReplies.remove', { title: reply.title })}
                     className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-destructive"
                     onClick={() => setConfirmingDelete(reply.id)}
                   >
@@ -175,6 +175,7 @@ function QuickReplyForm({
   reply: QuickReply | null;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const { quickReplies } = useServices();
   const [title, setTitle] = useState(reply?.title ?? '');
   const [body, setBody] = useState(reply?.body ?? '');
@@ -184,11 +185,15 @@ function QuickReplyForm({
     onSuccess: onDone,
   });
   const error =
-    save.error instanceof ApiError && save.error.message ? save.error.message : save.isError ? SAVE_FAILED : null;
+    save.error instanceof ApiError && save.error.message
+      ? save.error.message
+      : save.isError
+        ? t('conversations.quickReplies.saveFailed')
+        : null;
 
   return (
     <form
-      aria-label={reply ? 'Editar respuesta rápida' : 'Nueva respuesta rápida'}
+      aria-label={reply ? t('conversations.quickReplies.editForm') : t('conversations.quickReplies.newForm')}
       className="grid gap-2.5 rounded-lg border bg-card p-3 shadow-card"
       onSubmit={(event) => {
         event.preventDefault();
@@ -196,7 +201,7 @@ function QuickReplyForm({
       }}
     >
       {error ? <FormAlert>{error}</FormAlert> : null}
-      <Field label="Título">
+      <Field label={t('conversations.quickReplies.fieldTitle')}>
         <Input
           className="h-9"
           maxLength={QUICK_REPLY_TITLE_MAX}
@@ -205,20 +210,20 @@ function QuickReplyForm({
           autoFocus
         />
       </Field>
-      <Field label="Texto">
+      <Field label={t('conversations.quickReplies.fieldBody')}>
         <Textarea className="min-h-16" rows={3} value={body} onChange={(event) => setBody(event.target.value)} />
       </Field>
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="outline" onClick={onDone}>
-          Cancelar
+          {t('common.cancel')}
         </Button>
         <Button
           size="sm"
           type="submit"
-          aria-label="Guardar respuesta"
+          aria-label={t('conversations.quickReplies.saveReply')}
           disabled={save.isPending || !title.trim() || !body.trim()}
         >
-          {save.isPending ? 'Guardando…' : 'Guardar'}
+          {save.isPending ? t('common.saving') : t('common.save')}
         </Button>
       </div>
     </form>

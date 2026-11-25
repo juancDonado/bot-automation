@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { fromIsoDay, todayIn, toIsoDay } from '@/domain/dates';
@@ -16,26 +16,30 @@ import { applyApiError } from '@/ui/lib/form-errors';
 import { TENANTS_KEY } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 
-const day = z.string().refine((value) => fromIsoDay(value) !== null, 'Elegí una fecha');
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 
-const schema = z
-  .object({
-    amount: z.string().trim().refine(isMoney, 'Ingresá un monto como 49.90'),
-    currency: z
-      .string()
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z]{3}$/, 'Usá un código de 3 letras, como USD'),
-    paidAt: day,
-    periodFrom: day,
-    periodTo: day,
-    note: z.string().max(500, 'Usá hasta 500 caracteres'),
-  })
-  .refine((values) => values.periodTo > values.periodFrom, {
-    path: ['periodTo'],
-    message: 'Tiene que ser posterior al inicio del período',
-  });
-type PaymentForm = z.infer<typeof schema>;
+function paymentSchema(t: TFunction) {
+  const day = z.string().refine((value) => fromIsoDay(value) !== null, t('companies.form.dateRequired'));
+  return z
+    .object({
+      amount: z.string().trim().refine(isMoney, t('companies.payments.amountInvalid')),
+      currency: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{3}$/, t('companies.payments.currencyInvalid')),
+      paidAt: day,
+      periodFrom: day,
+      periodTo: day,
+      note: z.string().max(500, t('users.form.maxLength', { count: 500 })),
+    })
+    .refine((values) => values.periodTo > values.periodFrom, {
+      path: ['periodTo'],
+      message: t('companies.payments.afterPeriodStart'),
+    });
+}
+type PaymentForm = z.infer<ReturnType<typeof paymentSchema>>;
 
 interface RecordPaymentDialogProps {
   tenantId: string;
@@ -73,8 +77,10 @@ function toInput(values: PaymentForm): PaymentInput {
 
 /** Records a payment received outside the platform; the expiry moves to the end of the paid period. */
 export function RecordPaymentDialog({ tenantId, subscription, plan, open, onOpenChange }: RecordPaymentDialogProps) {
+  const { t } = useTranslation();
   const { subscriptions } = useServices();
   const queryClient = useQueryClient();
+  const schema = useMemo(() => paymentSchema(t), [t]);
   const form = useForm<PaymentForm>({ resolver: zodResolver(schema), values: defaults(subscription, plan) });
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -101,8 +107,8 @@ export function RecordPaymentDialog({ tenantId, subscription, plan, open, onOpen
         setFormError(null);
         onOpenChange(next);
       }}
-      title="Registrar pago"
-      description="Registrar un pago no reactiva la empresa."
+      title={t('companies.payments.record')}
+      description={t('companies.payments.recordDescription')}
     >
       <form
         noValidate
@@ -111,33 +117,33 @@ export function RecordPaymentDialog({ tenantId, subscription, plan, open, onOpen
       >
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-          <Field label="Monto" error={error('amount')}>
+          <Field label={t('companies.payments.amount')} error={error('amount')}>
             <Input inputMode="decimal" autoComplete="off" {...form.register('amount')} />
           </Field>
-          <Field label="Moneda" error={error('currency')}>
+          <Field label={t('companies.payments.currency')} error={error('currency')}>
             <Input autoComplete="off" maxLength={3} {...form.register('currency')} />
           </Field>
         </div>
-        <Field label="Pagado el" error={error('paidAt')}>
+        <Field label={t('companies.payments.paidAt')} error={error('paidAt')}>
           <Input type="date" {...form.register('paidAt')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Período desde" error={error('periodFrom')}>
+          <Field label={t('companies.payments.periodFrom')} error={error('periodFrom')}>
             <Input type="date" {...form.register('periodFrom')} />
           </Field>
-          <Field label="Período hasta" error={error('periodTo')}>
+          <Field label={t('companies.payments.periodTo')} error={error('periodTo')}>
             <Input type="date" {...form.register('periodTo')} />
           </Field>
         </div>
-        <Field label="Nota" error={error('note')}>
-          <Input autoComplete="off" placeholder="Transferencia, link de pago…" {...form.register('note')} />
+        <Field label={t('companies.payments.note')} error={error('note')}>
+          <Input autoComplete="off" placeholder={t('companies.payments.notePlaceholder')} {...form.register('note')} />
         </Field>
         <DialogActions>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={record.isPending}>
-            {record.isPending ? 'Registrando…' : 'Registrar pago'}
+            {record.isPending ? t('companies.payments.recording') : t('companies.payments.record')}
           </Button>
         </DialogActions>
       </form>

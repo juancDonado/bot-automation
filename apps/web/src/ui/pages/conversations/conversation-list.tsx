@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { CHANNEL_LABEL } from '@/domain/channel';
 import { contactName, ConversationStatus, type ConversationFilter } from '@/domain/conversation';
 import { Avatar } from '@/ui/components/avatar';
@@ -17,6 +18,7 @@ interface ConversationListProps {
 }
 
 export function ConversationList({ tenantId, filter }: ConversationListProps) {
+  const { t } = useTranslation();
   const { conversations } = useServices();
   // The key carries the company: another company never reuses this cache.
   const query = useInfiniteQuery({
@@ -27,16 +29,16 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
     ...LIVE_LIST,
   });
 
-  if (query.isPending) return <LoadingState label="Cargando conversaciones…" />;
+  if (query.isPending) return <LoadingState label={t('conversations.list.loading')} />;
   if (query.isError) {
-    return <ErrorState message="No pudimos cargar las conversaciones" onRetry={() => void query.refetch()} />;
+    return <ErrorState message={t('conversations.list.failed')} onRetry={() => void query.refetch()} />;
   }
   const items = query.data.pages.flatMap((page) => page.items);
-  if (items.length === 0) return <EmptyState message="No hay conversaciones que coincidan" />;
+  if (items.length === 0) return <EmptyState message={t('conversations.list.empty')} />;
 
   return (
     <>
-      <ul aria-label="Conversaciones" className="space-y-0.5 p-2">
+      <ul aria-label={t('conversations.list.label')} className="space-y-0.5 p-2">
         {items.map((item) => {
           const name = contactName(item.contact);
           return (
@@ -56,20 +58,20 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
                     </span>
                   </span>
                   <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-                    {item.lastMessagePreview ?? 'Sin mensajes'}
+                    {item.lastMessagePreview ?? t('conversations.list.noMessages')}
                   </span>
                   <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <ChannelIcon channel={item.channel} size="xs" />
                       {CHANNEL_LABEL[item.channel]}
                     </span>
-                    {item.hasLead ? <Badge tone="accent">Lead</Badge> : null}
+                    {item.hasLead ? <Badge tone="accent">{t('conversations.list.lead')}</Badge> : null}
                     {item.assignee ? (
                       <Badge tone="neutral">{item.assignee.name}</Badge>
                     ) : item.status === ConversationStatus.WAITING_HUMAN ? (
-                      <Badge tone="warn">Sin asignar</Badge>
+                      <Badge tone="warn">{t('conversations.list.unassigned')}</Badge>
                     ) : item.hasHandoff ? (
-                      <Badge tone="neutral">Derivada</Badge>
+                      <Badge tone="neutral">{t('conversations.list.handedOff')}</Badge>
                     ) : null}
                   </span>
                 </span>
@@ -86,7 +88,7 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
             disabled={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           >
-            {query.isFetchingNextPage ? 'Cargando…' : 'Cargar más'}
+            {query.isFetchingNextPage ? t('common.loading') : t('conversations.list.loadMore')}
           </Button>
         </div>
       ) : null}

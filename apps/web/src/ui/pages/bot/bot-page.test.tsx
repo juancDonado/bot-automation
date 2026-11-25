@@ -51,17 +51,17 @@ describe('bot settings', () => {
 
   it('edits the prompt of the company', async () => {
     botIs();
-    const bodies = companyPatches({ ...ADMIN_VIEW, aiSystemPrompt: 'Sos el asistente. Respondé corto.' });
+    const bodies = companyPatches({ ...ADMIN_VIEW, aiSystemPrompt: 'Eres el asistente. Responde corto.' });
     const app = renderApp('/t/tenant_1/bot');
     const prompt = await region('Prompt del negocio');
 
-    expect(prompt.getByLabelText('Prompt')).toHaveValue('Sos el asistente de Casa Nébula.');
+    expect(prompt.getByLabelText('Prompt')).toHaveValue('Eres el asistente de Casa Nébula.');
     await app.user.clear(prompt.getByLabelText('Prompt'));
-    await app.user.type(prompt.getByLabelText('Prompt'), 'Sos el asistente. Respondé corto.');
+    await app.user.type(prompt.getByLabelText('Prompt'), 'Eres el asistente. Responde corto.');
     await app.user.click(prompt.getByRole('button', { name: 'Guardar prompt' }));
 
     expect(await prompt.findByText('Guardado')).toBeInTheDocument();
-    expect(bodies).toEqual([{ aiSystemPrompt: 'Sos el asistente. Respondé corto.' }]);
+    expect(bodies).toEqual([{ aiSystemPrompt: 'Eres el asistente. Responde corto.' }]);
   });
 
   it('does not let save a prompt over 20000 characters', async () => {
@@ -131,7 +131,7 @@ describe('bot settings', () => {
     await app.user.click(handoff.getByRole('button', { name: 'Guardar derivación' }));
 
     expect(
-      await handoff.findByText('Usá https:// (http:// solo para localhost o un host interno)'),
+      await handoff.findByText('Usa https:// (http:// solo para localhost o un host interno)'),
     ).toBeInTheDocument();
     expect(bodies).toEqual([]);
   });
@@ -252,7 +252,7 @@ describe('bot settings', () => {
     expect(within(tabs).getByRole('tab', { name: 'Prompt y prueba' })).toHaveAttribute('aria-selected', 'true');
     expect(await within(tabs).findByRole('tab', { name: 'Tools (1)' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: 'Prompt del negocio' })).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Probá tu bot' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Prueba tu bot' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Motor de IA' })).not.toBeInTheDocument();
 
     await app.user.click(within(tabs).getByRole('tab', { name: 'Motor de IA' }));
@@ -365,7 +365,7 @@ describe('AI engine', () => {
     await app.user.type(engine.getByLabelText('Modelo'), 'llama3.1');
     await app.user.click(engine.getByRole('button', { name: 'Guardar motor' }));
 
-    expect(await engine.findByText('Completá este campo')).toBeInTheDocument();
+    expect(await engine.findByText('Completa este campo')).toBeInTheDocument();
     expect(engine.getByLabelText('URL base')).toBeInTheDocument();
     expect(bodies).toEqual([]);
   });
@@ -381,7 +381,7 @@ describe('AI engine', () => {
 
     expect(
       await engine.findByText(
-        'Conectado, pero este modelo no usa herramientas: no va a poder registrar leads ni derivar a humano',
+        'Conectado, pero este modelo no usa herramientas: no podrá registrar leads ni derivar a humano',
       ),
     ).toBeInTheDocument();
   });
@@ -410,7 +410,7 @@ describe('AI engine', () => {
     await app.user.type(engine.getByLabelText('Modelo'), 'gpt-4.1-mini');
 
     expect(engine.getByRole('button', { name: 'Probar conexión' })).toBeDisabled();
-    expect(engine.getByText('Guardá los cambios para probarlos.')).toBeInTheDocument();
+    expect(engine.getByText('Guarda los cambios para probarlos.')).toBeInTheDocument();
   });
 
   it('shows the error a failed test left on the engine', async () => {
@@ -449,12 +449,12 @@ describe('AI engine', () => {
     signedInAs(OWNER);
     renderApp('/t/tenant_1/bot');
 
-    expect(await screen.findByText('No tenés acceso a esta sección')).toBeInTheDocument();
+    expect(await screen.findByText('No tienes acceso a esta sección')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Motor de IA' })).not.toBeInTheDocument();
   });
 });
 
-describe('Probá tu bot', () => {
+describe('Prueba tu bot', () => {
   beforeEach(() => {
     signedInAs(ADMIN);
     tenantsAre();
@@ -471,7 +471,7 @@ describe('Probá tu bot', () => {
   };
   type Answer = Pick<Exchange, 'reply' | 'outcome' | 'actions'>;
 
-  const exchange = (message: string, answer: Answer, systemPrompt = 'Sos el asistente de Casa Nébula.'): Exchange => ({
+  const exchange = (message: string, answer: Answer, systemPrompt = 'Eres el asistente de Casa Nébula.'): Exchange => ({
     id: `x_${message}`,
     systemPrompt,
     message,
@@ -520,7 +520,7 @@ describe('Probá tu bot', () => {
     await app.user.clear(prompt.getByLabelText('Prompt'));
     await app.user.type(prompt.getByLabelText('Prompt'), 'Borrador sin guardar');
 
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Quiero una remera{Enter}');
 
     expect(await box.findByText('Sí, te tomo el pedido.')).toBeInTheDocument();
@@ -532,13 +532,13 @@ describe('Probá tu bot', () => {
     botIs();
     const chat = playground([exchange('Antes', { reply: 'Respuesta', outcome: 'REPLIED', actions: [] })]);
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
     await box.findByText('Respuesta');
 
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
 
     await waitFor(() => expect(chat.bodies).toHaveLength(1));
-    expect(chat.bodies[0]).toEqual({ systemPrompt: 'Sos el asistente de Casa Nébula.', message: 'Hola' });
+    expect(chat.bodies[0]).toEqual({ systemPrompt: 'Eres el asistente de Casa Nébula.', message: 'Hola' });
   });
 
   it('shows the saved chat when the page opens', async () => {
@@ -551,7 +551,7 @@ describe('Probá tu bot', () => {
       }),
     ]);
     renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     expect(await box.findByText('Quiero una remera')).toBeInTheDocument();
     expect(box.getByText('Te la anoto.')).toBeInTheDocument();
@@ -562,16 +562,16 @@ describe('Probá tu bot', () => {
     botIs();
     playground([exchange('Hola', { reply: 'Hola', outcome: 'REPLIED', actions: [] }, 'Prompt viejo')]);
     renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
-    expect(await box.findByText('El prompt cambió: reiniciá para probar desde cero.')).toBeInTheDocument();
+    expect(await box.findByText('El prompt cambió: reinicia para probar desde cero.')).toBeInTheDocument();
   });
 
   it('Reiniciar deletes the saved chat', async () => {
     botIs();
     const chat = playground([exchange('Hola', { reply: 'Hola, ¿en qué te ayudo?', outcome: 'REPLIED', actions: [] })]);
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
     await box.findByText('Hola, ¿en qué te ayudo?');
 
     await app.user.click(box.getByRole('button', { name: 'Reiniciar' }));
@@ -585,7 +585,7 @@ describe('Probá tu bot', () => {
     playground([exchange('Hola', { reply: 'Hola, ¿en qué te ayudo?', outcome: 'REPLIED', actions: [] })]);
     server.use(http.delete(`${BASE}/bot/test`, () => HttpResponse.json({}, { status: 500 })));
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
     await box.findByText('Hola, ¿en qué te ayudo?');
 
     await app.user.click(box.getByRole('button', { name: 'Reiniciar' }));
@@ -606,7 +606,7 @@ describe('Probá tu bot', () => {
       ),
     );
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
 
@@ -626,7 +626,7 @@ describe('Probá tu bot', () => {
       }),
     );
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
 
@@ -653,11 +653,11 @@ describe('Probá tu bot', () => {
     await chooseOption(app.user, screen.getByLabelText('Empresa'), 'Casa Nébula');
     await waitFor(() => expect(app.href()).toBe('/t/tenant_1/bot'));
 
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
 
     await waitFor(() => expect(chat.bodies).toHaveLength(1));
-    expect(chat.bodies[0]?.systemPrompt).toBe('Sos el asistente de Casa Nébula.');
+    expect(chat.bodies[0]?.systemPrompt).toBe('Eres el asistente de Casa Nébula.');
   });
 
   it('keeps an answer that arrives before the saved chat finished loading', async () => {
@@ -670,7 +670,7 @@ describe('Probá tu bot', () => {
       }),
     );
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
     expect(await box.findByText('Respuesta rápida')).toBeInTheDocument();
@@ -691,7 +691,7 @@ describe('Probá tu bot', () => {
       }),
     );
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     await app.user.click(box.getByRole('button', { name: 'Reiniciar' }));
 
@@ -711,7 +711,7 @@ describe('Probá tu bot', () => {
       }),
     ]);
     renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     expect(await box.findByText('Llamaría a crear_pedido (simulado)')).toBeInTheDocument();
     expect(box.getByText('producto: remera · talle: M')).toBeInTheDocument();
@@ -727,7 +727,7 @@ describe('Probá tu bot', () => {
       }),
     );
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Hola{Enter}');
     await app.user.type(box.getByLabelText('Mensaje de prueba'), 'Otra pregunta');
@@ -741,7 +741,7 @@ describe('Probá tu bot', () => {
     playground([exchange('Hola', { reply: 'Hola, ¿en qué te ayudo?', outcome: 'REPLIED', actions: [] })]);
     server.use(http.delete(`${BASE}/bot/test`, () => HttpResponse.json({}, { status: 500 })));
     const app = renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
     await box.findByText('Hola, ¿en qué te ayudo?');
 
     await app.user.click(box.getByRole('button', { name: 'Reiniciar' }));
@@ -761,7 +761,7 @@ describe('Probá tu bot', () => {
       }),
     );
     renderApp('/t/tenant_1/bot');
-    const box = await region('Probá tu bot');
+    const box = await region('Prueba tu bot');
 
     expect(await box.findByText('Cargando charla…')).toBeInTheDocument();
   });

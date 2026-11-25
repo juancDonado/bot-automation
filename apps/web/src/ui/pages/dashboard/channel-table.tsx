@@ -1,17 +1,19 @@
+import { useTranslation } from 'react-i18next';
 import { CHANNEL_LABEL } from '@/domain/channel';
 import type { ChannelMetrics } from '@/domain/metrics';
 import { Table, Td, Th, Tr } from '@/ui/components/ui/table';
 import { formatNumber, formatSeconds } from '@/ui/lib/format';
 
 export function ChannelTable({ channels }: { channels: readonly ChannelMetrics[] }) {
+  const { t } = useTranslation();
   return (
-    <Table aria-label="Por canal">
+    <Table aria-label={t('dashboard.byChannel')}>
       <thead>
         <Tr>
-          <Th>Canal</Th>
-          <Th>Conversaciones</Th>
-          <Th>Leads</Th>
-          <Th>Respuesta del bot (mediana)</Th>
+          <Th>{t('dashboard.channel')}</Th>
+          <Th>{t('dashboard.conversations')}</Th>
+          <Th>{t('dashboard.leadsShort')}</Th>
+          <Th>{t('dashboard.botResponse')}</Th>
         </Tr>
       </thead>
       <tbody>

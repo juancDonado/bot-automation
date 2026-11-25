@@ -2,24 +2,25 @@ import type { User as PrismaUser } from '@prisma/client';
 import { UserRole } from '../../../domain';
 import { toDomainUser } from './user.mapper';
 
+const ROW: PrismaUser = {
+  id: 'user_1',
+  email: 'ana@x.com',
+  name: 'Ana',
+  passwordHash: '$argon2id$h',
+  role: 'TENANT_AGENT',
+  tenantId: 'tenant_1',
+  isActive: false,
+  mustChangePassword: true,
+  sessionVersion: 3,
+  lastLoginAt: new Date('2026-11-01T00:00:00Z'),
+  locale: 'en',
+  createdAt: new Date('2026-10-01T00:00:00Z'),
+  updatedAt: new Date('2026-11-01T00:00:00Z'),
+};
+
 describe('toDomainUser', () => {
   it('maps every column of a Prisma user row', () => {
-    const row: PrismaUser = {
-      id: 'user_1',
-      email: 'ana@x.com',
-      name: 'Ana',
-      passwordHash: '$argon2id$h',
-      role: 'TENANT_AGENT',
-      tenantId: 'tenant_1',
-      isActive: false,
-      mustChangePassword: true,
-      sessionVersion: 3,
-      lastLoginAt: new Date('2026-11-01T00:00:00Z'),
-      createdAt: new Date('2026-10-01T00:00:00Z'),
-      updatedAt: new Date('2026-11-01T00:00:00Z'),
-    };
-
-    const user = toDomainUser(row);
+    const user = toDomainUser(ROW);
 
     expect(user.id).toBe('user_1');
     expect(user.email).toBe('ana@x.com');
@@ -31,6 +32,11 @@ describe('toDomainUser', () => {
     expect(user.mustChangePassword).toBe(true);
     expect(user.sessionVersion).toBe(3);
     expect(user.lastLoginAt).toEqual(new Date('2026-11-01T00:00:00Z'));
+    expect(user.locale).toBe('en');
     expect(user.createdAt).toEqual(new Date('2026-10-01T00:00:00Z'));
+  });
+
+  it('ignores a stored language the portal does not support', () => {
+    expect(toDomainUser({ ...ROW, locale: 'fr' }).locale).toBeNull();
   });
 });

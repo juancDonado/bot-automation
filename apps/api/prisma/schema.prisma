@@ -129,6 +129,8 @@ model User {
   /// Bumped to invalidate every session issued before it.
   sessionVersion     Int       @default(0)
   lastLoginAt        DateTime?
+  /// Portal language the user chose ("es" | "en"); null = follow the browser.
+  locale             String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

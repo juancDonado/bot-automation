@@ -1,7 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { ApiError } from '@/application/errors';
 import { homePath } from '@/domain/permissions';
@@ -15,21 +18,27 @@ import { AuthShell } from './auth-shell';
 
 const MIN_PASSWORD_LENGTH = 12;
 
-const schema = z
-  .object({
-    currentPassword: z.string().min(1, 'Ingresá tu contraseña actual'),
-    newPassword: z.string().min(MIN_PASSWORD_LENGTH, `Usá al menos ${MIN_PASSWORD_LENGTH} caracteres`),
-    repeatPassword: z.string(),
-  })
-  .refine((values) => values.newPassword === values.repeatPassword, {
-    path: ['repeatPassword'],
-    message: 'Las contraseñas no coinciden',
-  });
-type ChangePasswordForm = z.infer<typeof schema>;
+function changePasswordSchema(t: TFunction) {
+  return z
+    .object({
+      currentPassword: z.string().min(1, t('auth.changePassword.currentRequired')),
+      newPassword: z
+        .string()
+        .min(MIN_PASSWORD_LENGTH, t('auth.changePassword.minLength', { count: MIN_PASSWORD_LENGTH })),
+      repeatPassword: z.string(),
+    })
+    .refine((values) => values.newPassword === values.repeatPassword, {
+      path: ['repeatPassword'],
+      message: t('auth.changePassword.mismatch'),
+    });
+}
+type ChangePasswordForm = z.infer<ReturnType<typeof changePasswordSchema>>;
 
 export function ChangePasswordPage() {
+  const { t } = useTranslation();
   const { auth } = useServices();
   const user = useSession();
+  const schema = useMemo(() => changePasswordSchema(t), [t]);
   const queryClient = useQueryClient();
   const router = useRouter();
   const form = useForm<ChangePasswordForm>({
@@ -45,7 +54,7 @@ export function ChangePasswordPage() {
     },
     onError: (error) => {
       if (!(error instanceof ApiError)) return;
-      if (error.status === 401) form.setError('currentPassword', { message: 'La contraseña actual no es correcta' });
+      if (error.status === 401) form.setError('currentPassword', { message: t('auth.changePassword.currentWrong') });
       if (error.status === 400) form.setError('newPassword', { message: error.message });
     },
   });
@@ -54,11 +63,9 @@ export function ChangePasswordPage() {
 
   return (
     <AuthShell
-      title="Elegí tu contraseña"
+      title={t('auth.changePassword.title')}
       description={
-        user.mustChangePassword
-          ? 'Estás usando una contraseña temporal. Cambiala para entrar al portal.'
-          : 'Al cambiarla se cierran tus otras sesiones.'
+        user.mustChangePassword ? t('auth.changePassword.temporary') : t('auth.changePassword.closesSessions')
       }
     >
       <form
@@ -66,22 +73,22 @@ export function ChangePasswordPage() {
         noValidate
         onSubmit={(event) => void form.handleSubmit((v) => change.mutate(v))(event)}
       >
-        {failedWithoutField ? <FormAlert>No se pudo guardar, probá de nuevo</FormAlert> : null}
-        <Field label="Contraseña actual" error={form.formState.errors.currentPassword?.message}>
+        {failedWithoutField ? <FormAlert>{t('common.saveFailed')}</FormAlert> : null}
+        <Field label={t('auth.changePassword.current')} error={form.formState.errors.currentPassword?.message}>
           <Input type="password" autoComplete="current-password" autoFocus {...form.register('currentPassword')} />
         </Field>
         <Field
-          label="Contraseña nueva"
+          label={t('auth.changePassword.new')}
           error={form.formState.errors.newPassword?.message}
-          hint={`Al menos ${MIN_PASSWORD_LENGTH} caracteres.`}
+          hint={t('auth.changePassword.minLengthHint', { count: MIN_PASSWORD_LENGTH })}
         >
           <Input type="password" autoComplete="new-password" {...form.register('newPassword')} />
         </Field>
-        <Field label="Repetí la contraseña nueva" error={form.formState.errors.repeatPassword?.message}>
+        <Field label={t('auth.changePassword.repeat')} error={form.formState.errors.repeatPassword?.message}>
           <Input type="password" autoComplete="new-password" {...form.register('repeatPassword')} />
         </Field>
         <Button type="submit" disabled={change.isPending}>
-          {change.isPending ? 'Guardando…' : 'Guardar contraseña'}
+          {change.isPending ? t('common.saving') : t('auth.changePassword.submit')}
         </Button>
       </form>
     </AuthShell>

@@ -51,6 +51,7 @@ export class CreateUserUseCase {
       mustChangePassword: true,
       sessionVersion: 0,
       lastLoginAt: null,
+      locale: null,
       createdAt: new Date(),
     });
     const tenant = input.tenantId ? await this.tenants.findById(input.tenantId) : null;

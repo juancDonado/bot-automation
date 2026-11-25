@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Hand } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/application/errors';
 import { CHANNEL_LABEL } from '@/domain/channel';
 import { contactName, ConversationStatus, type TimelineItem } from '@/domain/conversation';
 import { can } from '@/domain/permissions';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
 import { Button } from '@/ui/components/ui/button';
+import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { conversationCountsKey } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
@@ -16,15 +18,8 @@ import { ReplyBox } from './reply-box';
 import { SummaryCard } from './summary-card';
 import { TimelineEntry } from './timeline-item';
 
-const SEND_FAILED = 'No pudimos enviar el mensaje. Probá de nuevo.';
-
-const SUMMARY_FAILED = 'No pudimos resumir la conversación. Probá de nuevo.';
-
-function messageOf(error: unknown, fallback = SEND_FAILED): string {
-  return error instanceof ApiError && error.message ? error.message : fallback;
-}
-
 export function ConversationDetail({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
+  const { t } = useTranslation();
   const { conversations } = useServices();
   const user = useSession();
   const queryClient = useQueryClient();
@@ -56,12 +51,12 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
     onSettled: refresh,
   });
 
-  if (query.isPending) return <LoadingState label="Cargando conversación…" />;
+  if (query.isPending) return <LoadingState label={t('conversations.detail.loading')} />;
   if (query.isError) {
     return query.error instanceof ApiError && query.error.status === 404 ? (
-      <EmptyState message="No encontramos esa conversación" />
+      <EmptyState message={t('conversations.detail.notFound')} />
     ) : (
-      <ErrorState message="No pudimos cargar la conversación" onRetry={() => void query.refetch()} />
+      <ErrorState message={t('conversations.detail.failed')} onRetry={() => void query.refetch()} />
     );
   }
   const { conversation, timeline, replyWindowEndsAt, summary } = query.data;
@@ -78,6 +73,7 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
           id: 'sending',
           fromCustomer: false,
           text: send.variables,
+          media: null,
           pending: true,
           author: user.name,
           at: new Date(),
@@ -111,14 +107,18 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
         <SummaryCard
           summary={summary}
           busy={summarize.isPending}
-          error={summarize.isError ? messageOf(summarize.error, SUMMARY_FAILED) : null}
+          error={summarize.isError ? apiErrorMessage(summarize.error, t('conversations.detail.summaryFailed')) : null}
           onSummarize={() => summarize.mutate()}
         />
       ) : null}
       {shown.length === 0 ? (
-        <EmptyState message="Esta conversación todavía no tiene mensajes" />
+        <EmptyState message={t('conversations.detail.empty')} />
       ) : (
-        <ol role="log" aria-label={`Conversación con ${name}`} className="flex-1 space-y-2.5 overflow-y-auto p-[18px]">
+        <ol
+          role="log"
+          aria-label={t('conversations.detail.log', { name })}
+          className="flex-1 space-y-2.5 overflow-y-auto p-[18px]"
+        >
           {shown.map((item, index) => (
             <TimelineEntry key={item.kind === 'message' ? item.id : `${item.kind}-${index}`} item={item} />
           ))}
@@ -131,10 +131,14 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
           conversationId={conversationId}
           replyWindowEndsAt={replyWindowEndsAt}
           blockedReason={
-            heldByOther ? `La atiende ${conversation.assignee?.name ?? 'otra persona'}: tomala para responder.` : null
+            heldByOther
+              ? t('conversations.detail.heldBy', {
+                  name: conversation.assignee?.name ?? t('conversations.detail.someoneElse'),
+                })
+              : null
           }
           sending={send.isPending}
-          error={send.isError ? messageOf(send.error) : null}
+          error={send.isError ? apiErrorMessage(send.error, t('conversations.detail.sendFailed')) : null}
           onSend={(text) =>
             send.mutateAsync(text).then(
               () => true,
@@ -145,10 +149,10 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
       ) : conversation.status === ConversationStatus.CLOSED ||
         conversation.status === ConversationStatus.ARCHIVED ? null : (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted px-[18px] py-3 text-sm text-muted-foreground">
-          <span>El bot está atendiendo</span>
+          <span>{t('conversations.detail.botAttending')}</span>
           <Button size="sm" variant="outline" disabled={take.isPending} onClick={() => take.mutate()}>
             <Hand className="h-3.5 w-3.5" aria-hidden />
-            Tomar y responder
+            {t('conversations.detail.takeAndReply')}
           </Button>
         </div>
       )}

@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import type { TFunction } from 'i18next';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { isMoney } from '@/domain/money';
@@ -13,18 +15,27 @@ import { Input } from '@/ui/components/ui/input';
 import { applyApiError } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 
-const schema = z.object({
-  name: z.string().trim().min(1, 'Ingresá el nombre del plan').max(80, 'Usá hasta 80 caracteres'),
-  monthlyPrice: z.string().trim().refine(isMoney, 'Ingresá un monto como 49.90'),
-  currency: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{3}$/, 'Usá un código de 3 letras, como USD'),
-  description: z.string().trim().max(1000, 'Usá hasta 1000 caracteres'),
-  isActive: z.boolean(),
-});
-type PlanForm = z.infer<typeof schema>;
+function planSchema(t: TFunction) {
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t('plans.nameRequired'))
+      .max(80, t('users.form.maxLength', { count: 80 })),
+    monthlyPrice: z.string().trim().refine(isMoney, t('companies.payments.amountInvalid')),
+    currency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/, t('companies.payments.currencyInvalid')),
+    description: z
+      .string()
+      .trim()
+      .max(1000, t('users.form.maxLength', { count: 1000 })),
+    isActive: z.boolean(),
+  });
+}
+type PlanForm = z.infer<ReturnType<typeof planSchema>>;
 
 const EMPTY: PlanForm = { name: '', monthlyPrice: '', currency: 'USD', description: '', isActive: true };
 
@@ -36,8 +47,10 @@ interface PlanFormDialogProps {
 }
 
 export function PlanFormDialog({ plan, open, onOpenChange }: PlanFormDialogProps) {
+  const { t } = useTranslation();
   const { plans } = useServices();
   const queryClient = useQueryClient();
+  const schema = useMemo(() => planSchema(t), [t]);
   const form = useForm<PlanForm>({ resolver: zodResolver(schema), values: plan ?? EMPTY });
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -54,7 +67,7 @@ export function PlanFormDialog({ plan, open, onOpenChange }: PlanFormDialogProps
       setFormError(
         applyApiError(error, form.setError, {
           fields: ['name', 'monthlyPrice', 'currency', 'description'],
-          conflict: 'Ya existe un plan con ese nombre',
+          conflict: t('plans.nameTaken'),
         }),
       ),
   });
@@ -67,8 +80,8 @@ export function PlanFormDialog({ plan, open, onOpenChange }: PlanFormDialogProps
         if (!next) form.reset();
         onOpenChange(next);
       }}
-      title={plan ? 'Editar plan' : 'Nuevo plan'}
-      description="El precio es informativo: el cobro se hace por fuera de la plataforma."
+      title={plan ? t('plans.editTitle') : t('plans.newTitle')}
+      description={t('plans.formDescription')}
     >
       <form
         noValidate
@@ -76,30 +89,30 @@ export function PlanFormDialog({ plan, open, onOpenChange }: PlanFormDialogProps
         onSubmit={(event) => void form.handleSubmit((v) => save.mutate(v))(event)}
       >
         {formError ? <FormAlert>{formError}</FormAlert> : null}
-        <Field label="Nombre" error={form.formState.errors.name?.message}>
+        <Field label={t('plans.name')} error={form.formState.errors.name?.message}>
           <Input autoComplete="off" autoFocus {...form.register('name')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-          <Field label="Precio mensual" error={form.formState.errors.monthlyPrice?.message}>
+          <Field label={t('plans.monthlyPrice')} error={form.formState.errors.monthlyPrice?.message}>
             <Input inputMode="decimal" autoComplete="off" {...form.register('monthlyPrice')} />
           </Field>
-          <Field label="Moneda" error={form.formState.errors.currency?.message}>
+          <Field label={t('companies.payments.currency')} error={form.formState.errors.currency?.message}>
             <Input autoComplete="off" maxLength={3} {...form.register('currency')} />
           </Field>
         </div>
-        <Field label="Descripción" error={form.formState.errors.description?.message}>
+        <Field label={t('plans.planDescription')} error={form.formState.errors.description?.message}>
           <Input autoComplete="off" {...form.register('description')} />
         </Field>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" {...form.register('isActive')} />
-          Activo (se puede asignar a empresas)
+          {t('plans.activeHint')}
         </label>
         <DialogActions>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Guardando…' : plan ? 'Guardar' : 'Crear plan'}
+            {save.isPending ? t('common.saving') : plan ? t('common.save') : t('plans.create')}
           </Button>
         </DialogActions>
       </form>

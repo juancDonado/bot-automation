@@ -172,7 +172,7 @@ describe('users', () => {
     await app.user.type(form.getByLabelText('Email'), 'carla@casanebula.com');
     await app.user.click(form.getByRole('button', { name: 'Crear usuario' }));
 
-    expect(await form.findByText('Elegí la empresa')).toBeInTheDocument();
+    expect(await form.findByText('Elige la empresa')).toBeInTheDocument();
   });
 
   it('deactivates another user, but never offers it on your own row', async () => {

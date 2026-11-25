@@ -10,13 +10,6 @@ export enum SubscriptionStatus {
   EXPIRED = 'EXPIRED',
 }
 
-export const SUBSCRIPTION_STATUS_LABEL: Readonly<Record<SubscriptionStatus, string>> = {
-  [SubscriptionStatus.ACTIVE]: 'Al día',
-  [SubscriptionStatus.EXPIRING]: 'Por vencer',
-  [SubscriptionStatus.GRACE]: 'En gracia',
-  [SubscriptionStatus.EXPIRED]: 'Vencida',
-};
-
 export interface SubscriptionSummary {
   readonly planName: string;
   readonly expiresAt: Date;
@@ -27,7 +20,10 @@ export interface SubscriptionSummary {
 
 export interface SubscriptionBanner {
   readonly tone: 'warning' | 'danger';
-  readonly message: string;
+  /** `expiring`: the subscription ends on `date`; `suspending`: the service is turned off on `date`. */
+  readonly kind: 'expiring' | 'suspending';
+  /** The day, already as text (dd/mm/yyyy). */
+  readonly date: string;
 }
 
 /**
@@ -38,10 +34,10 @@ export function subscriptionBanner(user: SessionUser, summary: SubscriptionSumma
   if (!summary || user.tenantId === null || !can(user, 'subscription.read')) return null;
   switch (summary.status) {
     case SubscriptionStatus.EXPIRING:
-      return { tone: 'warning', message: `Tu suscripción vence el ${formatUtcDay(summary.expiresAt)}` };
+      return { tone: 'warning', kind: 'expiring', date: formatUtcDay(summary.expiresAt) };
     case SubscriptionStatus.GRACE:
     case SubscriptionStatus.EXPIRED:
-      return { tone: 'danger', message: `Tu servicio se suspenderá el ${formatUtcDay(summary.suspendsAt)}` };
+      return { tone: 'danger', kind: 'suspending', date: formatUtcDay(summary.suspendsAt) };
     case SubscriptionStatus.ACTIVE:
       return null;
   }

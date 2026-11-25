@@ -21,5 +21,8 @@ export function createAuthApi(client: ApiClient): AuthPort {
       const body = { currentPassword, newPassword };
       return (await client.post('/portal/auth/change-password', sessionEnvelopeSchema, body)).user;
     },
+    async setLanguage(locale) {
+      return (await client.patch('/portal/auth/me', sessionEnvelopeSchema, { locale })).user;
+    },
   };
 }

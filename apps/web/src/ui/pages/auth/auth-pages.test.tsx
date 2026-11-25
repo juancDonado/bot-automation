@@ -78,7 +78,7 @@ describe('login', () => {
 
     await fillLogin(app);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Demasiados intentos, esperá unos minutos');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Demasiados intentos, espera unos minutos');
   });
 
   it('does not call the API with an empty form', async () => {
@@ -86,7 +86,7 @@ describe('login', () => {
 
     await app.user.click(await screen.findByRole('button', { name: 'Ingresar' }));
 
-    expect(await screen.findByText('Ingresá tu email')).toBeInTheDocument();
+    expect(await screen.findByText('Ingresa tu email')).toBeInTheDocument();
   });
 });
 
@@ -96,7 +96,7 @@ describe('change password', () => {
   async function fill(app: ReturnType<typeof renderApp>, current: string, next: string, repeat = next) {
     await app.user.type(await screen.findByLabelText('Contraseña actual'), current);
     await app.user.type(screen.getByLabelText('Contraseña nueva'), next);
-    await app.user.type(screen.getByLabelText('Repetí la contraseña nueva'), repeat);
+    await app.user.type(screen.getByLabelText('Repite la contraseña nueva'), repeat);
     await app.user.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
   }
 
@@ -124,7 +124,7 @@ describe('change password', () => {
 
     await fill(app, 'Tmp0123456789abc', 'corta', 'distinta');
 
-    expect(await screen.findByText('Usá al menos 12 caracteres')).toBeInTheDocument();
+    expect(await screen.findByText('Usa al menos 12 caracteres')).toBeInTheDocument();
     expect(screen.getByText('Las contraseñas no coinciden')).toBeInTheDocument();
   });
 

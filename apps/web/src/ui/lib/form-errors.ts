@@ -1,7 +1,21 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { ApiError } from '@/application/errors';
+import { i18n } from '@/ui/i18n/i18n';
 
-export const GENERIC_SAVE_ERROR = 'No se pudo guardar, probá de nuevo';
+/**
+ * What to say when a request failed: the API's own message when it sent one, the server being
+ * unreachable, or `fallback`.
+ */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return fallback;
+  if (error.code === 'NETWORK') return i18n.t('common.networkError');
+  return error.message || fallback;
+}
+
+/** "Couldn't save, try again", in the language on screen. */
+export function genericSaveError(): string {
+  return i18n.t('common.saveFailed');
+}
 
 interface ApplyOptions<T extends FieldValues> {
   /** Fields of the form the API may complain about; other field errors go to the general message. */
@@ -20,10 +34,10 @@ export function applyApiError<T extends FieldValues>(
   setError: UseFormSetError<T>,
   options: ApplyOptions<T> = {},
 ): string | null {
-  if (!(error instanceof ApiError)) return GENERIC_SAVE_ERROR;
-  if (error.code === 'NETWORK') return error.message;
+  if (!(error instanceof ApiError)) return genericSaveError();
+  if (error.code === 'NETWORK') return i18n.t('common.networkError');
   if (error.status === 409) return options.conflict ?? error.message;
-  if (error.status !== 400) return GENERIC_SAVE_ERROR;
+  if (error.status !== 400) return genericSaveError();
 
   const known = new Set<string>(options.fields ?? []);
   const unplaced: string[] = [];

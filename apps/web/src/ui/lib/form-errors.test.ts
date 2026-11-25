@@ -48,7 +48,7 @@ describe('applyApiError', () => {
   it.each([new ApiError(500, 'boom'), new ApiError(403, 'Forbidden'), new Error('bug')])(
     'falls back to a generic message for anything else',
     (error) => {
-      expect(applyApiError(error, setError)).toBe('No se pudo guardar, probá de nuevo');
+      expect(applyApiError(error, setError)).toBe('No se pudo guardar, intenta de nuevo');
     },
   );
 });
