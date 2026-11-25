@@ -22,6 +22,8 @@ function extractTextContent(content: MessageContent): string {
       return content.label ?? `[location: ${content.latitude}, ${content.longitude}]`;
     case 'INTERACTIVE':
       return content.title;
+    case 'TEMPLATE':
+      return content.text;
     case 'UNSUPPORTED':
       return `[unsupported message: ${content.rawType}]`;
     default:

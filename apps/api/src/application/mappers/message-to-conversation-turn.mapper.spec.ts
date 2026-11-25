@@ -22,6 +22,21 @@ describe('toConversationTurn', () => {
     });
   });
 
+  it('gives the AI the text a template sent', () => {
+    const template = {
+      type: 'TEMPLATE',
+      name: 'retomar',
+      language: 'es_CO',
+      parameters: {},
+      text: 'Hola Ana',
+    } as const;
+
+    expect(toConversationTurn(message(template, MessageDirection.OUTBOUND))).toEqual({
+      role: 'ASSISTANT',
+      content: 'Hola Ana',
+    });
+  });
+
   it('gives the AI the caption of an attachment, or says what kind it is', () => {
     const image = { type: 'IMAGE', mediaUrl: 'https://cdn/x', mimeType: 'image/jpeg' } as const;
 

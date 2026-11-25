@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   AssignmentEventType,
+  ChannelType,
   type Clock,
   type Conversation,
   type ConversationAssignmentEventRepositoryPort,
@@ -9,7 +10,9 @@ import {
   ConversationStatus,
   type NormalizedMessage,
   type PortalConversationQueryPort,
+  renderTemplate,
   systemClock,
+  type WhatsAppTemplatePort,
 } from '../../../domain';
 import {
   ConversationAssignedToOtherError,
@@ -19,13 +22,21 @@ import {
   ReplyWindowClosedError,
 } from '../../errors/application.error';
 import {
+  ReplyWindowOpenError,
+  TemplateNotAvailableError,
+  TemplateParamsMissingError,
+  TemplatesWhatsAppOnlyError,
+} from '../../errors/portal.errors';
+import {
   CLOCK,
   CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT,
   CONVERSATION_REPOSITORY_PORT,
   PORTAL_CONVERSATION_QUERY_PORT,
+  WHATSAPP_TEMPLATE_PORT,
 } from '../../ports/injection-tokens';
 import { ReplySenderService } from '../../services/reply-sender.service';
 import { ResolveTenantContextUseCase } from '../resolve-tenant-context/resolve-tenant-context.use-case';
+import { approvedTemplates } from '../whatsapp-templates/approved-templates';
 
 /** Who acts from the portal (the session user). */
 export interface InboxActor {
@@ -34,6 +45,13 @@ export interface InboxActor {
 }
 
 const CLOSED_STATUSES: readonly ConversationStatus[] = [ConversationStatus.CLOSED, ConversationStatus.ARCHIVED];
+
+/** The template a person chose, with the value of each variable (`{ '1': 'Ana' }`). */
+export interface TemplateChoice {
+  readonly name: string;
+  readonly language: string;
+  readonly parameters: Readonly<Record<string, string>>;
+}
 
 /**
  * The portal's human inbox: a person of the company takes a conversation
@@ -50,6 +68,7 @@ export class PortalInboxUseCase {
     @Inject(CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT)
     private readonly events: ConversationAssignmentEventRepositoryPort,
     @Inject(PORTAL_CONVERSATION_QUERY_PORT) private readonly query: PortalConversationQueryPort,
+    @Inject(WHATSAPP_TEMPLATE_PORT) private readonly templates: WhatsAppTemplatePort,
     @Optional() @Inject(CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
@@ -76,6 +95,56 @@ export class PortalInboxUseCase {
     }
     const tenantContext = await this.resolveTenantContext.execute(tenantId, conversation.channel);
     return this.replySender.send(tenantContext, conversation, text.trim(), undefined, actor);
+  }
+
+  /**
+   * Retakes a WhatsApp conversation whose 24 h window is over with a template Meta approved: the
+   * actor takes it (a closed one is reopened) and the template goes in their name, values in place.
+   */
+  async sendTemplate(
+    tenantId: string,
+    conversationId: string,
+    actor: InboxActor,
+    choice: TemplateChoice,
+  ): Promise<NormalizedMessage> {
+    let conversation = await this.findOwned(tenantId, conversationId);
+    if (conversation.channel !== ChannelType.WHATSAPP) throw new TemplatesWhatsAppOnlyError();
+    if (conversation.status === ConversationStatus.ARCHIVED) throw new ConversationClosedError();
+    const current = await this.detail(tenantId, conversationId);
+    if (current.replyWindowEndsAt !== null && this.clock() < current.replyWindowEndsAt) {
+      throw new ReplyWindowOpenError();
+    }
+    if (
+      conversation.isAwaitingHuman &&
+      conversation.assignedUserId !== null &&
+      !conversation.isAssignedTo(actor.userId)
+    ) {
+      throw new ConversationAssignedToOtherError(current.summary.assignee?.name ?? null);
+    }
+
+    const tenantContext = await this.resolveTenantContext.execute(tenantId, conversation.channel);
+    const template = (await approvedTemplates(this.templates, tenantContext.credentials)).find(
+      (candidate) => candidate.name === choice.name && candidate.language === choice.language,
+    );
+    if (!template?.supported) throw new TemplateNotAvailableError(choice.name);
+    const parameters = Object.fromEntries(
+      template.variables.map((variable) => [variable, choice.parameters[variable]?.trim() ?? '']),
+    );
+    const missing = template.variables.filter((variable) => parameters[variable] === '');
+    if (missing.length > 0) throw new TemplateParamsMissingError(missing);
+
+    if (conversation.status === ConversationStatus.CLOSED) {
+      conversation = conversation.transitionTo(ConversationStatus.OPEN);
+    }
+    conversation = await this.assign(conversation, actor);
+    const content = {
+      type: 'TEMPLATE' as const,
+      name: template.name,
+      language: template.language,
+      parameters,
+      text: renderTemplate(template, parameters),
+    };
+    return this.replySender.send(tenantContext, conversation, content, undefined, actor);
   }
 
   async release(tenantId: string, conversationId: string, actor: InboxActor): Promise<ConversationDetail> {

@@ -1,4 +1,4 @@
-import { ChannelType, MessageDirection, type TenantChannelContext } from '../../../domain';
+import { ChannelDeliveryError, ChannelType, MessageDirection, type TenantChannelContext } from '../../../domain';
 import { InstagramChannelAdapter } from './instagram-channel.adapter';
 import { toDomainMessageContent } from './instagram-content.mapper';
 import type { InstagramMessagingEvent } from './instagram-webhook-payload.type';
@@ -86,5 +86,27 @@ describe('InstagramChannelAdapter.normalizeInbound', () => {
     const payload = { entry: [{ messaging: [{ ...echo, message: { ...echo.message, is_echo: true } }] }] };
 
     await expect(adapter.normalizeInbound(payload, CONTEXT)).resolves.toEqual([]);
+  });
+});
+
+describe('InstagramChannelAdapter.sendOutbound', () => {
+  it('refuses a WhatsApp template without calling Meta: Instagram has none', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    const adapter = new InstagramChannelAdapter();
+
+    await expect(
+      adapter.sendOutbound(
+        {
+          tenantId: 'tenant_1',
+          channel: ChannelType.INSTAGRAM,
+          externalConversationId: 'ig_user_1',
+          recipient: { externalId: 'ig_user_1' },
+          content: { type: 'TEMPLATE', name: 'retomar', language: 'es_CO', parameters: {}, text: 'Hola' },
+        },
+        CONTEXT,
+      ),
+    ).rejects.toMatchObject(new ChannelDeliveryError('Instagram has no message templates.', false));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });

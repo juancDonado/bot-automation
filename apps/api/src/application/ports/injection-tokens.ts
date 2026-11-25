@@ -36,6 +36,7 @@ export const PORTAL_METRICS_QUERY_PORT = Symbol('PORTAL_METRICS_QUERY_PORT');
 /** Admin portal: channel credentials. PUBLIC_API_BASE_URL is the string webhooks are reached at. */
 export const CHANNEL_CONFIG_REPOSITORY_PORT = Symbol('CHANNEL_CONFIG_REPOSITORY_PORT');
 export const CHANNEL_CONNECTION_TESTER_PORT = Symbol('CHANNEL_CONNECTION_TESTER_PORT');
+export const WHATSAPP_TEMPLATE_PORT = Symbol('WHATSAPP_TEMPLATE_PORT');
 export const PUBLIC_API_BASE_URL = Symbol('PUBLIC_API_BASE_URL');
 
 /** Admin portal: companies. */

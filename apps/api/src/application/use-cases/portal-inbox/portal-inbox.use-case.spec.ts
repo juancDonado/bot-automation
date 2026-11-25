@@ -2,8 +2,10 @@ import type {
   ConversationAssignmentEventRepositoryPort,
   ConversationDetail,
   ConversationRepositoryPort,
+  MessageTemplate,
   PortalConversationQueryPort,
   TenantChannelContext,
+  WhatsAppTemplatePort,
 } from '../../../domain';
 import { AssignmentEventType, ChannelType, Conversation, ConversationStatus } from '../../../domain';
 import {
@@ -13,6 +15,12 @@ import {
   ConversationNotWithHumanError,
   ReplyWindowClosedError,
 } from '../../errors/application.error';
+import {
+  ReplyWindowOpenError,
+  TemplateNotAvailableError,
+  TemplatesNotConfiguredError,
+  TemplatesWhatsAppOnlyError,
+} from '../../errors/portal.errors';
 import type { ReplySenderService } from '../../services/reply-sender.service';
 import type { ResolveTenantContextUseCase } from '../resolve-tenant-context/resolve-tenant-context.use-case';
 import { PortalInboxUseCase } from './portal-inbox.use-case';
@@ -22,7 +30,22 @@ const NOW = new Date('2026-11-21T12:00:00Z');
 const HOUR = 60 * 60 * 1000;
 const ANA = { userId: 'u_ana', name: 'Ana' };
 const JUAN = { userId: 'u_juan', name: 'Juan' };
-const CONTEXT = { tenantId: TENANT, channel: ChannelType.WHATSAPP } as TenantChannelContext;
+const CONTEXT = {
+  tenantId: TENANT,
+  channel: ChannelType.WHATSAPP,
+  credentials: { businessAccountId: 'waba_1', accessToken: 'token' },
+} as unknown as TenantChannelContext;
+const TEMPLATE: MessageTemplate = {
+  name: 'retomar',
+  language: 'es_CO',
+  category: 'UTILITY',
+  header: null,
+  body: 'Hola {{1}}, ¿seguimos?',
+  footer: null,
+  buttons: [],
+  variables: ['1'],
+  supported: true,
+};
 
 function conversation(status: ConversationStatus, assignee: string | null = null, tenantId = TENANT): Conversation {
   const base = Conversation.create({
@@ -64,6 +87,8 @@ describe('PortalInboxUseCase', () => {
   let events: jest.Mocked<ConversationAssignmentEventRepositoryPort>;
   let query: jest.Mocked<PortalConversationQueryPort>;
   let send: jest.Mock;
+  let templates: jest.Mocked<WhatsAppTemplatePort>;
+  let resolveTenantContext: { execute: jest.Mock };
   let useCase: PortalInboxUseCase;
 
   beforeEach(() => {
@@ -84,10 +109,17 @@ describe('PortalInboxUseCase', () => {
     };
     send = jest.fn().mockResolvedValue({ id: 'm1' });
     const replySender = { send } as unknown as ReplySenderService;
-    const resolveTenantContext = {
-      execute: jest.fn().mockResolvedValue(CONTEXT),
-    } as unknown as ResolveTenantContextUseCase;
-    useCase = new PortalInboxUseCase(resolveTenantContext, replySender, conversations, events, query, () => NOW);
+    resolveTenantContext = { execute: jest.fn().mockResolvedValue(CONTEXT) };
+    templates = { listApproved: jest.fn().mockResolvedValue([TEMPLATE]) };
+    useCase = new PortalInboxUseCase(
+      resolveTenantContext as unknown as ResolveTenantContextUseCase,
+      replySender,
+      conversations,
+      events,
+      query,
+      templates,
+      () => NOW,
+    );
   });
 
   describe('take', () => {
@@ -158,6 +190,130 @@ describe('PortalInboxUseCase', () => {
       conversations.findById.mockResolvedValue(conversation(ConversationStatus.OPEN, null, 'tenant_2'));
 
       await expect(useCase.take(TENANT, 'conv_1', ANA)).rejects.toThrow(ConversationNotFoundError);
+    });
+  });
+
+  describe('sendTemplate', () => {
+    const CHOICE = { name: 'retomar', language: 'es_CO', parameters: { 1: ' Laura ' } };
+    const closedWindow = () => query.detail.mockResolvedValue(detail(new Date(NOW.getTime() - HOUR)));
+
+    beforeEach(closedWindow);
+
+    it('retakes a conversation the bot had: the template goes in my name with its text filled in', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.OPEN));
+
+      await useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE);
+
+      const [saved] = conversations.assignIfUnchanged.mock.calls[0];
+      expect(saved.assignedUserId).toBe('u_ana');
+      expect(saved.status).toBe(ConversationStatus.WAITING_HUMAN);
+      expect(templates.listApproved).toHaveBeenCalledWith(CONTEXT.credentials);
+      expect(send).toHaveBeenCalledWith(
+        CONTEXT,
+        expect.any(Conversation),
+        {
+          type: 'TEMPLATE',
+          name: 'retomar',
+          language: 'es_CO',
+          parameters: { 1: 'Laura' },
+          text: 'Hola Laura, ¿seguimos?',
+        },
+        undefined,
+        ANA,
+      );
+    });
+
+    it('reopens a closed conversation', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.CLOSED));
+
+      await useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE);
+
+      const [saved] = conversations.assignIfUnchanged.mock.calls[0];
+      expect(saved.status).toBe(ConversationStatus.WAITING_HUMAN);
+      expect(send).toHaveBeenCalled();
+    });
+
+    it('works for a customer who never wrote', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.OPEN));
+      query.detail.mockResolvedValue(detail(null));
+
+      await useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE);
+
+      expect(send).toHaveBeenCalled();
+    });
+
+    it('is not needed while the 24 h window is open', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.WAITING_HUMAN, 'u_ana'));
+      query.detail.mockResolvedValue(detail(new Date(NOW.getTime() + HOUR)));
+
+      await expect(useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE)).rejects.toThrow(ReplyWindowOpenError);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('is only for WhatsApp', async () => {
+      conversations.findById.mockResolvedValue(
+        Conversation.create({
+          id: 'conv_1',
+          tenantId: TENANT,
+          channel: ChannelType.INSTAGRAM,
+          externalConversationId: 'ig_1',
+          contact: { externalId: 'ig_1', displayName: 'Laura' },
+          status: ConversationStatus.OPEN,
+          lastMessageAt: NOW,
+        }),
+      );
+
+      await expect(useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE)).rejects.toThrow(TemplatesWhatsAppOnlyError);
+    });
+
+    it('cannot reopen an archived conversation', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.ARCHIVED));
+
+      await expect(useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE)).rejects.toThrow(ConversationClosedError);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('cannot write in a conversation someone else holds', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.WAITING_HUMAN, 'u_ana'));
+      query.detail.mockResolvedValue(detail(new Date(NOW.getTime() - HOUR), { id: 'u_ana', name: 'Ana' }));
+
+      await expect(useCase.sendTemplate(TENANT, 'conv_1', JUAN, CHOICE)).rejects.toThrow(
+        new ConversationAssignedToOtherError('Ana'),
+      );
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a name Meta does not have approved', { ...CHOICE, name: 'otra' }],
+      ['another language', { ...CHOICE, language: 'en_US' }],
+    ])('refuses %s', async (_label, choice) => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.OPEN));
+
+      await expect(useCase.sendTemplate(TENANT, 'conv_1', ANA, choice)).rejects.toThrow(TemplateNotAvailableError);
+    });
+
+    it('refuses a template the portal cannot send yet', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.OPEN));
+      templates.listApproved.mockResolvedValue([{ ...TEMPLATE, supported: false }]);
+
+      await expect(useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE)).rejects.toThrow(TemplateNotAvailableError);
+    });
+
+    it('asks for every variable, a blank one included', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.OPEN));
+
+      await expect(
+        useCase.sendTemplate(TENANT, 'conv_1', ANA, { ...CHOICE, parameters: { 1: '   ' } }),
+      ).rejects.toMatchObject({ code: 'TEMPLATE_PARAMS_MISSING', params: { variables: '1' } });
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('needs the business account id of the channel', async () => {
+      conversations.findById.mockResolvedValue(conversation(ConversationStatus.OPEN));
+      resolveTenantContext.execute.mockResolvedValue({ ...CONTEXT, credentials: {} });
+
+      await expect(useCase.sendTemplate(TENANT, 'conv_1', ANA, CHOICE)).rejects.toThrow(TemplatesNotConfiguredError);
+      expect(templates.listApproved).not.toHaveBeenCalled();
     });
   });
 

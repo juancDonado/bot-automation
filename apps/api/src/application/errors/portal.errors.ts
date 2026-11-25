@@ -101,3 +101,46 @@ export class ReplySuggestionFailedError extends ApplicationError {
     super(cause, `Could not suggest a reply (${cause}).`);
   }
 }
+
+/** WhatsApp templates need the business account id (WABA) of the channel, saved before they existed. */
+export class TemplatesNotConfiguredError extends ApplicationError {
+  constructor() {
+    super('TEMPLATES_NOT_CONFIGURED', 'The WhatsApp channel has no business account id: templates cannot be read.');
+  }
+}
+
+/** Meta could not give the templates (outage, revoked token…). */
+export class TemplatesUnavailableError extends ApplicationError {
+  constructor() {
+    super('TEMPLATES_UNAVAILABLE', 'Meta did not return the WhatsApp templates.');
+  }
+}
+
+/** The template is no longer approved in that language, or the portal cannot send it yet. */
+export class TemplateNotAvailableError extends ApplicationError {
+  constructor(name: string) {
+    super('TEMPLATE_NOT_AVAILABLE', `Template "${name}" cannot be sent.`, { name });
+  }
+}
+
+export class TemplateParamsMissingError extends ApplicationError {
+  constructor(variables: readonly string[]) {
+    super('TEMPLATE_PARAMS_MISSING', `Missing template values: ${variables.join(', ')}.`, {
+      variables: variables.join(', '),
+    });
+  }
+}
+
+/** Inside the 24 h window a person just writes: a template would cost for nothing. */
+export class ReplyWindowOpenError extends ApplicationError {
+  constructor() {
+    super('REPLY_WINDOW_OPEN', 'The 24 h window is open: write a normal message.');
+  }
+}
+
+/** Message templates exist only on WhatsApp. */
+export class TemplatesWhatsAppOnlyError extends ApplicationError {
+  constructor() {
+    super('TEMPLATES_WHATSAPP_ONLY', 'Message templates exist only on WhatsApp.');
+  }
+}

@@ -32,12 +32,13 @@ describe('SaveChannelUseCase', () => {
 
   it('generates the verify token of a new channel and shows the webhook to paste in Meta', async () => {
     const view = await useCase.execute('tenant_1', ChannelType.WHATSAPP, {
-      publicFields: { phoneNumberId: '123' },
+      publicFields: { phoneNumberId: '123', businessAccountId: 'waba_1' },
       secrets: { accessToken: TOKEN, appSecret: 'app-secret-abcd' },
     });
 
     expect(configs.rows.get('tenant_1:WHATSAPP')?.credentials).toEqual({
       phoneNumberId: '123',
+      businessAccountId: 'waba_1',
       accessToken: TOKEN,
       appSecret: 'app-secret-abcd',
       verifyToken: 'generated-verify-token',
@@ -46,7 +47,7 @@ describe('SaveChannelUseCase', () => {
       channel: ChannelType.WHATSAPP,
       isConfigured: true,
       isActive: true,
-      publicFields: { phoneNumberId: '123' },
+      publicFields: { phoneNumberId: '123', businessAccountId: 'waba_1' },
       webhook: { callbackUrl: `${BASE_URL}/webhooks/whatsapp/tenant_1`, verifyToken: 'generated-verify-token' },
     });
   });
@@ -55,7 +56,13 @@ describe('SaveChannelUseCase', () => {
     configs.seed('tenant_1', {
       channel: ChannelType.WHATSAPP,
       isActive: false,
-      credentials: { phoneNumberId: '123', accessToken: TOKEN, appSecret: 'app-secret-abcd', verifyToken: 'vt' },
+      credentials: {
+        phoneNumberId: '123',
+        businessAccountId: 'waba_1',
+        accessToken: TOKEN,
+        appSecret: 'app-secret-abcd',
+        verifyToken: 'vt',
+      },
     });
 
     const view = await useCase.execute('tenant_1', ChannelType.WHATSAPP, {
@@ -65,6 +72,7 @@ describe('SaveChannelUseCase', () => {
 
     expect(configs.rows.get('tenant_1:WHATSAPP')?.credentials).toEqual({
       phoneNumberId: '456',
+      businessAccountId: 'waba_1',
       accessToken: TOKEN,
       appSecret: 'app-secret-abcd',
       verifyToken: 'vt',
@@ -72,9 +80,21 @@ describe('SaveChannelUseCase', () => {
     expect(view.isActive).toBe(false);
   });
 
+  it('asks a channel saved before templates existed for its business account id', async () => {
+    configs.seed('tenant_1', {
+      channel: ChannelType.WHATSAPP,
+      isActive: true,
+      credentials: { phoneNumberId: '123', accessToken: TOKEN, appSecret: 'app-secret-abcd', verifyToken: 'vt' },
+    });
+
+    await expect(
+      useCase.execute('tenant_1', ChannelType.WHATSAPP, { publicFields: { phoneNumberId: '123' }, secrets: {} }),
+    ).rejects.toMatchObject({ code: 'CHANNEL_CREDENTIALS_MISSING', params: { fields: 'businessAccountId' } });
+  });
+
   it('never returns a secret in clear, only masked', async () => {
     const view = await useCase.execute('tenant_1', ChannelType.WHATSAPP, {
-      publicFields: { phoneNumberId: '123' },
+      publicFields: { phoneNumberId: '123', businessAccountId: 'waba_1' },
       secrets: { accessToken: TOKEN, appSecret: 'app-secret-abcd' },
     });
 
