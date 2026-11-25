@@ -7,7 +7,7 @@
     "postinstall": "prisma generate",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
-    "start:dev": "tsc -p tsconfig.build.json -w",
+    "dev": "node scripts/dev/watch.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prisma:validate": "prisma validate",
     "prisma:generate": "prisma generate",

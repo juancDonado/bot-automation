@@ -32,7 +32,7 @@ docs/
 ```bash
 pnpm install                       # una vez, desde la raíz (instala las dos apps)
 cp apps/api/.env.example apps/api/.env   # y completalo (ver apps/api/README.md)
-pnpm dev:api                       # compila y levanta el backend (PORT del .env, ej. 3010)
+pnpm dev:api                       # backend en modo desarrollo: se reinicia solo con cada cambio que compila
 pnpm dev:web                       # en otra terminal: el portal en http://localhost:5173
 ```
 
@@ -46,7 +46,7 @@ El primer administrador del portal se crea con `pnpm admin:create` dentro de `ap
 
 | Script | Qué hace |
 |---|---|
-| `pnpm dev:api` / `pnpm dev:web` | Levanta el backend / el portal. |
+| `pnpm dev:api` / `pnpm dev:web` | Levanta el backend / el portal en modo desarrollo. El backend recompila y se reinicia con cada cambio que compila; si no compila, sigue la versión anterior y se ven los errores. |
 | `pnpm build` | Build de las dos apps. |
 | `pnpm typecheck` / `lint` / `format:check` / `test` | Corre ese script en las dos apps. |
 
