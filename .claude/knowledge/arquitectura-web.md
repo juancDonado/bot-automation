@@ -96,6 +96,11 @@ src/
   (`?tab=`, validada en `validateSearch`), como Configuración del bot. Las pestañas desmontan su
   contenido: el estado que debe sobrevivir (un borrador) vive en la página. En celular se apila y
   scrollea normal.
+- **Ancho**: el `<main>` centra las pantallas en `max-w-7xl`. Una pantalla de trabajo de varias
+  columnas (la bandeja de Conversaciones) usa todo el ancho declarando `staticData: { fullWidth: true }`
+  en su ruta (tipado en `router.tsx`); el layout lo lee con `useRouterState`.
+- **Foco al alternar**: un botón que se reemplaza al hacer clic (abrir/plegar un panel) pasa el foco
+  al botón que lo reemplaza, solo cuando lo hizo el usuario (nunca al montar).
 
 ## Estilo de código
 

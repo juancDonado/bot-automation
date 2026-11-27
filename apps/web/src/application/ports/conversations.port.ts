@@ -7,6 +7,7 @@ import type {
   TimelineItem,
 } from '@/domain/conversation';
 import type { TemplateChoice } from '@/domain/message-template';
+import type { ConversationTag } from '@/domain/tag';
 
 export interface ConversationPage {
   readonly items: readonly ConversationSummary[];
@@ -35,6 +36,8 @@ export interface ConversationsPort {
   reply(tenantId: string, conversationId: string, text: string): Promise<TimelineItem>;
   /** Gives it back to the bot. */
   release(tenantId: string, conversationId: string): Promise<ConversationDetail>;
+  /** Replaces the tags the conversation carries; answers them by name. */
+  setTags(tenantId: string, conversationId: string, tagIds: readonly string[]): Promise<readonly ConversationTag[]>;
   /** Retakes a WhatsApp conversation whose 24 h window is over with an approved template, in my name. */
   sendTemplate(tenantId: string, conversationId: string, choice: TemplateChoice): Promise<TimelineItem>;
   /** A fresh AI summary (one from the last minute is returned as is). */

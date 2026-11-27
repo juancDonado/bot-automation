@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ConversationStatus, describeMessage, type TimelineItem } from '@/domain/conversation';
 import { channelSchema, isoDate } from './common.schema';
+import { tagSchema } from './tag.schema';
 
 export const conversationSummarySchema = z.object({
   id: z.string(),
@@ -12,6 +13,8 @@ export const conversationSummarySchema = z.object({
   hasLead: z.boolean(),
   hasHandoff: z.boolean(),
   assignee: z.object({ id: z.string(), name: z.string() }).nullable(),
+  // Older API: no tags.
+  tags: z.array(tagSchema).default([]),
 });
 
 export const conversationCountsSchema = z.object({

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-const PREFERENCE_KEY = 'inbox-contact-panel';
+// New key: the panel grew into the conversation details, so it starts open for everyone again.
+const PREFERENCE_KEY = 'inbox-details-panel';
 
 function readOpen(): boolean {
   try {
@@ -10,8 +11,8 @@ function readOpen(): boolean {
   }
 }
 
-/** Whether the contact column next to the chat is open; remembered per browser. */
-export function useContactPanelOpen(): readonly [boolean, () => void] {
+/** Whether the details column next to the chat is open (it starts open); remembered per browser. */
+export function useDetailsPanelOpen(): readonly [boolean, () => void] {
   const [open, setOpen] = useState(readOpen);
   const toggle = () =>
     setOpen((current) => {

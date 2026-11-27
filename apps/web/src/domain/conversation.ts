@@ -1,4 +1,5 @@
 import type { Channel } from './channel';
+import type { ConversationTag } from './tag';
 
 /** Same values as the backend's ConversationStatus. */
 export enum ConversationStatus {
@@ -30,6 +31,8 @@ export interface ConversationSummary {
   readonly hasHandoff: boolean;
   /** Person attending it from the portal; null when nobody. */
   readonly assignee: { readonly id: string; readonly name: string } | null;
+  /** The company's tags it carries, by name. */
+  readonly tags: readonly ConversationTag[];
 }
 
 /** Human inbox views: everything, waiting for a person with nobody on it, or mine. */
@@ -73,6 +76,8 @@ export interface ConversationFilter {
   readonly status?: ConversationStatus;
   readonly channel?: Channel;
   readonly onlyLeads?: boolean;
+  /** Only conversations carrying this tag. */
+  readonly tagId?: string;
   readonly view?: ConversationView;
   /** By last activity; newest first unless 'oldest'. */
   readonly sort?: ConversationSort;

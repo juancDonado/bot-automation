@@ -4,9 +4,11 @@ import {
   ADMIN,
   CONTACT_PROFILE,
   OWNER,
+  AGENT,
   contactProfileIs,
   conversationCountsAre,
   signedInAs,
+  tagsAre,
   tenantsAre,
 } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
@@ -180,7 +182,7 @@ describe('conversations', () => {
     expect(app.href()).toBe('/t/tenant_1/conversations/conv_1');
   });
 
-  it('shows who the customer is next to the chat, with the data of their lead', async () => {
+  it('shows who the customer is next to the chat, with the data of their lead, open from the start', async () => {
     signedInAs(OWNER);
     conversationsAre('tenant_1', { first: { conversations: [LAURA], nextCursor: null } });
     server.use(
@@ -203,22 +205,25 @@ describe('conversations', () => {
     );
     const app = renderApp('/t/tenant_1/conversations/conv_1');
 
-    const panel = within(await screen.findByRole('complementary', { name: 'Datos del contacto' }));
+    const panel = within(await screen.findByRole('complementary', { name: 'Detalles de la conversación' }));
     expect(await panel.findByText('5219933333333')).toBeInTheDocument();
     expect(panel.getByText('WhatsApp')).toBeInTheDocument();
     expect(panel.getByText('Mensajes del cliente').nextSibling).toHaveTextContent('4');
     expect(panel.getByText('presupuesto').nextSibling).toHaveTextContent('1200');
 
     // It folds away to give the chat more room, and the choice is remembered.
-    await app.user.click(screen.getByRole('button', { name: 'Ocultar contacto' }));
-    expect(screen.queryByRole('complementary', { name: 'Datos del contacto' })).not.toBeInTheDocument();
-    expect(localStorage.getItem('inbox-contact-panel')).toBe('closed');
-    await app.user.click(screen.getByRole('button', { name: 'Mostrar contacto' }));
-    expect(await screen.findByRole('complementary', { name: 'Datos del contacto' })).toBeInTheDocument();
+    await app.user.click(screen.getByRole('button', { name: 'Ocultar detalles' }));
+    expect(screen.queryByRole('complementary', { name: 'Detalles de la conversación' })).not.toBeInTheDocument();
+    expect(localStorage.getItem('inbox-details-panel')).toBe('closed');
+    // Focus follows the toggle that replaces the one clicked.
+    expect(screen.getByRole('button', { name: 'Mostrar detalles' })).toHaveFocus();
+    await app.user.click(screen.getByRole('button', { name: 'Mostrar detalles' }));
+    expect(await screen.findByRole('complementary', { name: 'Detalles de la conversación' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ocultar detalles' })).toHaveFocus();
 
-    // Below 1280 px the same data opens from the chat header.
-    await app.user.click(screen.getByRole('button', { name: 'Contacto' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Contacto' }));
+    // Below 1280 px the same details open from the chat header.
+    await app.user.click(screen.getByRole('button', { name: 'Detalles' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Detalles' }));
     expect(await dialog.findByText('presupuesto')).toBeInTheDocument();
   });
 
@@ -775,5 +780,128 @@ describe('AI summary', () => {
 
     expect(await screen.findByText('El motor de IA no está disponible. Intenta en unos minutos.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Resumir con IA' })).toBeEnabled();
+  });
+});
+
+describe('tags', () => {
+  const VENTA = { id: 'tag_venta', name: 'Venta', color: 'green' };
+  const VIP = { id: 'tag_vip', name: 'VIP', color: 'purple' };
+  const RECLAMO = { id: 'tag_reclamo', name: 'Reclamo', color: 'red' };
+  const TAGGED = { ...PEDRO, tags: [RECLAMO, VENTA, VIP] };
+
+  function detailIs(conversation: object) {
+    server.use(
+      http.get('/portal/tenants/tenant_1/conversations/conv_2', () =>
+        HttpResponse.json({ conversation: { replyWindowEndsAt: null, ...conversation }, timeline: [] }),
+      ),
+    );
+  }
+
+  it('shows two tags of each conversation in the list and how many more it has', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [TAGGED], nextCursor: null } });
+    renderApp('/t/tenant_1/conversations');
+
+    const row = within(await screen.findByRole('list', { name: 'Conversaciones' }));
+    expect(await row.findByText('Reclamo')).toBeInTheDocument();
+    expect(row.getByText('Venta')).toBeInTheDocument();
+    expect(row.queryByText('VIP')).not.toBeInTheDocument();
+    expect(row.getByText('+1')).toBeInTheDocument();
+  });
+
+  it('shows the tags in the details panel, and still counts them with the panel folded', async () => {
+    signedInAs(OWNER);
+    conversationsAre('tenant_1', { first: { conversations: [TAGGED], nextCursor: null } });
+    detailIs(TAGGED);
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    const panel = within(await screen.findByRole('complementary', { name: 'Detalles de la conversación' }));
+    const tags = within(panel.getByRole('region', { name: 'Etiquetas' }));
+    expect(await tags.findByText('VIP')).toBeInTheDocument();
+    expect(tags.getByText('Reclamo')).toBeInTheDocument();
+
+    await app.user.click(screen.getByRole('button', { name: 'Ocultar detalles' }));
+    expect(screen.getByText('3 etiquetas')).toBeInTheDocument();
+  });
+
+  it('filters the list by a tag of the company', async () => {
+    signedInAs(OWNER);
+    tagsAre([VENTA, VIP]);
+    const queries = conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    const app = renderApp('/t/tenant_1/conversations');
+
+    await chooseOption(app.user, await screen.findByRole('button', { name: 'Etiqueta' }), 'VIP');
+
+    await waitFor(() => expect(queries.at(-1)).toMatchObject({ tagId: 'tag_vip' }));
+  });
+
+  it('lets an agent mark a tag on the conversation, without managing the tags', async () => {
+    signedInAs(AGENT);
+    tagsAre([VENTA, VIP]);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs({ ...PEDRO, tags: [VENTA] });
+    let sent: unknown = null;
+    server.use(
+      http.put('/portal/tenants/tenant_1/conversations/conv_2/tags', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ tags: [VENTA, VIP] });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Cambiar etiquetas' }));
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Venta' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('menuitem', { name: 'Administrar etiquetas' })).not.toBeInTheDocument();
+    await app.user.click(screen.getByRole('menuitemcheckbox', { name: 'VIP' }));
+
+    await waitFor(() => expect(sent).toEqual({ tagIds: ['tag_venta', 'tag_vip'] }));
+  });
+
+  it('lets the owner create a tag with its color', async () => {
+    signedInAs(OWNER);
+    tagsAre([VENTA]);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs({ ...PEDRO, tags: [] });
+    let created: unknown = null;
+    server.use(
+      http.post('/portal/tenants/tenant_1/tags', async ({ request }) => {
+        created = await request.json();
+        return HttpResponse.json({ tag: { id: 'tag_new', ...(created as object) } });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Cambiar etiquetas' }));
+    await app.user.click(screen.getByRole('menuitem', { name: 'Administrar etiquetas' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Etiquetas de la empresa' }));
+    await app.user.type(dialog.getByLabelText('Nueva etiqueta'), 'Cliente VIP');
+    await app.user.click(dialog.getByRole('radio', { name: 'Morado' }));
+    await app.user.click(dialog.getByRole('button', { name: 'Crear' }));
+
+    await waitFor(() => expect(created).toEqual({ name: 'Cliente VIP', color: 'purple' }));
+  });
+
+  it('lets the owner delete a tag after confirming', async () => {
+    signedInAs(OWNER);
+    tagsAre([VENTA]);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs({ ...PEDRO, tags: [] });
+    let deleted = false;
+    server.use(
+      http.delete('/portal/tenants/tenant_1/tags/tag_venta', () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Cambiar etiquetas' }));
+    await app.user.click(screen.getByRole('menuitem', { name: 'Administrar etiquetas' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Etiquetas de la empresa' }));
+    await app.user.click(dialog.getByRole('button', { name: 'Eliminar Venta' }));
+    expect(deleted).toBe(false);
+    await app.user.click(dialog.getByRole('button', { name: 'Confirmar eliminar Venta' }));
+
+    await waitFor(() => expect(deleted).toBe(true));
   });
 });

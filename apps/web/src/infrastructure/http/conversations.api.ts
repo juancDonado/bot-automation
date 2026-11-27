@@ -9,6 +9,7 @@ import {
   sentMessageSchema,
   summaryResponseSchema,
 } from './dto/conversations.schema';
+import { tagSchema } from './dto/tag.schema';
 
 export function createConversationsApi(client: ApiClient): ConversationsPort {
   const base = (tenantId: string) => `/portal/tenants/${encodeURIComponent(tenantId)}/conversations`;
@@ -20,6 +21,7 @@ export function createConversationsApi(client: ApiClient): ConversationsPort {
         status: filter.status,
         channel: filter.channel,
         onlyLeads: filter.onlyLeads ? true : undefined,
+        tagId: filter.tagId,
         view: filter.view && filter.view !== 'all' ? filter.view : undefined,
         sort: filter.sort === 'oldest' ? 'oldest' : undefined,
         cursor,
@@ -37,6 +39,9 @@ export function createConversationsApi(client: ApiClient): ConversationsPort {
       (await client.post(`${one(tenantId, conversationId)}/suggest-reply`, z.object({ text: z.string() }))).text,
     sendTemplate: (tenantId, conversationId, choice) =>
       client.post(`${one(tenantId, conversationId)}/template`, sentMessageSchema, choice),
+    setTags: async (tenantId, conversationId, tagIds) =>
+      (await client.put(`${one(tenantId, conversationId)}/tags`, z.object({ tags: z.array(tagSchema) }), { tagIds }))
+        .tags,
     release: (tenantId, conversationId) =>
       client.post(`${one(tenantId, conversationId)}/release`, conversationDetailSchema),
   };
