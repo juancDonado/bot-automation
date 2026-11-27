@@ -30,6 +30,7 @@ const listQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   status: z.nativeEnum(ConversationStatus).optional(),
   channel: z.nativeEnum(ChannelType).optional(),
+  tagId: z.string().min(1).max(100).optional(),
   onlyLeads: z
     .enum(['true', 'false'])
     .transform((value) => value === 'true')

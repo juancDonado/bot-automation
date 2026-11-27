@@ -14,6 +14,7 @@ import { createUsersApi } from './http/users.api';
 import { createWhatsAppTemplatesApi } from './http/whatsapp-templates.api';
 import { createBusinessHoursApi } from './http/business-hours.api';
 import { createAutoAssignmentApi } from './http/auto-assignment.api';
+import { createTagsApi } from './http/tags.api';
 
 /** Composition root: binds every application port to its HTTP implementation. */
 export function createServices(onUnauthorized: () => void): Services {
@@ -27,6 +28,7 @@ export function createServices(onUnauthorized: () => void): Services {
     whatsAppTemplates: createWhatsAppTemplatesApi(client),
     businessHours: createBusinessHoursApi(client),
     autoAssignment: createAutoAssignmentApi(client),
+    tags: createTagsApi(client),
     channels: createChannelsApi(client),
     aiEngine: createAiEngineApi(client),
     botPlayground: createBotPlaygroundApi(client),

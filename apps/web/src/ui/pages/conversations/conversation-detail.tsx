@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Hand } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/application/errors';
@@ -8,44 +8,26 @@ import { can } from '@/domain/permissions';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/components/query-states';
 import { Button } from '@/ui/components/ui/button';
 import { apiErrorMessage } from '@/ui/lib/form-errors';
-import { conversationCountsKey } from '@/ui/query-keys';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
 import { AssignmentActions } from './assignment-actions';
-import { ContactButton } from './contact-panel';
-import { LIVE_DETAIL } from './live';
+import { DetailsButton } from './details-panel';
 import { ReplyBox } from './reply-box';
 import { TemplateButton } from './template-dialog';
-import { SummaryCard } from './summary-card';
 import { TimelineEntry } from './timeline-item';
+import { useConversationDetail, useRefreshConversation } from './use-conversation-detail';
 
 export function ConversationDetail({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
   const { t } = useTranslation();
   const { conversations } = useServices();
   const user = useSession();
-  const queryClient = useQueryClient();
-  const detailKey = ['conversation', tenantId, conversationId] as const;
-  const query = useQuery({
-    queryKey: detailKey,
-    queryFn: () => conversations.detail(tenantId, conversationId),
-    ...LIVE_DETAIL,
-  });
-
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: detailKey }),
-      queryClient.invalidateQueries({ queryKey: ['conversations', tenantId] }),
-      queryClient.invalidateQueries({ queryKey: conversationCountsKey(tenantId) }),
-    ]);
+  const query = useConversationDetail(tenantId, conversationId);
+  const refresh = useRefreshConversation(tenantId, conversationId);
 
   const take = useMutation({ mutationFn: () => conversations.take(tenantId, conversationId), onSettled: refresh });
   const release = useMutation({
     mutationFn: () => conversations.release(tenantId, conversationId),
     onSettled: refresh,
-  });
-  const summarize = useMutation({
-    mutationFn: () => conversations.summarize(tenantId, conversationId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: detailKey }),
   });
   const send = useMutation({
     mutationFn: (text: string) => conversations.reply(tenantId, conversationId, text),
@@ -60,7 +42,7 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
       <ErrorState message={t('conversations.detail.failed')} onRetry={() => void query.refetch()} />
     );
   }
-  const { conversation, timeline, replyWindowEndsAt, summary } = query.data;
+  const { conversation, timeline, replyWindowEndsAt } = query.data;
   const name = contactName(conversation.contact);
   const canReply = can(user, 'conversations.reply');
   const withHuman = conversation.status === ConversationStatus.WAITING_HUMAN;
@@ -99,7 +81,7 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ContactButton tenantId={tenantId} conversationId={conversationId} />
+          <DetailsButton tenantId={tenantId} conversationId={conversationId} />
           {canReply ? (
             <AssignmentActions
               conversation={conversation}
@@ -111,14 +93,6 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
           ) : null}
         </div>
       </header>
-      {canReply ? (
-        <SummaryCard
-          summary={summary}
-          busy={summarize.isPending}
-          error={summarize.isError ? apiErrorMessage(summarize.error, t('conversations.detail.summaryFailed')) : null}
-          onSummarize={() => summarize.mutate()}
-        />
-      ) : null}
       {shown.length === 0 ? (
         <EmptyState message={t('conversations.detail.empty')} />
       ) : (

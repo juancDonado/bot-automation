@@ -1,4 +1,4 @@
-import { Outlet, useParams } from '@tanstack/react-router';
+import { Outlet, useParams, useRouterState } from '@tanstack/react-router';
 import { Bot, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ export function AppLayout() {
   const user = useSession();
   useUserLanguage(user);
   const params = useParams({ strict: false });
+  const fullWidth = useRouterState({ select: (state) => state.matches.some((match) => match.staticData.fullWidth) });
   // Owners and agents have one company; the admin gets alerts for the one on screen, if any.
   const alerts = useInboxAlerts(user.tenantId ?? params.tenantId, can(user, 'conversations.reply'));
 
@@ -63,7 +64,12 @@ export function AppLayout() {
       </div>
       <SubscriptionBanner />
       {/* On desktop the banner and the page share the window: a page that fits uses h-full, longer ones scroll here. */}
-      <main className="mx-auto w-full max-w-7xl p-4 md:p-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <main
+        className={cn(
+          'mx-auto w-full p-4 md:p-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto',
+          fullWidth ? 'max-w-none' : 'max-w-7xl',
+        )}
+      >
         <Outlet />
       </main>
     </div>

@@ -1,4 +1,5 @@
 import type { AssignmentEventType } from '../conversation/assignment-event-type.enum';
+import type { ConversationTag } from '../conversation/conversation-tag';
 import type { ConversationSummaryRecord } from '../conversation/conversation-summary';
 import type { ConversationStatus } from '../conversation/conversation-status.enum';
 import type { MessageChannelContact } from './portal-contact.type';
@@ -32,6 +33,8 @@ export interface ConversationListFilter {
   readonly channel?: ChannelType;
   /** Only conversations with at least one lead. */
   readonly onlyLeads?: boolean;
+  /** Only conversations carrying this tag of the company. */
+  readonly tagId?: string;
   readonly view?: ConversationView;
   /** Who is looking (needed by the "mine" view). */
   readonly viewerUserId?: string;
@@ -53,6 +56,8 @@ export interface ConversationSummary {
   readonly hasHandoff: boolean;
   /** Person attending it from the portal; null when nobody (or the user was deleted). */
   readonly assignee: { readonly id: string; readonly name: string } | null;
+  /** The company's tags it carries, by name. */
+  readonly tags: readonly ConversationTag[];
 }
 
 /** Messages, tool runs and hand-offs of one conversation, merged by time. */

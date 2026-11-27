@@ -9,6 +9,7 @@ import type { MetricsPort } from './ports/metrics.port';
 import type { PlansPort } from './ports/plans.port';
 import type { QuickRepliesPort } from './ports/quick-replies.port';
 import type { SubscriptionsPort } from './ports/subscriptions.port';
+import type { TagsPort } from './ports/tags.port';
 import type { TenantsPort } from './ports/tenants.port';
 import type { ToolsPort } from './ports/tools.port';
 import type { UsersPort } from './ports/users.port';
@@ -24,6 +25,7 @@ export interface Services {
   readonly whatsAppTemplates: WhatsAppTemplatesPort;
   readonly businessHours: BusinessHoursPort;
   readonly autoAssignment: AutoAssignmentPort;
+  readonly tags: TagsPort;
   readonly channels: ChannelsPort;
   readonly subscriptions: SubscriptionsPort;
   readonly plans: PlansPort;

@@ -153,6 +153,7 @@ const conversationsRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'conversations',
   beforeLoad: requireAction('conversations.read'),
+  staticData: { fullWidth: true },
   component: ConversationsPage,
 });
 
@@ -160,6 +161,7 @@ const conversationRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'conversations/$conversationId',
   beforeLoad: requireAction('conversations.read'),
+  staticData: { fullWidth: true },
   component: ConversationsPage,
 });
 
@@ -223,5 +225,9 @@ export type AppRouter = ReturnType<typeof createAppRouter>;
 declare module '@tanstack/react-router' {
   interface Register {
     router: AppRouter;
+  }
+  interface StaticDataRouteOption {
+    /** The page uses the whole width of the window (the inbox), not the centered 1280 px column. */
+    fullWidth?: boolean;
   }
 }

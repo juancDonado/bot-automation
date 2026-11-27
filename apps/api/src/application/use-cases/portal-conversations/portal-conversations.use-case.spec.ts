@@ -43,6 +43,7 @@ describe('GetPortalConversationUseCase', () => {
         hasLead: true,
         hasHandoff: false,
         assignee: null,
+        tags: [],
       },
       timeline: [],
       replyWindowEndsAt: null,

@@ -85,6 +85,7 @@ model Tenant {
   aiConfig             TenantAiConfig?
   botTestExchanges     BotTestExchange[]
   quickReplies         QuickReply[]
+  conversationTags     ConversationTag[]
 
   @@map("tenants")
 }
@@ -216,6 +217,7 @@ model Conversation {
   updatedAt              DateTime           @updatedAt
 
   messages Message[]
+  tagLinks ConversationTagLink[]
 
   @@unique([tenantId, channel, externalConversationId])
   @@index([tenantId, status])
@@ -436,4 +438,34 @@ model QuickReply {
 
   @@unique([tenantId, title])
   @@map("quick_replies")
+}
+
+/// A label of a tenant's own ("Venta", "Reclamo"…): its owner defines them, any member applies them.
+model ConversationTag {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String
+  /// One of the portal's palette keys (gray, blue, green, yellow, orange, red, purple, pink).
+  color     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  links ConversationTagLink[]
+
+  @@unique([tenantId, name])
+  @@map("conversation_tags")
+}
+
+/// Which tags a conversation carries.
+model ConversationTagLink {
+  conversationId String
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  tagId          String
+  tag            ConversationTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt      DateTime        @default(now())
+
+  @@id([conversationId, tagId])
+  @@index([tagId])
+  @@map("conversation_tag_links")
 }

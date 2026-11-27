@@ -72,6 +72,8 @@ export * from './ports/whatsapp-template.port';
 export * from './ports/business-hours-repository.port';
 export * from './ports/auto-assignment-query.port';
 export * from './conversation/auto-assignment';
+export * from './conversation/conversation-tag';
+export * from './ports/conversation-tag-repository.port';
 export * from './ports/tenant-admin-repository.port';
 export * from './ports/workflow-tool-admin-repository.port';
 export * from './ports/plan-repository.port';

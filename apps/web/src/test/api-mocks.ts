@@ -62,6 +62,8 @@ export function signedInAs(user: (Record<string, unknown> & { tenantId?: string 
   if (user) conversationCountsAre();
   // An open conversation shows its contact panel next to the chat.
   if (user) contactProfileIs();
+  // The inbox offers the company's tags (none unless a test says so).
+  if (user) tagsAre();
   if (user?.tenantId) {
     const view = { id: user.tenantId, name: 'Casa Nébula', isActive: true, channels: ['WHATSAPP'], subscription: null };
     server.use(http.get(`/portal/tenants/${user.tenantId}`, () => HttpResponse.json(view)));
@@ -101,6 +103,11 @@ export function contactProfileIs(profile: object = CONTACT_PROFILE, conversation
       HttpResponse.json({ contact: profile }),
     ),
   );
+}
+
+/** What `GET /portal/tenants/:id/tags` answers (any company unless one is given). */
+export function tagsAre(tags: readonly object[] = [], tenantId = ':tenantId'): void {
+  server.use(http.get(`/portal/tenants/${tenantId}/tags`, () => HttpResponse.json({ tags })));
 }
 
 export const NO_COUNTS = { all: 0, unassigned: 0, mine: 0, leads: 0 };

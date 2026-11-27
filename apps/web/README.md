@@ -10,17 +10,17 @@ en la sección **"Admin portal API"** de `apps/api/README.md`. Cómo levantar to
 
 ## Pantallas
 
-| Pantalla                                                                                                                                                       | Quién la ve                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Login y cambio de contraseña (obligatorio con la contraseña temporal)                                                                                          | todos                        |
-| Dashboard: KPIs con variación, mensajes por día, cómo terminan, por canal                                                                                      | Administrador, Dueño, Agente |
-| Conversaciones: lista con filtros, chat con panel de contacto, y bandeja humana (tomar, responder, respuestas rápidas con ⚡ o `/`, "Sugerir con IA", resumen) | Administrador, Dueño, Agente |
-| Canales: credenciales enmascaradas, probar conexión, webhook de Meta                                                                                           | Administrador, Dueño         |
-| Atención: zona horaria, horario por día, mensaje fuera de horario (con vista previa) y asignación automática                                                   | Administrador, Dueño         |
-| Interruptor "Disponible" en el menú (recibir conversaciones por asignación automática)                                                                         | Dueño, Agente                |
-| Configuración del bot: prompt, tools, webhook de derivación                                                                                                    | Administrador                |
-| Empresas, suscripción y pagos; Usuarios; Planes                                                                                                                | Administrador                |
-| Banner de vencimiento de la suscripción                                                                                                                        | Dueño                        |
+| Pantalla                                                                                                                                                                                                                                                 | Quién la ve                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Login y cambio de contraseña (obligatorio con la contraseña temporal)                                                                                                                                                                                    | todos                        |
+| Dashboard: KPIs con variación, mensajes por día, cómo terminan, por canal                                                                                                                                                                                | Administrador, Dueño, Agente |
+| Conversaciones: lista con filtros, chat y panel "Detalles" a la derecha (contacto, etiquetas, resumen IA, último lead; abierto por defecto, plegable, en diálogo bajo 1280 px), y bandeja humana (tomar, responder, etiquetas de la empresa (el dueño las define; cualquiera las marca; filtro por etiqueta), respuestas rápidas con ⚡ o `/`, "Sugerir con IA") | Administrador, Dueño, Agente |
+| Canales: credenciales enmascaradas, probar conexión, webhook de Meta                                                                                                                                                                                     | Administrador, Dueño         |
+| Atención: zona horaria, horario por día, mensaje fuera de horario (con vista previa) y asignación automática                                                                                                                                             | Administrador, Dueño         |
+| Interruptor "Disponible" en el menú (recibir conversaciones por asignación automática)                                                                                                                                                                   | Dueño, Agente                |
+| Configuración del bot: prompt, tools, webhook de derivación                                                                                                                                                                                              | Administrador                |
+| Empresas, suscripción y pagos; Usuarios; Planes                                                                                                                                                                                                          | Administrador                |
+| Banner de vencimiento de la suscripción                                                                                                                                                                                                                  | Dueño                        |
 
 El Administrador elige la empresa en el selector del menú. El menú y las rutas se filtran por
 rol con `can(user, action)` (`src/domain/permissions.ts`); la seguridad real la aplica el backend.

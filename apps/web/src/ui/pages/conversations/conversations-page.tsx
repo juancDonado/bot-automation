@@ -11,12 +11,12 @@ import { Card } from '@/ui/components/ui/card';
 import { cn } from '@/ui/lib/cn';
 import { useDebounced } from '@/ui/lib/use-debounced';
 import { useTenantId } from '@/ui/tenant';
-import { ContactPanel } from './contact-panel';
 import { ConversationDetail } from './conversation-detail';
-import { ConversationFilters } from './conversation-filters';
+import { DetailsPanel } from './details-panel';
+import { ConversationFilters, ConversationSearch } from './conversation-filters';
 import { ConversationList } from './conversation-list';
 import { InboxTabs } from './inbox-tabs';
-import { useContactPanelOpen } from './use-contact-panel';
+import { useDetailsPanelOpen } from './use-contact-panel';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -29,7 +29,7 @@ export function ConversationsPage() {
   const { conversationId } = useParams({ strict: false });
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ConversationFilter>({});
-  const [contactOpen, toggleContact] = useContactPanelOpen();
+  const [detailsOpen, toggleDetails] = useDetailsPanelOpen();
   const debouncedSearch = useDebounced(search.trim(), SEARCH_DEBOUNCE_MS);
   const effectiveFilter = useMemo<ConversationFilter>(
     () => ({ ...filter, ...(debouncedSearch && { search: debouncedSearch }) }),
@@ -39,6 +39,10 @@ export function ConversationsPage() {
   const refresh = (
     <Button
       variant="outline"
+      size="icon"
+      className="h-9 w-9"
+      aria-label={t('conversations.refresh')}
+      title={t('conversations.refresh')}
       disabled={refreshing}
       onClick={() =>
         void queryClient
@@ -46,42 +50,37 @@ export function ConversationsPage() {
           .then(() => queryClient.invalidateQueries({ queryKey: ['conversations', tenantId] }))
       }
     >
-      <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-      {t('conversations.refresh')}
+      <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} aria-hidden />
     </Button>
   );
 
   return (
     // Same height rule as every screen: on desktop it fits the window and the panes take what is left.
     <div className="flex flex-col lg:h-full">
-      <PageHeader
-        title={t('conversations.title')}
-        description={t('conversations.description')}
-        actions={
-          <>
-            <ConversationFilters
-              search={search}
-              onSearchChange={setSearch}
-              filter={filter}
-              onFilterChange={setFilter}
-            />
-            {refresh}
-          </>
-        }
-      />
-      <div className="mb-4">
+      <PageHeader title={t('conversations.title')} description={t('conversations.description')} />
+      {/* Inbox views on the left, filters and refresh on the right: one row while they fit. */}
+      <div className="-mt-2 mb-4 flex flex-wrap items-center justify-between gap-3">
         <InboxTabs tenantId={tenantId} filter={filter} onFilterChange={setFilter} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ConversationFilters tenantId={tenantId} filter={filter} onFilterChange={setFilter} />
+          {refresh}
+        </div>
       </div>
       <div
         className={cn(
           'grid gap-3.5 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_1fr]',
-          // With a chat open, wide screens also fit the contact panel.
+          // With a chat open, wide screens also fit the details panel.
           conversationId !== undefined &&
-            (contactOpen ? 'xl:grid-cols-[300px_1fr_260px]' : 'xl:grid-cols-[300px_1fr_48px]'),
+            (detailsOpen ? 'xl:grid-cols-[300px_1fr_300px]' : 'xl:grid-cols-[300px_1fr_48px]'),
         )}
       >
-        <Card className={cn('overflow-y-auto', conversationId !== undefined && 'hidden lg:block')}>
-          <ConversationList tenantId={tenantId} filter={effectiveFilter} />
+        <Card className={cn('flex flex-col overflow-hidden', conversationId !== undefined && 'hidden lg:flex')}>
+          <div className="border-b p-2">
+            <ConversationSearch value={search} onChange={setSearch} />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <ConversationList tenantId={tenantId} filter={effectiveFilter} />
+          </div>
         </Card>
         <Card
           className={cn(
@@ -109,12 +108,12 @@ export function ConversationsPage() {
         </Card>
         {conversationId === undefined ? null : (
           <Card className="hidden overflow-y-auto xl:block">
-            <ContactPanel
+            <DetailsPanel
               key={conversationId}
               tenantId={tenantId}
               conversationId={conversationId}
-              open={contactOpen}
-              onToggle={toggleContact}
+              open={detailsOpen}
+              onToggle={toggleDetails}
             />
           </Card>
         )}

@@ -31,6 +31,8 @@ import {
   ReplyWindowOpenError,
   SessionInvalidError,
   SummaryFailedError,
+  TagNameTakenError,
+  TagNotFoundError,
   TemplateNotAvailableError,
   TemplateParamsMissingError,
   TemplatesNotConfiguredError,
@@ -57,6 +59,7 @@ const NOT_FOUND = [
   PlanNotFoundError,
   SubscriptionNotFoundError,
   QuickReplyNotFoundError,
+  TagNotFoundError,
 ];
 const CONFLICT = [
   EmailAlreadyInUseError,
@@ -64,6 +67,7 @@ const CONFLICT = [
   ToolNameTakenError,
   PlanNameTakenError,
   QuickReplyTitleTakenError,
+  TagNameTakenError,
   UserChangedConcurrentlyError,
   ConversationAssignedToOtherError,
   ReplyWindowClosedError,

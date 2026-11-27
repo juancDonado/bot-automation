@@ -144,3 +144,15 @@ export class TemplatesWhatsAppOnlyError extends ApplicationError {
     super('TEMPLATES_WHATSAPP_ONLY', 'Message templates exist only on WhatsApp.');
   }
 }
+
+export class TagNotFoundError extends ApplicationError {
+  constructor(tagId: string) {
+    super('TAG_NOT_FOUND', `Tag "${tagId}" was not found.`);
+  }
+}
+
+export class TagNameTakenError extends ApplicationError {
+  constructor(name: string) {
+    super('TAG_NAME_TAKEN', `The company already has a tag named "${name}".`, { name });
+  }
+}

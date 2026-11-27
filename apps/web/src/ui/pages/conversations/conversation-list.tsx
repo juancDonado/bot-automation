@@ -11,6 +11,7 @@ import { formatDateTime } from '@/ui/lib/format';
 import { ChannelIcon } from '../channels/channel-icon';
 import { useServices } from '@/ui/services-context';
 import { LIVE_LIST } from './live';
+import { TagChip } from '@/ui/components/tag-chip';
 
 interface ConversationListProps {
   tenantId: string;
@@ -66,6 +67,12 @@ export function ConversationList({ tenantId, filter }: ConversationListProps) {
                       {CHANNEL_LABEL[item.channel]}
                     </span>
                     {item.hasLead ? <Badge tone="accent">{t('conversations.list.lead')}</Badge> : null}
+                    {item.tags.slice(0, 2).map((tag) => (
+                      <TagChip key={tag.id} name={tag.name} color={tag.color} />
+                    ))}
+                    {item.tags.length > 2 ? (
+                      <span className="text-xs text-muted-foreground">+{item.tags.length - 2}</span>
+                    ) : null}
                     {item.assignee ? (
                       <Badge tone="neutral">{item.assignee.name}</Badge>
                     ) : item.status === ConversationStatus.WAITING_HUMAN ? (
