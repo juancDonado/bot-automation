@@ -48,6 +48,7 @@ function detail(timeline: ConversationTimelineItem[]): ConversationDetail {
       hasLead: false,
       hasHandoff: true,
       assignee: null,
+      tags: [],
     },
     timeline,
     replyWindowEndsAt: null,

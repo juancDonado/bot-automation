@@ -12,7 +12,7 @@ import type {
   MessageContent,
   PortalConversationQueryPort,
 } from '../../domain';
-import { AssignmentEventType, messagePreview, REPLY_WINDOW_MS } from '../../domain';
+import { AssignmentEventType, isTagColor, messagePreview, REPLY_WINDOW_MS } from '../../domain';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   toDomainChannelType,
@@ -45,6 +45,7 @@ export function decodeConversationCursor(cursor: string): CursorPosition | null 
 const SUMMARY_INCLUDE = {
   messages: { select: { content: true }, orderBy: { createdAt: 'desc' }, take: 1 },
   assignedUser: { select: { id: true, name: true } },
+  tagLinks: { select: { tag: { select: { id: true, name: true, color: true } } }, orderBy: { tag: { name: 'asc' } } },
 } satisfies Prisma.ConversationInclude;
 
 type ConversationRow = Prisma.ConversationGetPayload<{ include: typeof SUMMARY_INCLUDE }>;
@@ -68,6 +69,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
     }
     if (filter.view === 'unassigned') where.push({ status: 'WAITING_HUMAN', assignedUserId: null });
     if (filter.view === 'mine') where.push({ status: 'WAITING_HUMAN', assignedUserId: filter.viewerUserId ?? '' });
+    if (filter.tagId) where.push({ tagLinks: { some: { tagId: filter.tagId } } });
     if (filter.onlyLeads) {
       where.push({ id: { in: await this.leadConversationIds(tenantId) } });
     }
@@ -287,6 +289,11 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       hasLead: flags.leads.has(row.id),
       hasHandoff: flags.handoffs.has(row.id),
       assignee: row.assignedUser ? { id: row.assignedUser.id, name: row.assignedUser.name } : null,
+      tags: row.tagLinks.map(({ tag }) => ({
+        id: tag.id,
+        name: tag.name,
+        color: isTagColor(tag.color) ? tag.color : 'gray',
+      })),
     };
   }
 }

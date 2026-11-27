@@ -36,11 +36,12 @@ describe('ConversationsController', () => {
   it('parses the query: onlyLeads=true becomes a boolean and limit a number', async () => {
     await controller.list(
       'tenant_1',
-      { onlyLeads: 'true', limit: '10', status: 'WAITING_HUMAN', channel: 'WHATSAPP' },
+      { onlyLeads: 'true', limit: '10', status: 'WAITING_HUMAN', channel: 'WHATSAPP', tagId: 'tag_vip' },
       VIEWER,
     );
 
     expect(list.execute).toHaveBeenCalledWith('tenant_1', {
+      tagId: 'tag_vip',
       onlyLeads: true,
       limit: 10,
       status: ConversationStatus.WAITING_HUMAN,

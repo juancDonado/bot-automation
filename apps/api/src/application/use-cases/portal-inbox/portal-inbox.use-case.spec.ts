@@ -75,6 +75,7 @@ function detail(
       hasLead: false,
       hasHandoff: false,
       assignee,
+      tags: [],
     },
     timeline: [],
     replyWindowEndsAt,

@@ -24,6 +24,7 @@ function conversationRow(id: string, lastMessageAt = T0) {
     updatedAt: T0,
     messages: [{ content: { type: 'TEXT', text: 'hola' } }],
     assignedUser: null as { id: string; name: string } | null,
+    tagLinks: [] as { tag: { id: string; name: string; color: string } }[],
   };
 }
 
@@ -238,6 +239,31 @@ describe('PrismaPortalConversationQuery — human inbox', () => {
     const page = await query.list('tenant_A', { limit: 20 });
 
     expect(page.items.map((item) => item.assignee)).toEqual([{ id: 'u1', name: 'Ana' }, null]);
+  });
+
+  it('the tag filter keeps only the conversations carrying that tag', async () => {
+    await query.list('tenant_A', { limit: 20, tagId: 'tag_1' });
+
+    expect(listWhere()).toContainEqual({ tagLinks: { some: { tagId: 'tag_1' } } });
+  });
+
+  it('a summary lists its tags, falling back to gray for an unknown color', async () => {
+    prisma.conversation.findMany.mockResolvedValue([
+      {
+        ...conversationRow('c1'),
+        tagLinks: [
+          { tag: { id: 't1', name: 'VIP', color: 'green' } },
+          { tag: { id: 't2', name: 'Legacy', color: 'chartreuse' } },
+        ],
+      },
+    ]);
+
+    const page = await query.list('tenant_A', { limit: 20 });
+
+    expect(page.items[0]?.tags).toEqual([
+      { id: 't1', name: 'VIP', color: 'green' },
+      { id: 't2', name: 'Legacy', color: 'gray' },
+    ]);
   });
 
   it('the reply window ends 24 h after the last message of the customer', async () => {
