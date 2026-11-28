@@ -14,8 +14,10 @@ function prismaMock(links: Link[] = []) {
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
+    conversation: { update: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
+    conversation: { findUnique: jest.fn().mockResolvedValue(null) },
     conversationTag: {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue(null),
@@ -69,6 +71,47 @@ describe('PrismaConversationTagRepository', () => {
       data: { name: 'Crédito', color: 'green' },
     });
     expect(updated?.aiDescription).toBe('Pregunta por cuotas');
+  });
+
+  describe('auto-tagging', () => {
+    it('reads when it was last classified and which tags of the bot were taken off', async () => {
+      const { prisma, repository } = repositoryWith();
+      const at = new Date('2026-11-28T10:00:00Z');
+      prisma.conversation.findUnique.mockResolvedValue({ autoTaggedAt: at, tagDismissals: [{ tagId: 'A' }] });
+
+      await expect(repository.autoTagState('conv_1')).resolves.toEqual({ autoTaggedAt: at, dismissedTagIds: ['A'] });
+    });
+
+    it('answers nothing for a conversation that is gone', async () => {
+      const { repository } = repositoryWith();
+
+      await expect(repository.autoTagState('gone')).resolves.toBeNull();
+    });
+
+    it('adds the tags as the bot and records the classification together', async () => {
+      const { tx, repository } = repositoryWith();
+      const at = new Date('2026-11-28T12:00:00Z');
+
+      await repository.addBotTags('conv_1', ['A', 'B'], at);
+
+      expect(tx.conversationTagLink.createMany).toHaveBeenCalledWith({
+        data: [
+          { conversationId: 'conv_1', tagId: 'A', source: 'BOT' },
+          { conversationId: 'conv_1', tagId: 'B', source: 'BOT' },
+        ],
+        skipDuplicates: true,
+      });
+      expect(tx.conversation.update).toHaveBeenCalledWith({ where: { id: 'conv_1' }, data: { autoTaggedAt: at } });
+    });
+
+    it('with nothing to add only records the classification', async () => {
+      const { tx, repository } = repositoryWith();
+
+      await repository.addBotTags('conv_1', [], new Date());
+
+      expect(tx.conversationTagLink.createMany).not.toHaveBeenCalled();
+      expect(tx.conversation.update).toHaveBeenCalled();
+    });
   });
 
   describe('setForConversation', () => {

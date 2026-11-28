@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TagNameTakenError } from '../../application';
 import {
+  type AutoTagState,
   type ConversationTag,
   type ConversationTagData,
   type ConversationTagRepositoryPort,
@@ -74,6 +75,27 @@ export class PrismaConversationTagRepository implements ConversationTagRepositor
   async remove(tenantId: string, tagId: string): Promise<boolean> {
     const { count } = await this.prisma.conversationTag.deleteMany({ where: { id: tagId, tenantId } });
     return count > 0;
+  }
+
+  async autoTagState(conversationId: string): Promise<AutoTagState | null> {
+    const row = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { autoTaggedAt: true, tagDismissals: { select: { tagId: true } } },
+    });
+    if (!row) return null;
+    return { autoTaggedAt: row.autoTaggedAt, dismissedTagIds: row.tagDismissals.map(({ tagId }) => tagId) };
+  }
+
+  async addBotTags(conversationId: string, tagIds: readonly string[], at: Date): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      if (tagIds.length > 0) {
+        await tx.conversationTagLink.createMany({
+          data: tagIds.map((tagId) => ({ conversationId, tagId, source: 'BOT' as const })),
+          skipDuplicates: true,
+        });
+      }
+      await tx.conversation.update({ where: { id: conversationId }, data: { autoTaggedAt: at } });
+    });
   }
 
   async setForConversation(conversationId: string, tagIds: readonly string[]): Promise<readonly string[]> {

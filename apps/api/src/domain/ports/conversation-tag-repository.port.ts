@@ -23,4 +23,18 @@ export interface ConversationTagRepositoryPort {
    * tags it carries that the bot put.
    */
   setForConversation(conversationId: string, tagIds: readonly string[]): Promise<readonly string[]>;
+  /** What auto-tagging needs to know of a conversation; null when it is gone. */
+  autoTagState(conversationId: string): Promise<AutoTagState | null>;
+  /**
+   * Puts the tags on the conversation as the bot's (skipping those it already carries) and records
+   * `at` as the last classification, together.
+   */
+  addBotTags(conversationId: string, tagIds: readonly string[], at: Date): Promise<void>;
+}
+
+export interface AutoTagState {
+  /** Last classification; null = never. */
+  readonly autoTaggedAt: Date | null;
+  /** Tags of the bot a person took off: never put back. */
+  readonly dismissedTagIds: readonly string[];
 }
