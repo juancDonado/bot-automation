@@ -1,14 +1,14 @@
-import type { ConversationTag, TagColor } from '../conversation/conversation-tag';
+import type { CleanTagInput, ConversationTag } from '../conversation/conversation-tag';
 
-export interface ConversationTagData {
-  readonly name: string;
-  readonly color: TagColor;
-}
+/** A tag as stored: `aiDescription` left out = unchanged on update, none on create. */
+export type ConversationTagData = CleanTagInput;
 
 /** A company's tags and which conversations carry them. */
 export interface ConversationTagRepositoryPort {
   /** The company's tags, by name. */
   list(tenantId: string): Promise<readonly ConversationTag[]>;
+  /** The company's tags the bot may apply (those with a description), by name. */
+  listForAutoTagging(tenantId: string): Promise<readonly ConversationTag[]>;
   count(tenantId: string): Promise<number>;
   /** Throws TagNameTakenError when the company already has that name. */
   create(tenantId: string, data: ConversationTagData): Promise<ConversationTag>;
@@ -16,6 +16,11 @@ export interface ConversationTagRepositoryPort {
   update(tenantId: string, tagId: string, data: ConversationTagData): Promise<ConversationTag | null>;
   /** False when the company has no such tag. Removing it takes it off every conversation. */
   remove(tenantId: string, tagId: string): Promise<boolean>;
-  /** Replaces the tags of a conversation (the caller checked both belong to the company). */
-  setForConversation(conversationId: string, tagIds: readonly string[]): Promise<void>;
+  /**
+   * Replaces the tags of a conversation (the caller checked both belong to the company). Tags that
+   * stay keep who put them; new ones are the user's. A tag of the bot taken off is remembered so the
+   * bot never puts it back; a tag put back by hand is no longer remembered. Answers the ids of the
+   * tags it carries that the bot put.
+   */
+  setForConversation(conversationId: string, tagIds: readonly string[]): Promise<readonly string[]>;
 }

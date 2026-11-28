@@ -36,6 +36,26 @@ describe('TagsController', () => {
     expect(manage.remove).toHaveBeenCalledWith('tenant_1', 'tag_venta');
   });
 
+  it('takes the description for the bot when creating a tag', async () => {
+    await controller.create('tenant_1', { name: 'Crédito', color: 'blue', aiDescription: 'Pregunta por cuotas' });
+
+    expect(manage.create).toHaveBeenCalledWith('tenant_1', {
+      name: 'Crédito',
+      color: 'blue',
+      aiDescription: 'Pregunta por cuotas',
+    });
+  });
+
+  it('takes a null description to stop the bot using a tag', async () => {
+    await controller.update('tenant_1', 'tag_venta', { name: 'Venta', color: 'green', aiDescription: null });
+
+    expect(manage.update).toHaveBeenCalledWith('tenant_1', 'tag_venta', {
+      name: 'Venta',
+      color: 'green',
+      aiDescription: null,
+    });
+  });
+
   it('sets the tags of a conversation', async () => {
     await expect(controller.setForConversation('tenant_1', 'conv_1', { tagIds: ['tag_venta'] })).resolves.toEqual({
       tags: [VENTA],

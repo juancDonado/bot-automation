@@ -1,11 +1,29 @@
 import { Body, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
 import { ManageConversationTagsUseCase, SetConversationTagsUseCase } from '../../../application';
-import { type ConversationTag, MAX_TAGS_PER_TENANT, TAG_COLORS, TAG_NAME_MAX } from '../../../domain';
+import {
+  type AppliedTag,
+  type ConversationTag,
+  MAX_TAGS_PER_TENANT,
+  TAG_AI_DESCRIPTION_MAX,
+  TAG_COLORS,
+  TAG_NAME_MAX,
+} from '../../../domain';
 import { parseInput } from './parse-input.util';
 import { PortalAccess, PortalController } from './portal-access.decorator';
 
-const tagSchema = z.object({ name: z.string().max(TAG_NAME_MAX * 2), color: z.enum(TAG_COLORS) }).strict();
+const tagSchema = z
+  .object({
+    name: z.string().max(TAG_NAME_MAX * 2),
+    color: z.enum(TAG_COLORS),
+    // Left out = unchanged; null or blank = the bot stops using the tag. The domain trims and caps it.
+    aiDescription: z
+      .string()
+      .max(TAG_AI_DESCRIPTION_MAX * 2)
+      .nullable()
+      .optional(),
+  })
+  .strict();
 const conversationTagsSchema = z
   .object({ tagIds: z.array(z.string().min(1).max(100)).max(MAX_TAGS_PER_TENANT) })
   .strict();
@@ -56,7 +74,7 @@ export class TagsController {
     @Param('tenantId') tenantId: string,
     @Param('conversationId') conversationId: string,
     @Body() body: unknown,
-  ): Promise<{ tags: readonly ConversationTag[] }> {
+  ): Promise<{ tags: readonly AppliedTag[] }> {
     const { tagIds } = parseInput(conversationTagsSchema, body);
     return { tags: await this.setTags.execute(tenantId, conversationId, tagIds) };
   }

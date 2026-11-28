@@ -11,8 +11,8 @@ import { ConversationNotFoundError } from '../../errors/application.error';
 import { TagNotFoundError } from '../../errors/portal.errors';
 import { ManageConversationTagsUseCase, SetConversationTagsUseCase } from './conversation-tags.use-case';
 
-const VENTA: ConversationTag = { id: 'tag_venta', name: 'Venta', color: 'green' };
-const VIP: ConversationTag = { id: 'tag_vip', name: 'VIP', color: 'purple' };
+const VENTA: ConversationTag = { id: 'tag_venta', name: 'Venta', color: 'green', aiDescription: null };
+const VIP: ConversationTag = { id: 'tag_vip', name: 'VIP', color: 'purple', aiDescription: 'Compra seguido' };
 
 function tagRepository(): jest.Mocked<ConversationTagRepositoryPort> {
   return {
@@ -21,15 +21,16 @@ function tagRepository(): jest.Mocked<ConversationTagRepositoryPort> {
     create: jest
       .fn()
       .mockImplementation((_tenantId: string, input: { name: string; color: string }) =>
-        Promise.resolve({ id: 'tag_new', ...input }),
+        Promise.resolve({ id: 'tag_new', aiDescription: null, ...input }),
       ),
     update: jest
       .fn()
       .mockImplementation((_tenantId: string, id: string, input: { name: string; color: string }) =>
-        Promise.resolve({ id, ...input }),
+        Promise.resolve({ id, aiDescription: 'Compra seguido', ...input }),
       ),
     remove: jest.fn().mockResolvedValue(true),
-    setForConversation: jest.fn().mockResolvedValue(undefined),
+    setForConversation: jest.fn().mockResolvedValue([]),
+    listForAutoTagging: jest.fn().mockResolvedValue([VIP]),
   };
 }
 
@@ -47,6 +48,7 @@ describe('ManageConversationTagsUseCase', () => {
       id: 'tag_new',
       name: 'Cliente VIP',
       color: 'pink',
+      aiDescription: null,
     });
   });
 
@@ -65,6 +67,7 @@ describe('ManageConversationTagsUseCase', () => {
       id: 'tag_vip',
       name: 'Premium',
       color: 'yellow',
+      aiDescription: 'Compra seguido',
     });
   });
 
@@ -105,10 +108,12 @@ describe('SetConversationTagsUseCase', () => {
     useCase = new SetConversationTagsUseCase(tags, conversations as unknown as ConversationRepositoryPort);
   });
 
-  it('replaces the tags of the conversation and answers them by name', async () => {
+  it('replaces the tags of the conversation and answers them by name, marking those of the bot', async () => {
+    tags.setForConversation.mockResolvedValue(['tag_vip']);
+
     await expect(useCase.execute('tenant_1', 'conv_1', ['tag_vip', 'tag_venta', 'tag_vip'])).resolves.toEqual([
-      VENTA,
-      VIP,
+      { ...VENTA, byBot: false },
+      { ...VIP, byBot: true },
     ]);
     expect(tags.setForConversation).toHaveBeenCalledWith('conv_1', ['tag_vip', 'tag_venta']);
   });

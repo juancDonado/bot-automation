@@ -225,11 +225,14 @@ model Conversation {
   lossReason             LossReason?
   /// Free text that goes with lossReason (≤ 500).
   lossNote               String?
+  /// Last time the bot classified it with the company's tags (auto-tagging); null = never.
+  autoTaggedAt           DateTime?
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
-  messages Message[]
-  tagLinks ConversationTagLink[]
+  messages      Message[]
+  tagLinks      ConversationTagLink[]
+  tagDismissals ConversationTagDismissal[]
 
   @@unique([tenantId, channel, externalConversationId])
   @@index([tenantId, status])
@@ -455,19 +458,28 @@ model QuickReply {
 
 /// A label of a tenant's own ("Venta", "Reclamo"…): its owner defines them, any member applies them.
 model ConversationTag {
-  id        String   @id @default(cuid())
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  name      String
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name          String
   /// One of the portal's palette keys (gray, blue, green, yellow, orange, red, purple, pink).
-  color     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  color         String
+  /// When the bot applies it (≤ 200); null = the bot never uses this tag.
+  aiDescription String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  links ConversationTagLink[]
+  links      ConversationTagLink[]
+  dismissals ConversationTagDismissal[]
 
   @@unique([tenantId, name])
   @@map("conversation_tags")
+}
+
+/// Who put a tag on a conversation: a person from the portal or the bot (auto-tagging).
+enum TagSource {
+  USER
+  BOT
 }
 
 /// Which tags a conversation carries.
@@ -476,11 +488,25 @@ model ConversationTagLink {
   conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   tagId          String
   tag            ConversationTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  source         TagSource       @default(USER)
   createdAt      DateTime        @default(now())
 
   @@id([conversationId, tagId])
   @@index([tagId])
   @@map("conversation_tag_links")
+}
+
+/// A tag the bot put on a conversation and a person took off: the bot never puts it back.
+model ConversationTagDismissal {
+  conversationId String
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  tagId          String
+  tag            ConversationTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt      DateTime        @default(now())
+
+  @@id([conversationId, tagId])
+  @@index([tagId])
+  @@map("conversation_tag_dismissals")
 }
 
 /// What a pipeline stage means: still being worked, or closed as won or lost.

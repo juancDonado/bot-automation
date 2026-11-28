@@ -9,10 +9,15 @@ import {
 } from '../../domain';
 import { PrismaService } from '../prisma/prisma.service';
 
-const TAG_SELECT = { id: true, name: true, color: true } as const;
+const TAG_SELECT = { id: true, name: true, color: true, aiDescription: true } as const;
 
-function toTag(row: { id: string; name: string; color: string }): ConversationTag {
-  return { id: row.id, name: row.name, color: isTagColor(row.color) ? row.color : 'gray' };
+export function toTag(row: { id: string; name: string; color: string; aiDescription: string | null }): ConversationTag {
+  return {
+    id: row.id,
+    name: row.name,
+    color: isTagColor(row.color) ? row.color : 'gray',
+    aiDescription: row.aiDescription,
+  };
 }
 
 function isNameTaken(error: unknown): boolean {
@@ -26,6 +31,15 @@ export class PrismaConversationTagRepository implements ConversationTagRepositor
   async list(tenantId: string): Promise<readonly ConversationTag[]> {
     const rows = await this.prisma.conversationTag.findMany({
       where: { tenantId },
+      orderBy: { name: 'asc' },
+      select: TAG_SELECT,
+    });
+    return rows.map(toTag);
+  }
+
+  async listForAutoTagging(tenantId: string): Promise<readonly ConversationTag[]> {
+    const rows = await this.prisma.conversationTag.findMany({
+      where: { tenantId, aiDescription: { not: null } },
       orderBy: { name: 'asc' },
       select: TAG_SELECT,
     });
@@ -53,7 +67,8 @@ export class PrismaConversationTagRepository implements ConversationTagRepositor
       if (isNameTaken(error)) throw new TagNameTakenError(data.name);
       throw error;
     }
-    return { id: tagId, ...data };
+    const row = await this.prisma.conversationTag.findFirst({ where: { id: tagId, tenantId }, select: TAG_SELECT });
+    return row ? toTag(row) : null;
   }
 
   async remove(tenantId: string, tagId: string): Promise<boolean> {
@@ -61,10 +76,37 @@ export class PrismaConversationTagRepository implements ConversationTagRepositor
     return count > 0;
   }
 
-  async setForConversation(conversationId: string, tagIds: readonly string[]): Promise<void> {
-    await this.prisma.$transaction([
-      this.prisma.conversationTagLink.deleteMany({ where: { conversationId } }),
-      this.prisma.conversationTagLink.createMany({ data: tagIds.map((tagId) => ({ conversationId, tagId })) }),
-    ]);
+  async setForConversation(conversationId: string, tagIds: readonly string[]): Promise<readonly string[]> {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.conversationTagLink.findMany({
+        where: { conversationId },
+        select: { tagId: true, source: true },
+      });
+      const leaving = current.filter((link) => !tagIds.includes(link.tagId));
+      const arriving = tagIds.filter((tagId) => !current.some((link) => link.tagId === tagId));
+
+      if (leaving.length > 0) {
+        await tx.conversationTagLink.deleteMany({
+          where: { conversationId, tagId: { in: leaving.map((link) => link.tagId) } },
+        });
+      }
+      const dismissed = leaving.filter((link) => link.source === 'BOT');
+      if (dismissed.length > 0) {
+        await tx.conversationTagDismissal.createMany({
+          data: dismissed.map(({ tagId }) => ({ conversationId, tagId })),
+          skipDuplicates: true,
+        });
+      }
+      if (arriving.length > 0) {
+        await tx.conversationTagLink.createMany({
+          data: arriving.map((tagId) => ({ conversationId, tagId, source: 'USER' as const })),
+          skipDuplicates: true,
+        });
+      }
+      if (tagIds.length > 0) {
+        await tx.conversationTagDismissal.deleteMany({ where: { conversationId, tagId: { in: [...tagIds] } } });
+      }
+      return current.filter((link) => link.source === 'BOT' && tagIds.includes(link.tagId)).map((link) => link.tagId);
+    });
   }
 }

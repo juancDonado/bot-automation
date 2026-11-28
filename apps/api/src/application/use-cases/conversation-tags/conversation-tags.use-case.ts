@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type AppliedTag,
   cleanTagInput,
   type ConversationRepositoryPort,
   type ConversationTag,
@@ -50,8 +51,8 @@ export class SetConversationTagsUseCase {
     @Inject(CONVERSATION_REPOSITORY_PORT) private readonly conversations: ConversationRepositoryPort,
   ) {}
 
-  /** Replaces the tags of the conversation; answers them by name. */
-  async execute(tenantId: string, conversationId: string, tagIds: readonly string[]): Promise<ConversationTag[]> {
+  /** Replaces the tags of the conversation; answers them by name, saying which ones the bot put. */
+  async execute(tenantId: string, conversationId: string, tagIds: readonly string[]): Promise<AppliedTag[]> {
     const conversation = await this.conversations.findById(conversationId);
     if (!conversation || conversation.tenantId !== tenantId) {
       throw new ConversationNotFoundError(tenantId, conversationId);
@@ -61,7 +62,7 @@ export class SetConversationTagsUseCase {
     const unknown = wanted.find((id) => !owned.some((tag) => tag.id === id));
     if (unknown !== undefined) throw new TagNotFoundError(unknown);
 
-    await this.tags.setForConversation(conversationId, wanted);
-    return owned.filter((tag) => wanted.includes(tag.id));
+    const byBot = await this.tags.setForConversation(conversationId, wanted);
+    return owned.filter((tag) => wanted.includes(tag.id)).map((tag) => ({ ...tag, byBot: byBot.includes(tag.id) }));
   }
 }
