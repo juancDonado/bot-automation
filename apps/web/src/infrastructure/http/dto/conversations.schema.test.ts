@@ -1,5 +1,34 @@
 import { conversationDetailSchema } from './conversations.schema';
 
+describe('tags of a conversation', () => {
+  it('reads who put each tag, and older answers as put by a person', () => {
+    const detail = conversationDetailSchema.parse({
+      conversation: {
+        id: 'c1',
+        channel: 'WHATSAPP',
+        contact: { externalId: '52199', displayName: 'Laura' },
+        status: 'OPEN',
+        lastMessageAt: '2026-11-21T10:00:00.000Z',
+        lastMessagePreview: 'hola',
+        hasLead: false,
+        hasHandoff: false,
+        assignee: null,
+        replyWindowEndsAt: null,
+        tags: [
+          { id: 't1', name: 'Crédito', color: 'blue', aiDescription: 'Cuotas', byBot: true },
+          { id: 't2', name: 'Venta', color: 'green' },
+        ],
+      },
+      timeline: [],
+    });
+
+    expect(detail.conversation.tags).toEqual([
+      { id: 't1', name: 'Crédito', color: 'blue', aiDescription: 'Cuotas', byBot: true },
+      { id: 't2', name: 'Venta', color: 'green', aiDescription: null, byBot: false },
+    ]);
+  });
+});
+
 describe('conversationDetailSchema', () => {
   it('reads the assignee, the reply window, who wrote each message and the assignment marks', () => {
     const detail = conversationDetailSchema.parse({

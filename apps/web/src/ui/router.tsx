@@ -19,6 +19,7 @@ import { type DashboardSearch, isDashboardTab } from './pages/dashboard/dashboar
 import { ChannelsPage } from './pages/channels/channels-page';
 import { HoursPage } from './pages/hours/hours-page';
 import { PipelinePage } from './pages/pipeline/pipeline-page';
+import { TagsPage } from './pages/tags/tags-page';
 import { CompaniesPage } from './pages/companies/companies-page';
 import { CompanyDetailPage } from './pages/companies/company-detail-page';
 import { ConversationsPage } from './pages/conversations/conversations-page';
@@ -184,6 +185,13 @@ const pipelineRoute = createRoute({
   component: PipelinePage,
 });
 
+const tagsRoute = createRoute({
+  getParentRoute: () => tenantRoute,
+  path: 'tags',
+  beforeLoad: requireAction('conversations.read'),
+  component: TagsPage,
+});
+
 const hoursRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'hours',
@@ -215,6 +223,7 @@ const routeTree = rootRoute.addChildren([
       conversationsRoute,
       conversationRoute,
       pipelineRoute,
+      tagsRoute,
       channelsRoute,
       hoursRoute,
       botRoute,

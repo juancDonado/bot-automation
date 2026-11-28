@@ -18,15 +18,30 @@ describe('sidebar', () => {
     signedInAs(AGENT);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas']);
     expect(screen.queryByLabelText('Empresa')).not.toBeInTheDocument();
+  });
+
+  it('groups the pipeline and the tags under CRM, and the setup under Configuración', async () => {
+    signedInAs(ADMIN);
+    tenantsAre();
+    renderApp('/t/tenant_1/dashboard');
+
+    const links = (name: string) =>
+      within(screen.getByRole('group', { name }))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+    await screen.findByRole('group', { name: 'CRM' });
+    expect(links('Principal')).toEqual(['Dashboard', 'Conversaciones']);
+    expect(links('CRM')).toEqual(['Embudo', 'Etiquetas']);
+    expect(links('Configuración')).toEqual(['Canales', 'Atención', 'Configuración del bot']);
   });
 
   it('shows an owner the channels too', async () => {
     signedInAs(OWNER);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Canales', 'Atención']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas', 'Canales', 'Atención']);
   });
 
   it('shows the platform admin everything, with the company switcher', async () => {
@@ -38,6 +53,7 @@ describe('sidebar', () => {
       'Dashboard',
       'Conversaciones',
       'Embudo',
+      'Etiquetas',
       'Canales',
       'Atención',
       'Configuración del bot',

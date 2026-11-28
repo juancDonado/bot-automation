@@ -1,6 +1,6 @@
 import type { Channel } from './channel';
 import type { ConversationPipeline, LossReason, StageKind, StagePreset } from './pipeline';
-import type { ConversationTag } from './tag';
+import type { AppliedTag } from './tag';
 
 /** Same values as the backend's ConversationStatus. */
 export enum ConversationStatus {
@@ -33,7 +33,7 @@ export interface ConversationSummary {
   /** Person attending it from the portal; null when nobody. */
   readonly assignee: { readonly id: string; readonly name: string } | null;
   /** The company's tags it carries, by name. */
-  readonly tags: readonly ConversationTag[];
+  readonly tags: readonly AppliedTag[];
   /** Where it stands in the sales pipeline; null when it is not in it. */
   readonly pipeline: ConversationPipeline | null;
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useRouter } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BarChart3,
@@ -14,6 +14,7 @@ import {
   LogOut,
   MessagesSquare,
   PlugZap,
+  Tags,
   type LucideIcon,
   Users,
 } from 'lucide-react';
@@ -31,16 +32,43 @@ const LINK =
 const ACTIVE = { className: '!bg-sidebar-accent !text-sidebar-accent-foreground shadow-card' };
 
 type NavLabel =
-  'dashboard' | 'conversations' | 'pipeline' | 'channels' | 'hours' | 'bot' | 'companies' | 'users' | 'plans';
+  'dashboard' | 'conversations' | 'pipeline' | 'tags' | 'channels' | 'hours' | 'bot' | 'companies' | 'users' | 'plans';
 
-const COMPANY_ITEMS = [
-  { to: '/t/$tenantId/dashboard', label: 'dashboard', icon: BarChart3, action: 'metrics.read' },
-  { to: '/t/$tenantId/conversations', label: 'conversations', icon: MessagesSquare, action: 'conversations.read' },
-  { to: '/t/$tenantId/pipeline', label: 'pipeline', icon: KanbanSquare, action: 'conversations.read' },
-  { to: '/t/$tenantId/channels', label: 'channels', icon: PlugZap, action: 'channels.manage' },
-  { to: '/t/$tenantId/hours', label: 'hours', icon: Clock, action: 'hours.manage' },
-  { to: '/t/$tenantId/bot', label: 'bot', icon: Bot, action: 'bot.manage' },
-] as const satisfies readonly { to: string; label: NavLabel; icon: LucideIcon; action: PortalAction }[];
+type CompanyItem = {
+  to: `/t/$tenantId/${string}`;
+  label: NavLabel;
+  icon: LucideIcon;
+  action: PortalAction;
+};
+
+/** The company's menu, by section: day to day, the sales side (CRM) and the setup. */
+const COMPANY_SECTIONS = [
+  {
+    title: 'sectionMain',
+    items: [
+      { to: '/t/$tenantId/dashboard', label: 'dashboard', icon: BarChart3, action: 'metrics.read' },
+      { to: '/t/$tenantId/conversations', label: 'conversations', icon: MessagesSquare, action: 'conversations.read' },
+    ],
+  },
+  {
+    title: 'sectionCrm',
+    items: [
+      { to: '/t/$tenantId/pipeline', label: 'pipeline', icon: KanbanSquare, action: 'conversations.read' },
+      { to: '/t/$tenantId/tags', label: 'tags', icon: Tags, action: 'conversations.read' },
+    ],
+  },
+  {
+    title: 'sectionSettings',
+    items: [
+      { to: '/t/$tenantId/channels', label: 'channels', icon: PlugZap, action: 'channels.manage' },
+      { to: '/t/$tenantId/hours', label: 'hours', icon: Clock, action: 'hours.manage' },
+      { to: '/t/$tenantId/bot', label: 'bot', icon: Bot, action: 'bot.manage' },
+    ],
+  },
+] as const satisfies readonly {
+  title: 'sectionMain' | 'sectionCrm' | 'sectionSettings';
+  items: readonly CompanyItem[];
+}[];
 
 const PLATFORM_ITEMS = [
   { to: '/companies', label: 'companies', icon: Building2, action: 'tenant.manage' },
@@ -75,7 +103,13 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
     },
   });
 
-  const companyItems = tenantId !== undefined ? COMPANY_ITEMS.filter((item) => can(user, item.action)) : [];
+  const companySections =
+    tenantId !== undefined
+      ? COMPANY_SECTIONS.map((section) => ({
+          title: section.title,
+          items: section.items.filter((item) => can(user, item.action)),
+        })).filter((section) => section.items.length > 0)
+      : [];
   const platformItems = PLATFORM_ITEMS.filter((item) => can(user, item.action));
 
   return (
@@ -91,28 +125,30 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
       </div>
       {isAdmin ? <CompanySwitcher tenantId={tenantId} /> : null}
       <nav aria-label={t('layout.mainMenu')} className="flex-1 space-y-6 overflow-y-auto">
-        {companyItems.length > 0 && tenantId !== undefined ? (
-          <NavSection title={t('layout.sectionMain')}>
-            {companyItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                params={{ tenantId }}
-                className={LINK}
-                activeProps={ACTIVE}
-                onClick={onNavigate}
-              >
-                <item.icon className="h-4 w-4" aria-hidden />
-                {t(`layout.nav.${item.label}`)}
-                {item.to === '/t/$tenantId/conversations' && unassigned > 0 ? (
-                  <span className="ml-auto rounded-full bg-warning px-1.5 text-xs font-semibold tabular-nums text-white">
-                    {unassigned}
-                  </span>
-                ) : null}
-              </Link>
-            ))}
-          </NavSection>
-        ) : null}
+        {tenantId !== undefined
+          ? companySections.map((section) => (
+              <NavSection key={section.title} title={t(`layout.${section.title}`)}>
+                {section.items.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    params={{ tenantId }}
+                    className={LINK}
+                    activeProps={ACTIVE}
+                    onClick={onNavigate}
+                  >
+                    <item.icon className="h-4 w-4" aria-hidden />
+                    {t(`layout.nav.${item.label}`)}
+                    {item.to === '/t/$tenantId/conversations' && unassigned > 0 ? (
+                      <span className="ml-auto rounded-full bg-warning px-1.5 text-xs font-semibold tabular-nums text-white">
+                        {unassigned}
+                      </span>
+                    ) : null}
+                  </Link>
+                ))}
+              </NavSection>
+            ))
+          : null}
         {platformItems.length > 0 ? (
           <NavSection title={t('layout.sectionPlatform')}>
             {platformItems.map((item) => (
@@ -160,9 +196,12 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
 
 /** Titled group of menu links (kit "MAIN" / "OTHER"). */
 function NavSection({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <div>
-      <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/70">{title}</p>
+    <div role="group" aria-labelledby={id}>
+      <p id={id} className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/70">
+        {title}
+      </p>
       <div className="space-y-1">{children}</div>
     </div>
   );

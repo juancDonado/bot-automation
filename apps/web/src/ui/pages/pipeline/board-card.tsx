@@ -84,7 +84,7 @@ export function BoardCard({
         {conversation.tags.length > 0 ? (
           <span className="mt-1.5 flex flex-wrap gap-1">
             {conversation.tags.slice(0, 2).map((tag) => (
-              <TagChip key={tag.id} name={tag.name} color={tag.color} />
+              <TagChip key={tag.id} name={tag.name} color={tag.color} byBot={tag.byBot} />
             ))}
             {conversation.tags.length > 2 ? (
               <span className="text-xs text-muted-foreground">+{conversation.tags.length - 2}</span>
