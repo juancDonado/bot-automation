@@ -76,6 +76,7 @@ function detail(
       hasHandoff: false,
       assignee,
       tags: [],
+      pipeline: null,
     },
     timeline: [],
     replyWindowEndsAt,
@@ -106,6 +107,7 @@ describe('PortalInboxUseCase', () => {
       list: jest.fn(),
       counts: jest.fn(),
       contactProfile: jest.fn().mockResolvedValue(null),
+      pipelineBoard: jest.fn(),
       detail: jest.fn().mockResolvedValue(detail(new Date(NOW.getTime() + 20 * HOUR))),
     };
     send = jest.fn().mockResolvedValue({ id: 'm1' });

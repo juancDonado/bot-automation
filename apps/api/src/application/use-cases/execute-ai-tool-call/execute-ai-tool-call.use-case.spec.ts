@@ -8,6 +8,8 @@ import type {
 } from '../../../domain';
 import { ChannelType } from '../../../domain';
 import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-registry.service';
+import { EnterPipelineOnLeadUseCase } from '../pipeline/pipeline.use-case';
+import { pipelineRepositoryMock } from '../../../testing/pipeline-fixtures';
 import { ExecuteAIToolCallUseCase } from './execute-ai-tool-call.use-case';
 
 const CONTEXT: AIToolExecutionContext = {
@@ -29,14 +31,45 @@ function handler(execute: AIToolHandlerPort['execute']): AIToolHandlerPort {
 
 describe('ExecuteAIToolCallUseCase', () => {
   let executionLog: jest.Mocked<AIToolExecutionLogRepositoryPort>;
+  let pipeline: ReturnType<typeof pipelineRepositoryMock>;
 
   beforeEach(() => {
     executionLog = { record: jest.fn().mockResolvedValue(undefined) };
+    pipeline = pipelineRepositoryMock();
   });
 
   function useCaseWith(handlers: AIToolHandlerPort[]): ExecuteAIToolCallUseCase {
-    return new ExecuteAIToolCallUseCase(new AiToolHandlerRegistryService(handlers, NO_TENANT_TOOLS), executionLog);
+    return new ExecuteAIToolCallUseCase(
+      new AiToolHandlerRegistryService(handlers, NO_TENANT_TOOLS),
+      executionLog,
+      new EnterPipelineOnLeadUseCase(pipeline),
+    );
   }
+
+  it('puts the conversation in the first open stage when a lead tool succeeds', async () => {
+    await useCaseWith([leadTool(true, true)]).execute(CALL, CONTEXT);
+
+    expect(pipeline.enterIfOutside).toHaveBeenCalledWith(
+      'tenant_1',
+      'conv_1',
+      expect.objectContaining({ id: 'st_new' }),
+    );
+  });
+
+  it('leaves the pipeline alone when the lead tool fails or the tool is not a lead', async () => {
+    await useCaseWith([leadTool(false, true)]).execute(CALL, CONTEXT);
+    await useCaseWith([leadTool(true)]).execute(CALL, CONTEXT);
+
+    expect(pipeline.enterIfOutside).not.toHaveBeenCalled();
+  });
+
+  it('still answers the tool result when the pipeline cannot be written', async () => {
+    pipeline.enterIfOutside.mockRejectedValue(new Error('db down'));
+
+    const result = await useCaseWith([leadTool(true, true)]).execute(CALL, CONTEXT);
+
+    expect(result.succeeded).toBe(true);
+  });
 
   it('runs the registered handler and returns its result', async () => {
     const expected: AIToolExecutionResult = {

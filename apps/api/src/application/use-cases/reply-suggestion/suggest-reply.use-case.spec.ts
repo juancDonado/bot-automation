@@ -49,6 +49,7 @@ function detail(timeline: ConversationTimelineItem[]): ConversationDetail {
       hasHandoff: true,
       assignee: null,
       tags: [],
+      pipeline: null,
     },
     timeline,
     replyWindowEndsAt: null,
@@ -70,6 +71,7 @@ describe('SuggestReplyUseCase', () => {
       list: jest.fn(),
       counts: jest.fn(),
       contactProfile: jest.fn(),
+      pipelineBoard: jest.fn(),
       detail: jest
         .fn()
         .mockResolvedValue(

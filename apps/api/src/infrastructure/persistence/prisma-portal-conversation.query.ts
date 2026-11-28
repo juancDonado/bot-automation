@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type {
+  BoardColumnQuery,
   ConversationContactProfile,
   ConversationCounts,
   ConversationSummaryRecord,
@@ -10,9 +11,18 @@ import type {
   ConversationSummary,
   ConversationTimelineItem,
   MessageContent,
+  PipelineBoardColumnData,
+  PipelineBoardFilter,
   PortalConversationQueryPort,
 } from '../../domain';
-import { AssignmentEventType, isTagColor, messagePreview, REPLY_WINDOW_MS } from '../../domain';
+import {
+  AssignmentEventType,
+  isStagePreset,
+  isTagColor,
+  MAX_BOARD_CARDS_PER_STAGE,
+  messagePreview,
+  REPLY_WINDOW_MS,
+} from '../../domain';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   toDomainChannelType,
@@ -115,7 +125,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       return null;
     }
 
-    const [newestMessages, tools, handoffs, assignments, lastInbound, aiSummary] = await Promise.all([
+    const [newestMessages, tools, handoffs, assignments, stageMoves, lastInbound, aiSummary] = await Promise.all([
       this.prisma.message.findMany({
         where: { conversationId, tenantId },
         orderBy: { createdAt: 'desc' },
@@ -133,6 +143,10 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       this.prisma.conversationAssignmentEvent.findMany({
         where: { conversationId, tenantId },
         select: { type: true, actorName: true, fromName: true, createdAt: true },
+      }),
+      this.prisma.conversationStageEvent.findMany({
+        where: { conversationId, tenantId },
+        select: { toStageName: true, toStagePreset: true, toStageKind: true, actorName: true, createdAt: true },
       }),
       this.prisma.message.findFirst({
         where: { conversationId, tenantId, direction: 'INBOUND' },
@@ -178,6 +192,18 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
         type: AssignmentEventType[event.type],
         actorName: event.actorName,
         fromName: event.fromName,
+        at: event.createdAt,
+      })),
+      ...stageMoves.filter(shown).map((event): ConversationTimelineItem => ({
+        kind: 'stage',
+        toStage: event.toStageKind
+          ? {
+              name: event.toStageName,
+              preset: isStagePreset(event.toStagePreset) ? event.toStagePreset : null,
+              kind: event.toStageKind,
+            }
+          : null,
+        actorName: event.actorName,
         at: event.createdAt,
       })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -232,6 +258,55 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
         ? { toolName: newest.toolName, fields: leadFields(newest.arguments), at: newest.createdAt }
         : null,
     };
+  }
+
+  async pipelineBoard(
+    tenantId: string,
+    columns: readonly BoardColumnQuery[],
+    filter: PipelineBoardFilter,
+  ): Promise<PipelineBoardColumnData[]> {
+    const scope: Prisma.ConversationWhereInput[] = [{ tenantId }];
+    if (filter.assigneeId) scope.push({ assignedUserId: filter.assigneeId });
+    if (filter.tagId) scope.push({ tagLinks: { some: { tagId: filter.tagId } } });
+    const columnWhere = (column: BoardColumnQuery): Prisma.ConversationWhereInput => ({
+      AND: [
+        ...scope,
+        { pipelineStageId: column.stageId },
+        ...(column.closedSince ? [{ stageChangedAt: { gte: column.closedSince } }] : []),
+      ],
+    });
+
+    const [totals, cards] = await Promise.all([
+      this.prisma.conversation.groupBy({
+        by: ['pipelineStageId'],
+        where: { OR: columns.map(columnWhere) },
+        _count: { _all: true },
+        _sum: { dealValue: true },
+      }),
+      Promise.all(
+        columns.map((column) =>
+          this.prisma.conversation.findMany({
+            where: columnWhere(column),
+            orderBy: [{ stageChangedAt: 'desc' }, { id: 'desc' }],
+            take: MAX_BOARD_CARDS_PER_STAGE,
+            include: SUMMARY_INCLUDE,
+          }),
+        ),
+      ),
+    ]);
+    const flags = await this.flagsFor(
+      tenantId,
+      cards.flat().map((row) => row.id),
+    );
+    return columns.map((column, index) => {
+      const total = totals.find((row) => row.pipelineStageId === column.stageId);
+      return {
+        stageId: column.stageId,
+        count: total?._count._all ?? 0,
+        totalValue: total?._sum.dealValue?.toFixed(2) ?? '0.00',
+        conversations: (cards[index] ?? []).map((row) => this.toSummary(row, flags)),
+      };
+    });
   }
 
   /** Polled every 15 s by every open portal: counted in the database, not by loading the ids. */
@@ -294,6 +369,13 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
         name: tag.name,
         color: isTagColor(tag.color) ? tag.color : 'gray',
       })),
+      pipeline: row.pipelineStageId
+        ? {
+            stageId: row.pipelineStageId,
+            dealValue: row.dealValue?.toFixed(2) ?? null,
+            stageChangedAt: row.stageChangedAt,
+          }
+        : null,
     };
   }
 }

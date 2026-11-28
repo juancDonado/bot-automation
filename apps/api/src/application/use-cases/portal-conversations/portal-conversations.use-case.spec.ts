@@ -10,6 +10,7 @@ function mockQuery(): jest.Mocked<PortalConversationQueryPort> {
     detail: jest.fn().mockResolvedValue(null),
     counts: jest.fn(),
     contactProfile: jest.fn().mockResolvedValue(null),
+    pipelineBoard: jest.fn(),
   };
 }
 
@@ -44,6 +45,7 @@ describe('GetPortalConversationUseCase', () => {
         hasHandoff: false,
         assignee: null,
         tags: [],
+        pipeline: null,
       },
       timeline: [],
       replyWindowEndsAt: null,

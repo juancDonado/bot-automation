@@ -156,3 +156,29 @@ export class TagNameTakenError extends ApplicationError {
     super('TAG_NAME_TAKEN', `The company already has a tag named "${name}".`, { name });
   }
 }
+
+export class PipelineStageNotFoundError extends ApplicationError {
+  constructor(stageId: string) {
+    super('PIPELINE_STAGE_NOT_FOUND', `Pipeline stage "${stageId}" was not found.`);
+  }
+}
+
+export class PipelineStageNameTakenError extends ApplicationError {
+  constructor(name: string) {
+    super('PIPELINE_STAGE_NAME_TAKEN', `The company already has a stage named "${name}".`, { name });
+  }
+}
+
+/** The won and lost stages, and the last open one, cannot be deleted. */
+export class PipelineStageLockedError extends ApplicationError {
+  constructor(stageId: string) {
+    super('PIPELINE_STAGE_LOCKED', `Pipeline stage "${stageId}" cannot be deleted.`);
+  }
+}
+
+/** Deleting a stage that holds conversations needs a stage to move them to. */
+export class PipelineStageNotEmptyError extends ApplicationError {
+  constructor(stageId: string, count: number) {
+    super('PIPELINE_STAGE_NOT_EMPTY', `Pipeline stage "${stageId}" has ${count} conversations.`, { count });
+  }
+}

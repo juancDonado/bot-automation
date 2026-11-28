@@ -10,6 +10,7 @@ export type PortalAction =
   | 'channels.manage'
   | 'hours.manage'
   | 'tags.manage'
+  | 'pipeline.manage'
   | 'bot.manage'
   | 'plans.manage'
   | 'subscription.manage'
@@ -28,6 +29,7 @@ const ALLOWED_ROLES: Readonly<Record<PortalAction, readonly UserRole[]>> = {
   'channels.manage': [PLATFORM_ADMIN, TENANT_OWNER],
   'hours.manage': [PLATFORM_ADMIN, TENANT_OWNER],
   'tags.manage': [PLATFORM_ADMIN, TENANT_OWNER],
+  'pipeline.manage': [PLATFORM_ADMIN, TENANT_OWNER],
   'bot.manage': [PLATFORM_ADMIN],
   'plans.manage': [PLATFORM_ADMIN],
   'subscription.manage': [PLATFORM_ADMIN],

@@ -7,6 +7,7 @@ import type { ChannelType } from '../messaging/message-channel.enum';
 import type { MessageContent } from '../messaging/message-content.type';
 import type { MessageDeliveryStatus } from '../messaging/message-delivery-status.enum';
 import type { MessageDirection } from '../messaging/message-direction.enum';
+import type { PipelineStageKind, StagePreset } from '../pipeline/pipeline-stage';
 
 export const DEFAULT_CONVERSATION_PAGE_SIZE = 20;
 export const MAX_CONVERSATION_PAGE_SIZE = 50;
@@ -58,6 +59,13 @@ export interface ConversationSummary {
   readonly assignee: { readonly id: string; readonly name: string } | null;
   /** The company's tags it carries, by name. */
   readonly tags: readonly ConversationTag[];
+  /** Where it stands in the sales pipeline; null when it is not in it. */
+  readonly pipeline: {
+    readonly stageId: string;
+    /** Decimal string ("1200.00"); null = not set. */
+    readonly dealValue: string | null;
+    readonly stageChangedAt: Date | null;
+  } | null;
 }
 
 /** Messages, tool runs and hand-offs of one conversation, merged by time. */
@@ -83,6 +91,18 @@ export type ConversationTimelineItem =
       readonly kind: 'handoff';
       /** Why the bot handed it off; null on hand-offs recorded before reasons were stored. */
       readonly reason: string | null;
+      readonly at: Date;
+    }
+  | {
+      readonly kind: 'stage';
+      /** Stage it moved to (as it was named then); null = taken out of the pipeline. */
+      readonly toStage: {
+        readonly name: string | null;
+        readonly preset: StagePreset | null;
+        readonly kind: PipelineStageKind;
+      } | null;
+      /** Null = the bot (it entered the pipeline with a lead). */
+      readonly actorName: string | null;
       readonly at: Date;
     }
   | {
