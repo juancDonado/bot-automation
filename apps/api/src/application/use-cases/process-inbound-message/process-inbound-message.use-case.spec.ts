@@ -100,6 +100,7 @@ describe('ProcessInboundMessageUseCase', () => {
   let whatsapp: jest.Mocked<ChannelAdapterPort>;
   let getOrderStatus: jest.Mocked<AIToolHandlerPort>;
   let handoffNotifier: jest.Mocked<HandoffNotifierPort>;
+  let taggingQueue: { afterSilence: jest.Mock; now: jest.Mock };
   let useCase: ProcessInboundMessageUseCase;
 
   beforeEach(() => {
@@ -118,6 +119,7 @@ describe('ProcessInboundMessageUseCase', () => {
       save: jest.fn().mockResolvedValue(undefined),
     };
     handoffNotifier = { notify: jest.fn().mockResolvedValue(undefined) };
+    taggingQueue = { afterSilence: jest.fn().mockResolvedValue(undefined), now: jest.fn() };
     messageRepository = {
       save: jest.fn().mockResolvedValue(undefined),
       listByConversation: jest.fn().mockResolvedValue([INBOUND]),
@@ -187,6 +189,7 @@ describe('ProcessInboundMessageUseCase', () => {
         aiEngine,
       ),
       handoffNotifier,
+      taggingQueue,
       () => RECEIVED_AT,
     );
   });
@@ -590,6 +593,41 @@ describe('ProcessInboundMessageUseCase', () => {
       expect(result.outcome).toBe('ESCALATED');
       expect(result.reason).toMatch(/is CLOSED and cannot be handed/);
       expect(conversationRepository.save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('auto-tagging', () => {
+    beforeEach(() => {
+      aiEngine.decide.mockResolvedValue({ type: 'NO_ACTION', reason: 'test' });
+    });
+
+    it('schedules the classification of the conversation after each customer message', async () => {
+      const result = await useCase.execute({ message: INBOUND });
+
+      expect(taggingQueue.afterSilence).toHaveBeenCalledWith({
+        tenantId: TENANT_ID,
+        conversationId: result.conversationId,
+      });
+    });
+
+    it('also schedules it while a human agent owns the conversation', async () => {
+      conversationRepository.findByExternalId.mockResolvedValue(
+        existingConversation().transitionTo(ConversationStatus.WAITING_HUMAN),
+      );
+
+      await useCase.execute({ message: INBOUND });
+
+      expect(taggingQueue.afterSilence).toHaveBeenCalledWith({ tenantId: TENANT_ID, conversationId: 'conv_existing' });
+    });
+
+    it('the bot still answers when the classification cannot be scheduled', async () => {
+      taggingQueue.afterSilence.mockRejectedValue(new Error('Redis down'));
+      aiEngine.decide.mockResolvedValue({ type: 'MESSAGE', content: 'Hola, ¿en qué te ayudo?' });
+
+      const result = await useCase.execute({ message: INBOUND });
+
+      expect(result.outcome).toBe('REPLIED');
+      expect(whatsapp.sendOutbound).toHaveBeenCalled();
     });
   });
 

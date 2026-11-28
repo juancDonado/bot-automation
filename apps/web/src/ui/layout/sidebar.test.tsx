@@ -18,15 +18,30 @@ describe('sidebar', () => {
     signedInAs(AGENT);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas']);
     expect(screen.queryByLabelText('Empresa')).not.toBeInTheDocument();
+  });
+
+  it('groups the pipeline and the tags under CRM, and the setup under Configuración', async () => {
+    signedInAs(ADMIN);
+    tenantsAre();
+    renderApp('/t/tenant_1/dashboard');
+
+    const links = (name: string) =>
+      within(screen.getByRole('group', { name }))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+    await screen.findByRole('group', { name: 'CRM' });
+    expect(links('Principal')).toEqual(['Dashboard', 'Conversaciones']);
+    expect(links('CRM')).toEqual(['Embudo', 'Etiquetas']);
+    expect(links('Configuración')).toEqual(['Canales', 'Atención', 'Configuración del bot']);
   });
 
   it('shows an owner the channels too', async () => {
     signedInAs(OWNER);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Canales', 'Atención']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas', 'Canales', 'Atención']);
   });
 
   it('shows the platform admin everything, with the company switcher', async () => {
@@ -38,6 +53,7 @@ describe('sidebar', () => {
       'Dashboard',
       'Conversaciones',
       'Embudo',
+      'Etiquetas',
       'Canales',
       'Atención',
       'Configuración del bot',
@@ -46,6 +62,48 @@ describe('sidebar', () => {
       'Planes',
     ]);
     await waitFor(() => expect(screen.getByLabelText('Empresa')).toHaveTextContent('Casa Nébula'));
+  });
+
+  it('folds and unfolds a section of the menu, remembering it', async () => {
+    signedInAs(OWNER);
+    const app = renderApp('/t/tenant_1/dashboard');
+
+    const crm = await screen.findByRole('button', { name: 'CRM' });
+    expect(crm).toHaveAttribute('aria-expanded', 'true');
+    await app.user.click(crm);
+
+    expect(crm).toHaveAttribute('aria-expanded', 'false');
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Canales', 'Atención']);
+    expect(localStorage.getItem('sidebar.collapsed')).toBe('["sectionCrm"]');
+
+    await app.user.click(crm);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas', 'Canales', 'Atención']);
+  });
+
+  it('starts with the sections folded as they were left', async () => {
+    localStorage.setItem('sidebar.collapsed', '["sectionSettings"]');
+    signedInAs(OWNER);
+    renderApp('/t/tenant_1/dashboard');
+
+    expect(await screen.findByRole('button', { name: 'Configuración' })).toHaveAttribute('aria-expanded', 'false');
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas']);
+  });
+
+  it('always shows open the section of the page being seen', async () => {
+    localStorage.setItem('sidebar.collapsed', '["sectionCrm"]');
+    signedInAs(OWNER);
+    renderApp('/t/tenant_1/tags');
+
+    expect(await screen.findByRole('button', { name: 'CRM' })).toHaveAttribute('aria-expanded', 'true');
+    expect(await menuLinks()).toContain('Etiquetas');
+  });
+
+  it('keeps the main section always open', async () => {
+    signedInAs(OWNER);
+    renderApp('/t/tenant_1/dashboard');
+
+    await screen.findByRole('button', { name: 'CRM' });
+    expect(screen.queryByRole('button', { name: 'Principal' })).not.toBeInTheDocument();
   });
 
   it('hides the company sections from the admin until a company is chosen', async () => {

@@ -24,7 +24,10 @@ function conversationRow(id: string, lastMessageAt = T0) {
     updatedAt: T0,
     messages: [{ content: { type: 'TEXT', text: 'hola' } }],
     assignedUser: null as { id: string; name: string } | null,
-    tagLinks: [] as { tag: { id: string; name: string; color: string } }[],
+    tagLinks: [] as {
+      source: string;
+      tag: { id: string; name: string; color: string; aiDescription: string | null };
+    }[],
     pipelineStageId: null as string | null,
     dealValue: null as { toFixed: (digits: number) => string } | null,
     stageChangedAt: null as Date | null,
@@ -254,13 +257,13 @@ describe('PrismaPortalConversationQuery — human inbox', () => {
     expect(listWhere()).toContainEqual({ tagLinks: { some: { tagId: 'tag_1' } } });
   });
 
-  it('a summary lists its tags, falling back to gray for an unknown color', async () => {
+  it('a summary lists its tags with who put them, falling back to gray for an unknown color', async () => {
     prisma.conversation.findMany.mockResolvedValue([
       {
         ...conversationRow('c1'),
         tagLinks: [
-          { tag: { id: 't1', name: 'VIP', color: 'green' } },
-          { tag: { id: 't2', name: 'Legacy', color: 'chartreuse' } },
+          { source: 'BOT', tag: { id: 't1', name: 'VIP', color: 'green', aiDescription: 'Compra seguido' } },
+          { source: 'USER', tag: { id: 't2', name: 'Legacy', color: 'chartreuse', aiDescription: null } },
         ],
       },
     ]);
@@ -268,8 +271,8 @@ describe('PrismaPortalConversationQuery — human inbox', () => {
     const page = await query.list('tenant_A', { limit: 20 });
 
     expect(page.items[0]?.tags).toEqual([
-      { id: 't1', name: 'VIP', color: 'green' },
-      { id: 't2', name: 'Legacy', color: 'gray' },
+      { id: 't1', name: 'VIP', color: 'green', aiDescription: 'Compra seguido', byBot: true },
+      { id: 't2', name: 'Legacy', color: 'gray', aiDescription: null, byBot: false },
     ]);
   });
 

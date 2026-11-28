@@ -6,4 +6,6 @@ export interface TagsPort {
   create(tenantId: string, input: TagInput): Promise<ConversationTag>;
   update(tenantId: string, tagId: string, input: TagInput): Promise<ConversationTag>;
   remove(tenantId: string, tagId: string): Promise<void>;
+  /** Queues the company's recent conversations for the bot to tag; answers how many. */
+  autoTagExisting(tenantId: string): Promise<{ queued: number }>;
 }

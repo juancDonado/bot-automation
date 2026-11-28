@@ -1,5 +1,5 @@
 import type { AssignmentEventType } from '../conversation/assignment-event-type.enum';
-import type { ConversationTag } from '../conversation/conversation-tag';
+import type { AppliedTag } from '../conversation/conversation-tag';
 import type { ConversationSummaryRecord } from '../conversation/conversation-summary';
 import type { ConversationStatus } from '../conversation/conversation-status.enum';
 import type { MessageChannelContact } from './portal-contact.type';
@@ -57,8 +57,8 @@ export interface ConversationSummary {
   readonly hasHandoff: boolean;
   /** Person attending it from the portal; null when nobody (or the user was deleted). */
   readonly assignee: { readonly id: string; readonly name: string } | null;
-  /** The company's tags it carries, by name. */
-  readonly tags: readonly ConversationTag[];
+  /** The company's tags it carries, by name, and whether the bot put each one. */
+  readonly tags: readonly AppliedTag[];
   /** Where it stands in the sales pipeline; null when it is not in it. */
   readonly pipeline: {
     readonly stageId: string;

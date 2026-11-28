@@ -3,7 +3,7 @@ import { ConversationStatus, describeMessage, type TimelineItem } from '@/domain
 import { channelSchema, isoDate } from './common.schema';
 import { conversationPipelineSchema, lossReasonSchema } from './pipeline.schema';
 import { STAGE_PRESETS } from '@/domain/pipeline';
-import { tagSchema } from './tag.schema';
+import { appliedTagSchema } from './tag.schema';
 
 export const conversationSummarySchema = z.object({
   id: z.string(),
@@ -16,7 +16,7 @@ export const conversationSummarySchema = z.object({
   hasHandoff: z.boolean(),
   assignee: z.object({ id: z.string(), name: z.string() }).nullable(),
   // Older API: no tags.
-  tags: z.array(tagSchema).default([]),
+  tags: z.array(appliedTagSchema).default([]),
   pipeline: conversationPipelineSchema,
 });
 

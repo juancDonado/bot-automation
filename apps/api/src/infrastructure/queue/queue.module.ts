@@ -9,8 +9,9 @@ import { PersistenceModule } from '../persistence/persistence.module';
 import { PortalCoreModule } from '../core/portal-core.module';
 import { BullMqInboundMessageQueue } from './bullmq-inbound-message-queue.adapter';
 import { InboundMessageProcessor } from './inbound-message.processor';
-import { INBOUND_MESSAGES_QUEUE, MAINTENANCE_QUEUE, SUMMARIES_QUEUE } from './queue-names.constant';
+import { INBOUND_MESSAGES_QUEUE, MAINTENANCE_QUEUE, SUMMARIES_QUEUE, TAGGING_QUEUE } from './queue-names.constant';
 import { SummaryProcessor } from './summary.processor';
+import { TaggingProcessor } from './tagging.processor';
 import { SubscriptionExpiryProcessor, SubscriptionExpiryScheduler } from './subscription-expiry.processor';
 
 @Module({
@@ -22,9 +23,14 @@ import { SubscriptionExpiryProcessor, SubscriptionExpiryScheduler } from './subs
         connection: new Redis(config.getOrThrow<string>('REDIS_URL'), { maxRetriesPerRequest: null }),
       }),
     }),
-    // SUMMARIES_QUEUE is also registered by SummaryQueueModule (the producer, used by HandoffModule);
-    // here it backs the worker. Both share the root connection.
-    BullModule.registerQueue({ name: INBOUND_MESSAGES_QUEUE }, { name: MAINTENANCE_QUEUE }, { name: SUMMARIES_QUEUE }),
+    // SUMMARIES_QUEUE and TAGGING_QUEUE are also registered by their producer modules (SummaryQueueModule,
+    // TaggingQueueModule); here they back the workers. All share the root connection.
+    BullModule.registerQueue(
+      { name: INBOUND_MESSAGES_QUEUE },
+      { name: MAINTENANCE_QUEUE },
+      { name: SUMMARIES_QUEUE },
+      { name: TAGGING_QUEUE },
+    ),
     CoreModule,
     PortalCoreModule,
     // SummaryProcessor injects the hand-off notifier and the conversation repository.
@@ -37,6 +43,7 @@ import { SubscriptionExpiryProcessor, SubscriptionExpiryScheduler } from './subs
     InboundMessageProcessor,
     SubscriptionExpiryProcessor,
     SummaryProcessor,
+    TaggingProcessor,
     SubscriptionExpiryScheduler,
   ],
   exports: [EnqueueInboundMessagesUseCase],

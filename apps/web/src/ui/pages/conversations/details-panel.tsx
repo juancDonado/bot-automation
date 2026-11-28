@@ -53,7 +53,7 @@ function DetailsBody({ tenantId, conversationId }: DetailsProps) {
         {data && (tags.length > 0 || canReply) ? (
           <div role="group" aria-label={t('conversations.tags.button')} className="flex flex-wrap items-center gap-1">
             {tags.map((tag) => (
-              <TagChip key={tag.id} name={tag.name} color={tag.color} />
+              <TagChip key={tag.id} name={tag.name} color={tag.color} byBot={tag.byBot} />
             ))}
             {canReply ? (
               <TagsMenu

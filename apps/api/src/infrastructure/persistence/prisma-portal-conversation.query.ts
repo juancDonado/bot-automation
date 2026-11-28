@@ -18,12 +18,12 @@ import type {
 import {
   AssignmentEventType,
   isStagePreset,
-  isTagColor,
   MAX_BOARD_CARDS_PER_STAGE,
   messagePreview,
   REPLY_WINDOW_MS,
 } from '../../domain';
 import { PrismaService } from '../prisma/prisma.service';
+import { toTag } from './prisma-conversation-tag.repository';
 import {
   toDomainChannelType,
   toDomainConversationStatus,
@@ -55,7 +55,10 @@ export function decodeConversationCursor(cursor: string): CursorPosition | null 
 const SUMMARY_INCLUDE = {
   messages: { select: { content: true }, orderBy: { createdAt: 'desc' }, take: 1 },
   assignedUser: { select: { id: true, name: true } },
-  tagLinks: { select: { tag: { select: { id: true, name: true, color: true } } }, orderBy: { tag: { name: 'asc' } } },
+  tagLinks: {
+    select: { source: true, tag: { select: { id: true, name: true, color: true, aiDescription: true } } },
+    orderBy: { tag: { name: 'asc' } },
+  },
 } satisfies Prisma.ConversationInclude;
 
 type ConversationRow = Prisma.ConversationGetPayload<{ include: typeof SUMMARY_INCLUDE }>;
@@ -372,11 +375,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       hasLead: flags.leads.has(row.id),
       hasHandoff: flags.handoffs.has(row.id),
       assignee: row.assignedUser ? { id: row.assignedUser.id, name: row.assignedUser.name } : null,
-      tags: row.tagLinks.map(({ tag }) => ({
-        id: tag.id,
-        name: tag.name,
-        color: isTagColor(tag.color) ? tag.color : 'gray',
-      })),
+      tags: row.tagLinks.map(({ source, tag }) => ({ ...toTag(tag), byBot: source === 'BOT' })),
       pipeline: row.pipelineStageId
         ? {
             stageId: row.pipelineStageId,

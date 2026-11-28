@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { TaggingQueueModule } from '../queue/tagging-queue.module';
 import {
   AiToolHandlerRegistryService,
   ChannelAdapterRegistryService,
@@ -8,6 +9,7 @@ import {
   AiEngineResolver,
   BotTurnService,
   SummarizeConversationUseCase,
+  AutoTagConversationUseCase,
   ProcessInboundMessageUseCase,
   ReplySenderService,
   ResolveTenantContextUseCase,
@@ -30,11 +32,12 @@ import { PersistenceModule } from '../persistence/persistence.module';
  * alongside its own provider to avoid a module import cycle.
  */
 @Module({
-  imports: [PersistenceModule, AiModule, ChannelsModule, ToolsModule, HandoffModule],
+  imports: [PersistenceModule, AiModule, ChannelsModule, ToolsModule, HandoffModule, TaggingQueueModule],
   providers: [
     AiEngineResolver,
     BotTurnService,
     SummarizeConversationUseCase,
+    AutoTagConversationUseCase,
     AiToolHandlerRegistryService,
     ChannelAdapterRegistryService,
     ResolveTenantContextUseCase,
@@ -48,6 +51,7 @@ import { PersistenceModule } from '../persistence/persistence.module';
     AiEngineResolver,
     BotTurnService,
     SummarizeConversationUseCase,
+    AutoTagConversationUseCase,
     AiToolHandlerRegistryService,
     ChannelAdapterRegistryService,
     ResolveTenantContextUseCase,

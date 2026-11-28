@@ -860,52 +860,35 @@ describe('tags', () => {
     await waitFor(() => expect(sent).toEqual({ tagIds: ['tag_venta', 'tag_vip'] }));
   });
 
-  it('lets the owner create a tag with its color', async () => {
+  it('sends the owner to the tags screen to manage the tags', async () => {
     signedInAs(OWNER);
     tagsAre([VENTA]);
     conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
     detailIs({ ...PEDRO, tags: [] });
-    let created: unknown = null;
-    server.use(
-      http.post('/portal/tenants/tenant_1/tags', async ({ request }) => {
-        created = await request.json();
-        return HttpResponse.json({ tag: { id: 'tag_new', ...(created as object) } });
-      }),
-    );
     const app = renderApp('/t/tenant_1/conversations/conv_2');
 
     await app.user.click(await screen.findByRole('button', { name: 'Agregar etiqueta' }));
     await app.user.click(screen.getByRole('menuitem', { name: 'Administrar etiquetas' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Etiquetas de la empresa' }));
-    await app.user.type(dialog.getByLabelText('Nueva etiqueta'), 'Cliente VIP');
-    await app.user.click(dialog.getByRole('radio', { name: 'Morado' }));
-    await app.user.click(dialog.getByRole('button', { name: 'Crear' }));
 
-    await waitFor(() => expect(created).toEqual({ name: 'Cliente VIP', color: 'purple' }));
+    await waitFor(() => expect(app.href()).toBe('/t/tenant_1/tags'));
   });
 
-  it('lets the owner delete a tag after confirming', async () => {
-    signedInAs(OWNER);
-    tagsAre([VENTA]);
+  it('marks the tags the bot put on the conversation', async () => {
+    signedInAs(AGENT);
+    tagsAre([VENTA, VIP]);
     conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
-    detailIs({ ...PEDRO, tags: [] });
-    let deleted = false;
-    server.use(
-      http.delete('/portal/tenants/tenant_1/tags/tag_venta', () => {
-        deleted = true;
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    const app = renderApp('/t/tenant_1/conversations/conv_2');
+    detailIs({
+      ...PEDRO,
+      tags: [
+        { ...VENTA, byBot: true },
+        { ...VIP, byBot: false },
+      ],
+    });
+    renderApp('/t/tenant_1/conversations/conv_2');
 
-    await app.user.click(await screen.findByRole('button', { name: 'Agregar etiqueta' }));
-    await app.user.click(screen.getByRole('menuitem', { name: 'Administrar etiquetas' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Etiquetas de la empresa' }));
-    await app.user.click(dialog.getByRole('button', { name: 'Eliminar Venta' }));
-    expect(deleted).toBe(false);
-    await app.user.click(dialog.getByRole('button', { name: 'Confirmar eliminar Venta' }));
-
-    await waitFor(() => expect(deleted).toBe(true));
+    const panel = within(await screen.findByRole('complementary', { name: 'Detalles de la conversación' }));
+    expect(await panel.findByLabelText('Puesta por el bot')).toBeInTheDocument();
+    expect(panel.getAllByLabelText('Puesta por el bot')).toHaveLength(1);
   });
 });
 

@@ -1,19 +1,18 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useMutation } from '@tanstack/react-query';
 import { Check, Plus, Settings2 } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ConversationTag } from '@/domain/tag';
+import type { AppliedTag } from '@/domain/tag';
 import { TagChip } from '@/ui/components/tag-chip';
 import { useServices } from '@/ui/services-context';
-import { ManageTagsDialog } from './manage-tags-dialog';
 import { useTags } from './use-tags';
 
 interface TagsMenuProps {
   tenantId: string;
   conversationId: string;
   /** Tags the conversation carries now. */
-  current: readonly ConversationTag[];
+  current: readonly AppliedTag[];
   /** The owner (and the platform admin) define the company's tags. */
   canManage: boolean;
   /** Runs after the tags of the conversation changed (refresh the chat and the list). */
@@ -23,13 +22,11 @@ interface TagsMenuProps {
 const ITEM =
   'flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none data-[highlighted]:bg-accent';
 
-/** Pencil of the tags section: mark or unmark the company's tags on this conversation; the owner also manages them. */
+/** "+" of the tags section: mark or unmark the company's tags on this conversation; the owner also goes to manage them. */
 export function TagsMenu({ tenantId, conversationId, current, canManage, onChanged }: TagsMenuProps) {
   const { t } = useTranslation();
   const { conversations } = useServices();
-  const queryClient = useQueryClient();
   const tags = useTags(tenantId);
-  const [managing, setManaging] = useState(false);
   const save = useMutation({
     mutationFn: (tagIds: string[]) => conversations.setTags(tenantId, conversationId, tagIds),
     onSuccess: onChanged,
@@ -103,26 +100,17 @@ export function TagsMenu({ tenantId, conversationId, current, canManage, onChang
             {canManage ? (
               <>
                 <Menu.Separator className="my-1.5 h-px bg-border" />
-                <Menu.Item className={ITEM} onSelect={() => setManaging(true)}>
-                  <Settings2 className="h-4 w-4 text-muted-foreground" aria-hidden />
-                  {t('conversations.tags.manage')}
+                <Menu.Item className={ITEM} asChild>
+                  <Link to="/t/$tenantId/tags" params={{ tenantId }}>
+                    <Settings2 className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    {t('conversations.tags.manage')}
+                  </Link>
                 </Menu.Item>
               </>
             ) : null}
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>
-      {managing ? (
-        <ManageTagsDialog
-          tenantId={tenantId}
-          onClose={() => {
-            setManaging(false);
-            // A renamed or deleted tag also changes the conversations that carry it.
-            void queryClient.invalidateQueries({ queryKey: ['conversations', tenantId] });
-            onChanged();
-          }}
-        />
-      ) : null}
     </>
   );
 }

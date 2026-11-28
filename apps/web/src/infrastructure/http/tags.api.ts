@@ -15,5 +15,7 @@ export function createTagsApi(client: ApiClient): TagsPort {
     create: (tenantId, input) => client.post(base(tenantId), oneSchema, input),
     update: (tenantId, tagId, input) => client.patch(one(tenantId, tagId), oneSchema, input),
     remove: (tenantId, tagId) => client.send('DELETE', one(tenantId, tagId)),
+    autoTagExisting: (tenantId) =>
+      client.post(`${base(tenantId)}/auto-tag`, z.object({ queued: z.number().int().nonnegative() })),
   };
 }
