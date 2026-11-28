@@ -64,6 +64,48 @@ describe('sidebar', () => {
     await waitFor(() => expect(screen.getByLabelText('Empresa')).toHaveTextContent('Casa Nébula'));
   });
 
+  it('folds and unfolds a section of the menu, remembering it', async () => {
+    signedInAs(OWNER);
+    const app = renderApp('/t/tenant_1/dashboard');
+
+    const crm = await screen.findByRole('button', { name: 'CRM' });
+    expect(crm).toHaveAttribute('aria-expanded', 'true');
+    await app.user.click(crm);
+
+    expect(crm).toHaveAttribute('aria-expanded', 'false');
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Canales', 'Atención']);
+    expect(localStorage.getItem('sidebar.collapsed')).toBe('["sectionCrm"]');
+
+    await app.user.click(crm);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas', 'Canales', 'Atención']);
+  });
+
+  it('starts with the sections folded as they were left', async () => {
+    localStorage.setItem('sidebar.collapsed', '["sectionSettings"]');
+    signedInAs(OWNER);
+    renderApp('/t/tenant_1/dashboard');
+
+    expect(await screen.findByRole('button', { name: 'Configuración' })).toHaveAttribute('aria-expanded', 'false');
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Etiquetas']);
+  });
+
+  it('always shows open the section of the page being seen', async () => {
+    localStorage.setItem('sidebar.collapsed', '["sectionCrm"]');
+    signedInAs(OWNER);
+    renderApp('/t/tenant_1/tags');
+
+    expect(await screen.findByRole('button', { name: 'CRM' })).toHaveAttribute('aria-expanded', 'true');
+    expect(await menuLinks()).toContain('Etiquetas');
+  });
+
+  it('keeps the main section always open', async () => {
+    signedInAs(OWNER);
+    renderApp('/t/tenant_1/dashboard');
+
+    await screen.findByRole('button', { name: 'CRM' });
+    expect(screen.queryByRole('button', { name: 'Principal' })).not.toBeInTheDocument();
+  });
+
   it('hides the company sections from the admin until a company is chosen', async () => {
     signedInAs(ADMIN);
     tenantsAre();

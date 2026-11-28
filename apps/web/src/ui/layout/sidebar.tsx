@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams, useRouter } from '@tanstack/react-router';
+import { Link, useParams, useRouter, useRouterState } from '@tanstack/react-router';
 import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BarChart3,
   Bell,
   BellOff,
+  ChevronDown,
   Bot,
   Building2,
   Clock,
@@ -25,6 +26,7 @@ import { useSession } from '@/ui/session';
 import { CompanySwitcher } from './company-switcher';
 import { AvailabilitySwitch } from './availability-switch';
 import { LanguageMenu } from './language-menu';
+import { useCollapsedSections } from './use-collapsed-sections';
 
 const LINK =
   'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-border hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar';
@@ -94,6 +96,11 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
   // Owners and agents have one company; the admin sees the one in the URL, if any.
   const tenantId = user.tenantId ?? params.tenantId;
   const isAdmin = can(user, 'tenant.manage');
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { isCollapsed, toggle } = useCollapsedSections();
+  /** Folded only if the user folded it and the page being seen is not in it. */
+  const folded = (key: string, paths: readonly string[]) =>
+    isCollapsed(key) && !paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   const logout = useMutation({
     mutationFn: () => auth.logout(),
@@ -127,7 +134,21 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
       <nav aria-label={t('layout.mainMenu')} className="flex-1 space-y-6 overflow-y-auto">
         {tenantId !== undefined
           ? companySections.map((section) => (
-              <NavSection key={section.title} title={t(`layout.${section.title}`)}>
+              <NavSection
+                key={section.title}
+                title={t(`layout.${section.title}`)}
+                fold={
+                  section.title === 'sectionMain'
+                    ? undefined
+                    : {
+                        open: !folded(
+                          section.title,
+                          section.items.map((item) => item.to.replace('$tenantId', tenantId)),
+                        ),
+                        onToggle: () => toggle(section.title),
+                      }
+                }
+              >
                 {section.items.map((item) => (
                   <Link
                     key={item.to}
@@ -150,7 +171,16 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
             ))
           : null}
         {platformItems.length > 0 ? (
-          <NavSection title={t('layout.sectionPlatform')}>
+          <NavSection
+            title={t('layout.sectionPlatform')}
+            fold={{
+              open: !folded(
+                'sectionPlatform',
+                platformItems.map((item) => item.to),
+              ),
+              onToggle: () => toggle('sectionPlatform'),
+            }}
+          >
             {platformItems.map((item) => (
               <Link key={item.to} to={item.to} className={LINK} activeProps={ACTIVE} onClick={onNavigate}>
                 <item.icon className="h-4 w-4" aria-hidden />
@@ -194,15 +224,37 @@ export function Sidebar({ onNavigate, unassigned = 0, alertsOn = false, onToggle
   );
 }
 
-/** Titled group of menu links (kit "MAIN" / "OTHER"). */
-function NavSection({ title, children }: { title: string; children: ReactNode }) {
+/** Titled group of menu links (kit "MAIN" / "OTHER"); with `fold`, its title opens and closes it. */
+function NavSection({
+  title,
+  fold,
+  children,
+}: {
+  title: string;
+  fold?: { open: boolean; onToggle: () => void };
+  children: ReactNode;
+}) {
   const id = useId();
+  const TITLE = 'px-3 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/70';
   return (
     <div role="group" aria-labelledby={id}>
-      <p id={id} className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/70">
-        {title}
-      </p>
-      <div className="space-y-1">{children}</div>
+      {fold ? (
+        <button
+          id={id}
+          type="button"
+          aria-expanded={fold.open}
+          onClick={fold.onToggle}
+          className={`${TITLE} mb-2 flex w-full items-center justify-between rounded-md py-1 transition-colors hover:text-white focus-visible:ring-white focus-visible:ring-offset-sidebar`}
+        >
+          {title}
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${fold.open ? '' : '-rotate-90'}`} aria-hidden />
+        </button>
+      ) : (
+        <p id={id} className={`${TITLE} mb-2`}>
+          {title}
+        </p>
+      )}
+      {fold && !fold.open ? null : <div className="space-y-1">{children}</div>}
     </div>
   );
 }

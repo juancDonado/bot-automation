@@ -24,7 +24,9 @@ en la sección **"Admin portal API"** de `apps/api/README.md`. Cómo levantar to
 | Empresas, suscripción y pagos; Usuarios; Planes                                                                                                                                                                                                                                                                                                                                              | Administrador                |
 | Banner de vencimiento de la suscripción                                                                                                                                                                                                                                                                                                                                                      | Dueño                        |
 
-El Administrador elige la empresa en el selector del menú. El menú y las rutas se filtran por
+El menú lateral se agrupa en secciones (Principal, CRM, Configuración y, para el Administrador,
+Plataforma); salvo Principal, cada una se pliega desde su título, el navegador recuerda cuáles
+quedaron plegadas y la sección de la página abierta siempre se muestra. El Administrador elige la empresa en el selector del menú. El menú y las rutas se filtran por
 rol con `can(user, action)` (`src/domain/permissions.ts`); la seguridad real la aplica el backend.
 
 ## Stack
