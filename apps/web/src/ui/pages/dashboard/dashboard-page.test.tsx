@@ -154,3 +154,70 @@ describe('dashboard of the platform admin', () => {
     expect(screen.queryByText(/El motor de IA de esta empresa está fallando/)).not.toBeInTheDocument();
   });
 });
+
+describe('dashboard — sales', () => {
+  beforeEach(() => signedInAs(OWNER));
+
+  const SALES = {
+    ...METRICS,
+    pipeline: {
+      won: { count: 3, value: '4500000.00' },
+      lost: { count: 1, value: '0.00' },
+      previousWon: { count: 1, value: '1500000.00' },
+      previousLost: { count: 1, value: '0.00' },
+      conversionRate: 75,
+      previousConversionRate: 50,
+      open: { count: 6, value: '2000000.00' },
+      openStages: [
+        {
+          stage: { id: 'st_new', name: null, preset: 'new', color: 'blue', kind: 'OPEN', position: 0 },
+          count: 4,
+          value: '500000.00',
+        },
+        {
+          stage: { id: 'st_proposal', name: 'Cotización', preset: null, color: 'purple', kind: 'OPEN', position: 1 },
+          count: 2,
+          value: '1500000.00',
+        },
+      ],
+      lossReasons: [
+        { reason: 'PRICE', count: 3 },
+        { reason: null, count: 1 },
+      ],
+    },
+  };
+
+  it('keeps the sales numbers in their own tab, remembered in the address', async () => {
+    metricsAre(SALES);
+    const app = renderApp('/t/tenant_1/dashboard');
+
+    await app.user.click(await screen.findByRole('tab', { name: 'Ventas' }));
+
+    await waitFor(() => expect(app.href()).toBe('/t/tenant_1/dashboard?tab=sales'));
+    expect(kpi('Tasa de conversión').getByText('75%')).toBeInTheDocument();
+    // A rate changes in points, not in a % of a %.
+    expect(kpi('Tasa de conversión').getByText('+25 pts')).toBeInTheDocument();
+    expect(kpi('Tasa de conversión').getByText('Ganados: 3 · Perdidos: 1')).toBeInTheDocument();
+    expect(kpi('Valor ganado').getByText('+200%')).toBeInTheDocument();
+    expect(kpi('Valor en el embudo').getByText('6 negocios abiertos ahora')).toBeInTheDocument();
+  });
+
+  it('lists the open pipeline by stage and why deals were lost, with every number written', async () => {
+    metricsAre(SALES);
+    renderApp('/t/tenant_1/dashboard?tab=sales');
+
+    const stages = within(await screen.findByRole('region', { name: 'Embudo abierto por etapa' }));
+    expect(stages.getByText('Nuevo')).toBeInTheDocument();
+    expect(stages.getByText('Cotización')).toBeInTheDocument();
+    const losses = within(screen.getByRole('region', { name: 'Motivos de pérdida' }));
+    expect(losses.getByText('Precio')).toBeInTheDocument();
+    expect(losses.getByText('Sin motivo')).toBeInTheDocument();
+  });
+
+  it('explains how deals get there while the pipeline is empty', async () => {
+    metricsAre(METRICS);
+    renderApp('/t/tenant_1/dashboard?tab=sales');
+
+    expect(await screen.findByText(/Todavía no hay negocios en el embudo/)).toBeInTheDocument();
+  });
+});

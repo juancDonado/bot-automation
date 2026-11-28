@@ -35,8 +35,8 @@ export function OutcomesChart({ outcomes }: { outcomes: MetricsOutcomes }) {
     <>
       <h2 className="text-base font-semibold">{title}</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">{t('dashboard.outcomes.hint')}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-5">
-        <div className="relative mx-auto h-[120px] w-[120px] shrink-0" aria-hidden>
+      <div className="mt-2.5 flex items-center gap-4">
+        <div className="relative h-24 w-24 shrink-0" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -57,18 +57,19 @@ export function OutcomesChart({ outcomes }: { outcomes: MetricsOutcomes }) {
               </Pie>
             </PieChart>
           </ResponsiveContainer>
-          <span className="absolute inset-0 grid place-items-center text-2xl font-semibold tabular-nums">
+          <span className="absolute inset-0 grid place-items-center text-xl font-semibold tabular-nums">
             {share(outcomes.resolvedByBot, total)}%
           </span>
         </div>
-        <ul aria-label={title} className="grid min-w-[180px] flex-1 divide-y text-sm">
+        <ul aria-label={title} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] divide-y text-sm">
           {data.map((outcome) => (
-            <li key={outcome.key} className="flex items-center justify-between gap-3 py-2">
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <span className="h-2 w-2 rounded-full" style={{ background: outcome.color }} aria-hidden />
-                {outcome.label}
+            <li key={outcome.key} className="flex items-center justify-between gap-3 py-1" title={outcome.label}>
+              {/* One line per outcome: a long label is cut, never wrapped (the title keeps it whole). */}
+              <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: outcome.color }} aria-hidden />
+                <span className="min-w-0 truncate">{outcome.label}</span>
               </span>
-              <span className="font-semibold tabular-nums">
+              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">
                 {formatNumber(outcome.value)} · {share(outcome.value, total)}%
               </span>
             </li>

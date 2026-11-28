@@ -15,6 +15,7 @@ import { ChangePasswordPage } from './pages/auth/change-password-page';
 import { LoginPage } from './pages/auth/login-page';
 import { BotPage } from './pages/bot/bot-page';
 import { type BotSearch, isBotTab } from './pages/bot/bot-tabs';
+import { type DashboardSearch, isDashboardTab } from './pages/dashboard/dashboard-tabs';
 import { ChannelsPage } from './pages/channels/channels-page';
 import { HoursPage } from './pages/hours/hours-page';
 import { PipelinePage } from './pages/pipeline/pipeline-page';
@@ -147,6 +148,8 @@ const dashboardRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'dashboard',
   beforeLoad: requireAction('metrics.read'),
+  validateSearch: (search: Record<string, unknown>): DashboardSearch =>
+    isDashboardTab(search.tab) && search.tab !== 'service' ? { tab: search.tab } : {},
   component: DashboardPage,
 });
 

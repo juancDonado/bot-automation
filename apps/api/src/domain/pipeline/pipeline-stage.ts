@@ -103,6 +103,17 @@ export function cleanLoss(
   return { reason, note: text };
 }
 
+/** Adds decimal-string amounts exactly, in cents ("10.50" + "0.75" = "11.25"); never through floats. */
+export function sumMoney(amounts: readonly string[]): string {
+  const cents = amounts.reduce((total, amount) => {
+    const [units = '0', fraction = ''] = amount.split('.');
+    return total + BigInt(units) * 100n + BigInt(fraction.padEnd(2, '0').slice(0, 2));
+  }, 0n);
+  const units = cents / 100n;
+  const rest = (cents % 100n).toString().padStart(2, '0');
+  return `${units}.${rest}`;
+}
+
 /** Up to 12 digits and 2 decimals, not negative (Decimal(14, 2) in the database). */
 const DEAL_VALUE = /^\d{1,12}(\.\d{1,2})?$/;
 

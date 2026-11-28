@@ -6,6 +6,7 @@ import {
   DEFAULT_STAGES,
   type PipelineStage,
   sortStages,
+  sumMoney,
 } from './pipeline-stage';
 
 /** The `code` of the DomainError `run` throws (undefined when it does not throw one). */
@@ -59,6 +60,12 @@ describe('pipeline stages', () => {
     expect(cleanLoss('OPEN', undefined, undefined)).toBeNull();
     expect(cleanLoss(null, null, null)).toBeNull();
     expect(codeOf(() => cleanLoss('WON', 'PRICE', null))).toBe('INVALID_INPUT');
+  });
+
+  it('adds money exactly, in cents', () => {
+    expect(sumMoney(['10.50', '0.75', '1200000.00'])).toBe('1200011.25');
+    expect(sumMoney(['0.10', '0.20'])).toBe('0.30');
+    expect(sumMoney([])).toBe('0.00');
   });
 
   it('normalizes a deal value to two decimals', () => {

@@ -491,6 +491,28 @@ export const en: Messages = {
     },
   },
   dashboard: {
+    points: 'pts',
+    tabs: {
+      label: 'Dashboard sections',
+      service: 'Service',
+      sales: 'Sales',
+    },
+    sales: {
+      conversion: 'Conversion rate',
+      closed: 'Won: {{won}} · Lost: {{lost}}',
+      wonValue: 'Won value',
+      won: 'Deals won',
+      openValue: 'Value in the pipeline',
+      openCount_one: '{{count}} open deal now',
+      openCount_other: '{{count}} open deals now',
+      byStage: 'Open pipeline by stage',
+      noOpen: 'There are no open deals.',
+      lossReasons: 'Loss reasons',
+      noLosses: 'No deals were lost in the period.',
+      noReason: 'No reason',
+      empty:
+        'There are no deals in the pipeline yet. They enter when the bot registers a lead or when someone on the team adds them.',
+    },
     title: 'Dashboard',
     period: 'Period',
     days_one: '{{count}} day',

@@ -4,6 +4,7 @@ import type {
   MetricsOutcomes,
   MetricsPeriod,
   MetricsTotals,
+  PipelineMetricsData,
 } from '../portal/metrics.read-model';
 
 /**
@@ -16,4 +17,6 @@ export interface PortalMetricsQueryPort {
   messagesPerDay(tenantId: string, period: MetricsPeriod): Promise<readonly DailyMessages[]>;
   outcomes(tenantId: string, period: MetricsPeriod): Promise<MetricsOutcomes>;
   perChannel(tenantId: string, period: MetricsPeriod): Promise<readonly ChannelMetrics[]>;
+  /** Pipeline counts per stage; `lostStageIds` say where the loss reasons are read. */
+  pipeline(tenantId: string, period: MetricsPeriod, lostStageIds: readonly string[]): Promise<PipelineMetricsData>;
 }

@@ -494,6 +494,28 @@ export const es = {
     },
   },
   dashboard: {
+    points: 'pts',
+    tabs: {
+      label: 'Secciones del dashboard',
+      service: 'Atención',
+      sales: 'Ventas',
+    },
+    sales: {
+      conversion: 'Tasa de conversión',
+      closed: 'Ganados: {{won}} · Perdidos: {{lost}}',
+      wonValue: 'Valor ganado',
+      won: 'Negocios ganados',
+      openValue: 'Valor en el embudo',
+      openCount_one: '{{count}} negocio abierto ahora',
+      openCount_other: '{{count}} negocios abiertos ahora',
+      byStage: 'Embudo abierto por etapa',
+      noOpen: 'No hay negocios abiertos.',
+      lossReasons: 'Motivos de pérdida',
+      noLosses: 'No se perdieron negocios en el período.',
+      noReason: 'Sin motivo',
+      empty:
+        'Todavía no hay negocios en el embudo. Entran cuando el bot registra un lead o cuando alguien del equipo los agrega.',
+    },
     title: 'Dashboard',
     period: 'Período',
     days_one: '{{count}} día',
