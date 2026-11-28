@@ -1,11 +1,10 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Pencil, Settings2 } from 'lucide-react';
+import { Check, Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConversationTag } from '@/domain/tag';
 import { TagChip } from '@/ui/components/tag-chip';
-import { Button } from '@/ui/components/ui/button';
 import { useServices } from '@/ui/services-context';
 import { ManageTagsDialog } from './manage-tags-dialog';
 import { useTags } from './use-tags';
@@ -46,20 +45,31 @@ export function TagsMenu({ tenantId, conversationId, current, canManage, onChang
     <>
       <Menu.Root modal={false}>
         <Menu.Trigger asChild>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 w-7 p-0"
-            disabled={save.isPending}
-            aria-label={t('conversations.tags.change')}
-            title={t('conversations.tags.change')}
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden />
-          </Button>
+          {/* Without tags it says what it does (like "+ Agregar al embudo"); next to chips a "+" is enough. */}
+          {current.length === 0 ? (
+            <button
+              type="button"
+              disabled={save.isPending}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-60"
+            >
+              <Plus className="h-3 w-3" aria-hidden />
+              {t('conversations.tags.add')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={save.isPending}
+              aria-label={t('conversations.tags.change')}
+              title={t('conversations.tags.change')}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-dashed text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-60"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          )}
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content
-            align="end"
+            align="start"
             sideOffset={6}
             className="z-50 max-h-[min(380px,var(--radix-dropdown-menu-content-available-height))] min-w-[220px] overflow-y-auto rounded-xl border bg-card p-1.5 text-foreground shadow-2xl"
           >

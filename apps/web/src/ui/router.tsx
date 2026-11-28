@@ -17,6 +17,7 @@ import { BotPage } from './pages/bot/bot-page';
 import { type BotSearch, isBotTab } from './pages/bot/bot-tabs';
 import { ChannelsPage } from './pages/channels/channels-page';
 import { HoursPage } from './pages/hours/hours-page';
+import { PipelinePage } from './pages/pipeline/pipeline-page';
 import { CompaniesPage } from './pages/companies/companies-page';
 import { CompanyDetailPage } from './pages/companies/company-detail-page';
 import { ConversationsPage } from './pages/conversations/conversations-page';
@@ -172,6 +173,14 @@ const channelsRoute = createRoute({
   component: ChannelsPage,
 });
 
+const pipelineRoute = createRoute({
+  getParentRoute: () => tenantRoute,
+  path: 'pipeline',
+  beforeLoad: requireAction('conversations.read'),
+  staticData: { fullWidth: true },
+  component: PipelinePage,
+});
+
 const hoursRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'hours',
@@ -202,6 +211,7 @@ const routeTree = rootRoute.addChildren([
       dashboardRoute,
       conversationsRoute,
       conversationRoute,
+      pipelineRoute,
       channelsRoute,
       hoursRoute,
       botRoute,

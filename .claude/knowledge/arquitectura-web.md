@@ -29,6 +29,9 @@ src/
   `<recurso>.api.ts`, registrado en `create-services.ts`.
 - **Validación de respuestas**: toda respuesta se valida con Zod en `infrastructure`. Fuera de
   ahí solo hay tipos de dominio: fechas como `Date`, dinero como string decimal (`"49.90"`).
+  Lo que la API puede ampliar sin aviso no rompe la pantalla: un valor de enum nuevo cae a un
+  default con `.catch(...)` (color → `gray`) y una lista de tipos variables (timeline del chat)
+  descarta los elementos que este build no conoce en vez de fallar entera.
 - **Permisos**: una sola función, `can(user, action)` en `domain/permissions.ts`, espejo de
   `portal-permissions.ts` del backend. La UI oculta lo que el rol no puede hacer; la seguridad
   real está en el backend.

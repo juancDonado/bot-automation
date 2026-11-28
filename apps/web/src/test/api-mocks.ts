@@ -64,6 +64,8 @@ export function signedInAs(user: (Record<string, unknown> & { tenantId?: string 
   if (user) contactProfileIs();
   // The inbox offers the company's tags (none unless a test says so).
   if (user) tagsAre();
+  // The details panel offers the pipeline stages.
+  if (user) pipelineStagesAre();
   if (user?.tenantId) {
     const view = { id: user.tenantId, name: 'Casa Nébula', isActive: true, channels: ['WHATSAPP'], subscription: null };
     server.use(http.get(`/portal/tenants/${user.tenantId}`, () => HttpResponse.json(view)));
@@ -103,6 +105,20 @@ export function contactProfileIs(profile: object = CONTACT_PROFILE, conversation
       HttpResponse.json({ contact: profile }),
     ),
   );
+}
+
+/** The default pipeline as the API lists it (board order). */
+export const STAGES = [
+  { id: 'st_new', name: null, preset: 'new', color: 'blue', kind: 'OPEN', position: 0 },
+  { id: 'st_contacted', name: null, preset: 'contacted', color: 'yellow', kind: 'OPEN', position: 1 },
+  { id: 'st_proposal', name: 'Cotización', preset: 'proposal', color: 'purple', kind: 'OPEN', position: 2 },
+  { id: 'st_won', name: null, preset: 'won', color: 'green', kind: 'WON', position: 0 },
+  { id: 'st_lost', name: null, preset: 'lost', color: 'red', kind: 'LOST', position: 0 },
+];
+
+/** What `GET /portal/tenants/:id/pipeline/stages` answers (any company). */
+export function pipelineStagesAre(stages: readonly object[] = STAGES): void {
+  server.use(http.get('/portal/tenants/:tenantId/pipeline/stages', () => HttpResponse.json({ stages })));
 }
 
 /** What `GET /portal/tenants/:id/tags` answers (any company unless one is given). */

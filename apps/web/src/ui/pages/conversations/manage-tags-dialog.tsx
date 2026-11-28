@@ -2,14 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type ConversationTag, TAG_COLORS, TAG_NAME_MAX, type TagColor, type TagInput } from '@/domain/tag';
+import { type ConversationTag, TAG_NAME_MAX, type TagColor, type TagInput } from '@/domain/tag';
+import { ColorRadios } from '@/ui/components/color-radios';
 import { FormAlert } from '@/ui/components/form-alert';
 import { TagChip } from '@/ui/components/tag-chip';
-import { TAG_DOTS } from '@/ui/lib/tag-colors';
 import { Button } from '@/ui/components/ui/button';
 import { Dialog } from '@/ui/components/ui/dialog';
 import { Input } from '@/ui/components/ui/input';
-import { cn } from '@/ui/lib/cn';
 import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { tagsKey, useTags } from './use-tags';
@@ -143,24 +142,7 @@ function TagForm({ tenantId, tag, onDone }: { tenantId: string; tag?: Conversati
           </Button>
         ) : null}
       </div>
-      <div role="radiogroup" aria-label={t('conversations.tags.color')} className="flex flex-wrap gap-1.5">
-        {TAG_COLORS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={color === option}
-            aria-label={t(`conversations.tags.colors.${option}`)}
-            onClick={() => setColor(option)}
-            className={cn(
-              'grid h-7 w-7 place-items-center rounded-full border-2 border-transparent transition-colors',
-              color === option && 'border-foreground',
-            )}
-          >
-            <span className={cn('h-4 w-4 rounded-full', TAG_DOTS[option])} aria-hidden />
-          </button>
-        ))}
-      </div>
+      <ColorRadios value={color} onChange={setColor} />
       {name.trim() ? <TagChip name={name.trim()} color={color} /> : null}
       {save.isError ? <FormAlert>{apiErrorMessage(save.error, t('common.saveFailed'))}</FormAlert> : null}
     </form>

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PanelRightClose, PanelRightOpen, Sparkles, Tag } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { can } from '@/domain/permissions';
 import { TagChip } from '@/ui/components/tag-chip';
 import { Button } from '@/ui/components/ui/button';
@@ -9,8 +9,8 @@ import { Dialog } from '@/ui/components/ui/dialog';
 import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { useServices } from '@/ui/services-context';
 import { useSession } from '@/ui/session';
-import { ContactSection, LastLeadSection } from './contact-panel';
-import { PanelSection } from './panel-section';
+import { ContactHeader, LeadDetails } from './contact-panel';
+import { PipelineRow } from './pipeline-section';
 import { SummaryCard } from './summary-card';
 import { TagsMenu } from './tags-menu';
 import { conversationDetailKey, useConversationDetail, useRefreshConversation } from './use-conversation-detail';
@@ -35,36 +35,38 @@ function DetailsBody({ tenantId, conversationId }: DetailsProps) {
   const canReply = can(user, 'conversations.reply');
   const data = detail.data;
 
+  const tags = data?.conversation.tags ?? [];
+
   return (
-    // A line between sections; each one breathes the same above and below.
-    <div className="divide-y text-sm [&>section:first-child]:pt-0 [&>section:last-child]:pb-0 [&>section]:py-4">
-      <ContactSection tenantId={tenantId} conversationId={conversationId} />
-      {data ? (
-        <PanelSection
-          title={t('conversations.tags.button')}
-          action={
-            canReply ? (
+    // Three blocks: who and where the deal stands, the AI summary, and the lead's data (folded).
+    <div className="divide-y text-sm [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 [&>*]:py-4">
+      <div className="space-y-3">
+        <ContactHeader tenantId={tenantId} conversationId={conversationId} />
+        {data ? (
+          <PipelineRow
+            tenantId={tenantId}
+            conversationId={conversationId}
+            pipeline={data.conversation.pipeline}
+            canEdit={canReply}
+          />
+        ) : null}
+        {data && (tags.length > 0 || canReply) ? (
+          <div role="group" aria-label={t('conversations.tags.button')} className="flex flex-wrap items-center gap-1">
+            {tags.map((tag) => (
+              <TagChip key={tag.id} name={tag.name} color={tag.color} />
+            ))}
+            {canReply ? (
               <TagsMenu
                 tenantId={tenantId}
                 conversationId={conversationId}
-                current={data.conversation.tags}
+                current={tags}
                 canManage={can(user, 'tags.manage')}
                 onChanged={() => void refresh()}
               />
-            ) : null
-          }
-        >
-          {data.conversation.tags.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {data.conversation.tags.map((tag) => (
-                <TagChip key={tag.id} name={tag.name} color={tag.color} />
-              ))}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">{t('conversations.tags.empty')}</p>
-          )}
-        </PanelSection>
-      ) : null}
+            ) : null}
+          </div>
+        ) : null}
+      </div>
       {data && canReply ? (
         <SummaryCard
           summary={data.summary}
@@ -73,87 +75,29 @@ function DetailsBody({ tenantId, conversationId }: DetailsProps) {
           onSummarize={() => summarize.mutate()}
         />
       ) : null}
-      <LastLeadSection tenantId={tenantId} conversationId={conversationId} />
+      <LeadDetails tenantId={tenantId} conversationId={conversationId} />
     </div>
   );
 }
 
-/** Folded panel: one thin button that still says whether there are tags or a summary to look at. */
-function DetailsRail({
-  tenantId,
-  conversationId,
-  onOpen,
-  toggleRef,
-}: DetailsProps & { onOpen: () => void; toggleRef: Ref<HTMLButtonElement> }) {
+/** Ids of the two toggles, so focus can follow the one that replaces the one clicked. */
+export const SHOW_DETAILS_ID = 'details-show-toggle';
+export const HIDE_DETAILS_ID = 'details-hide-toggle';
+
+/** Column next to the chat on wide screens (from 1280 px). Folded, it leaves the chat the whole width. */
+export function DetailsPanel({ tenantId, conversationId, onHide }: DetailsProps & { onHide: () => void }) {
   const { t } = useTranslation();
-  const detail = useConversationDetail(tenantId, conversationId);
-  const tagCount = detail.data?.conversation.tags.length ?? 0;
-  const hasSummary = Boolean(detail.data?.summary);
-  return (
-    <button
-      ref={toggleRef}
-      type="button"
-      aria-label={t('conversations.details.show')}
-      title={t('conversations.details.show')}
-      className="flex h-full w-full select-none flex-col items-center gap-3 py-4 text-muted-foreground hover:bg-accent hover:text-foreground"
-      onClick={onOpen}
-    >
-      <PanelRightOpen className="h-4 w-4" aria-hidden />
-      {tagCount > 0 ? (
-        <span
-          className="flex flex-col items-center gap-0.5 text-xs tabular-nums"
-          title={t('conversations.details.tagCount', { count: tagCount })}
-        >
-          <Tag className="h-3.5 w-3.5" aria-hidden />
-          <span aria-hidden>{tagCount}</span>
-          <span className="sr-only">{t('conversations.details.tagCount', { count: tagCount })}</span>
-        </span>
-      ) : null}
-      {hasSummary ? (
-        <span className="relative" title={t('conversations.details.hasSummary')}>
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
-          <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-info" aria-hidden />
-          <span className="sr-only">{t('conversations.details.hasSummary')}</span>
-        </span>
-      ) : null}
-    </button>
-  );
-}
-
-interface DetailsPanelProps extends DetailsProps {
-  open: boolean;
-  onToggle: () => void;
-}
-
-/** Column next to the chat on wide screens (from 1280 px); folds into a thin rail. */
-export function DetailsPanel({ tenantId, conversationId, open, onToggle }: DetailsPanelProps) {
-  const { t } = useTranslation();
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const toggledByUser = useRef(false);
-  // The button clicked disappears: focus goes to the one that replaces it (never on first render).
-  useEffect(() => {
-    if (!toggledByUser.current) return;
-    toggledByUser.current = false;
-    toggleRef.current?.focus();
-  }, [open]);
-  const toggle = () => {
-    toggledByUser.current = true;
-    onToggle();
-  };
-
-  if (!open)
-    return <DetailsRail tenantId={tenantId} conversationId={conversationId} onOpen={toggle} toggleRef={toggleRef} />;
   return (
     <aside aria-label={t('conversations.details.panel')} className="p-[18px] pt-3">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-[15px] font-semibold">{t('conversations.details.title')}</h2>
         <button
-          ref={toggleRef}
+          id={HIDE_DETAILS_ID}
           type="button"
           aria-label={t('conversations.details.hide')}
           title={t('conversations.details.hide')}
           className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-          onClick={toggle}
+          onClick={onHide}
         >
           <PanelRightClose className="h-4 w-4" aria-hidden />
         </button>
@@ -163,16 +107,62 @@ export function DetailsPanel({ tenantId, conversationId, open, onToggle }: Detai
   );
 }
 
-/** Below 1280 px the panel does not fit: the chat header opens the same details in a dialog. */
-export function DetailsButton({ tenantId, conversationId }: DetailsProps) {
+interface DetailsButtonProps extends DetailsProps {
+  /** Whether the column is open on wide screens. */
+  panelOpen: boolean;
+  onShowPanel: () => void;
+}
+
+/**
+ * "Detalles" in the chat header. Wide screens: it unfolds the column (only while folded). Below 1280 px
+ * the column does not fit: it opens the same details in a dialog. A dot says there is something to see.
+ */
+export function DetailsButton({ tenantId, conversationId, panelOpen, onShowPanel }: DetailsButtonProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const detail = useConversationDetail(tenantId, conversationId);
+  const tagCount = detail.data?.conversation.tags.length ?? 0;
+  const hasSummary = Boolean(detail.data?.summary);
+  const hints = [
+    ...(tagCount > 0 ? [t('conversations.details.tagCount', { count: tagCount })] : []),
+    ...(hasSummary ? [t('conversations.details.hasSummary')] : []),
+  ];
+  const content = (
+    <>
+      <PanelRightOpen className="h-3.5 w-3.5" aria-hidden />
+      {t('conversations.details.title')}
+      {hints.length > 0 ? (
+        <>
+          <span className="h-1.5 w-1.5 rounded-full bg-info" aria-hidden />
+          <span className="sr-only">{hints.join(', ')}</span>
+        </>
+      ) : null}
+    </>
+  );
   return (
     <>
-      <Button size="sm" variant="outline" className="xl:hidden" onClick={() => setOpen(true)}>
-        <PanelRightOpen className="h-3.5 w-3.5" aria-hidden />
-        {t('conversations.details.title')}
+      <Button
+        size="sm"
+        variant="outline"
+        className="xl:hidden"
+        title={hints.join(' · ') || undefined}
+        onClick={() => setOpen(true)}
+      >
+        {content}
       </Button>
+      {panelOpen ? null : (
+        <Button
+          id={SHOW_DETAILS_ID}
+          size="sm"
+          variant="outline"
+          className="hidden xl:inline-flex"
+          aria-label={t('conversations.details.show')}
+          title={hints.join(' · ') || undefined}
+          onClick={onShowPanel}
+        >
+          {content}
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen} title={t('conversations.details.title')} className="max-w-sm">
         {open ? <DetailsBody tenantId={tenantId} conversationId={conversationId} /> : null}
       </Dialog>

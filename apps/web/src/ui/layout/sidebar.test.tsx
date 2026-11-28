@@ -18,7 +18,7 @@ describe('sidebar', () => {
     signedInAs(AGENT);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo']);
     expect(screen.queryByLabelText('Empresa')).not.toBeInTheDocument();
   });
 
@@ -26,7 +26,7 @@ describe('sidebar', () => {
     signedInAs(OWNER);
     renderApp('/t/tenant_1/dashboard');
 
-    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Canales', 'Atención']);
+    expect(await menuLinks()).toEqual(['Dashboard', 'Conversaciones', 'Embudo', 'Canales', 'Atención']);
   });
 
   it('shows the platform admin everything, with the company switcher', async () => {
@@ -37,6 +37,7 @@ describe('sidebar', () => {
     expect(await menuLinks()).toEqual([
       'Dashboard',
       'Conversaciones',
+      'Embudo',
       'Canales',
       'Atención',
       'Configuración del bot',

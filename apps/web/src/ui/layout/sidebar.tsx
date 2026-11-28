@@ -10,6 +10,7 @@ import {
   Building2,
   Clock,
   CreditCard,
+  KanbanSquare,
   LogOut,
   MessagesSquare,
   PlugZap,
@@ -29,11 +30,13 @@ const LINK =
 // Active item: the kit's white pill with dark text.
 const ACTIVE = { className: '!bg-sidebar-accent !text-sidebar-accent-foreground shadow-card' };
 
-type NavLabel = 'dashboard' | 'conversations' | 'channels' | 'hours' | 'bot' | 'companies' | 'users' | 'plans';
+type NavLabel =
+  'dashboard' | 'conversations' | 'pipeline' | 'channels' | 'hours' | 'bot' | 'companies' | 'users' | 'plans';
 
 const COMPANY_ITEMS = [
   { to: '/t/$tenantId/dashboard', label: 'dashboard', icon: BarChart3, action: 'metrics.read' },
   { to: '/t/$tenantId/conversations', label: 'conversations', icon: MessagesSquare, action: 'conversations.read' },
+  { to: '/t/$tenantId/pipeline', label: 'pipeline', icon: KanbanSquare, action: 'conversations.read' },
   { to: '/t/$tenantId/channels', label: 'channels', icon: PlugZap, action: 'channels.manage' },
   { to: '/t/$tenantId/hours', label: 'hours', icon: Clock, action: 'hours.manage' },
   { to: '/t/$tenantId/bot', label: 'bot', icon: Bot, action: 'bot.manage' },

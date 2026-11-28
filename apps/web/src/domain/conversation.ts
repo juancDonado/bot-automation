@@ -1,4 +1,5 @@
 import type { Channel } from './channel';
+import type { ConversationPipeline, StageKind, StagePreset } from './pipeline';
 import type { ConversationTag } from './tag';
 
 /** Same values as the backend's ConversationStatus. */
@@ -33,6 +34,8 @@ export interface ConversationSummary {
   readonly assignee: { readonly id: string; readonly name: string } | null;
   /** The company's tags it carries, by name. */
   readonly tags: readonly ConversationTag[];
+  /** Where it stands in the sales pipeline; null when it is not in it. */
+  readonly pipeline: ConversationPipeline | null;
 }
 
 /** Human inbox views: everything, waiting for a person with nobody on it, or mine. */
@@ -120,6 +123,18 @@ export type TimelineItem =
       readonly type: AssignmentEventType;
       readonly actorName: string;
       readonly fromName: string | null;
+      readonly at: Date;
+    }
+  | {
+      readonly kind: 'stage';
+      /** Stage it moved to, as it was named then; null = taken out of the pipeline. */
+      readonly toStage: {
+        readonly name: string | null;
+        readonly preset: StagePreset | null;
+        readonly kind: StageKind;
+      } | null;
+      /** Null = the bot (it entered the pipeline with a lead). */
+      readonly actorName: string | null;
       readonly at: Date;
     };
 
