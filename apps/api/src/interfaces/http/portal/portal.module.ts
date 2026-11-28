@@ -23,6 +23,7 @@ import { WhatsAppTemplatesController } from './whatsapp-templates.controller';
 import { BusinessHoursController } from './business-hours.controller';
 import { AutoAssignmentController } from './auto-assignment.controller';
 import { TagsController } from './tags.controller';
+import { PipelineController } from './pipeline.controller';
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
@@ -65,6 +66,7 @@ function loginEmailTracker(req: Record<string, unknown>): Promise<string> {
     BusinessHoursController,
     AutoAssignmentController,
     TagsController,
+    PipelineController,
   ],
   // Global guard, but it only acts on @PortalController routes.
   providers: [{ provide: APP_GUARD, useClass: PortalAccessGuard }],

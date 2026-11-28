@@ -17,7 +17,15 @@ import { TemplateButton } from './template-dialog';
 import { TimelineEntry } from './timeline-item';
 import { useConversationDetail, useRefreshConversation } from './use-conversation-detail';
 
-export function ConversationDetail({ tenantId, conversationId }: { tenantId: string; conversationId: string }) {
+interface ConversationDetailProps {
+  tenantId: string;
+  conversationId: string;
+  /** Whether the details column is open next to the chat (wide screens). */
+  detailsOpen: boolean;
+  onShowDetails: () => void;
+}
+
+export function ConversationDetail({ tenantId, conversationId, detailsOpen, onShowDetails }: ConversationDetailProps) {
   const { t } = useTranslation();
   const { conversations } = useServices();
   const user = useSession();
@@ -81,7 +89,6 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DetailsButton tenantId={tenantId} conversationId={conversationId} />
           {canReply ? (
             <AssignmentActions
               conversation={conversation}
@@ -91,6 +98,13 @@ export function ConversationDetail({ tenantId, conversationId }: { tenantId: str
               onRelease={() => release.mutate()}
             />
           ) : null}
+          {/* Last: the conversation's actions first, then the way to its details. */}
+          <DetailsButton
+            tenantId={tenantId}
+            conversationId={conversationId}
+            panelOpen={detailsOpen}
+            onShowPanel={onShowDetails}
+          />
         </div>
       </header>
       {shown.length === 0 ? (

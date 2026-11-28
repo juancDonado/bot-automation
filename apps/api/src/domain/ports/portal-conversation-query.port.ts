@@ -1,3 +1,4 @@
+import type { BoardColumnQuery, PipelineBoardColumnData, PipelineBoardFilter } from '../portal/pipeline.read-model';
 import type {
   ConversationCounts,
   ConversationContactProfile,
@@ -17,4 +18,10 @@ export interface PortalConversationQueryPort {
   /** Numbers of the inbox views for whoever looks. */
   counts(tenantId: string, viewerUserId: string): Promise<ConversationCounts>;
   contactProfile(tenantId: string, conversationId: string): Promise<ConversationContactProfile | null>;
+  /** One column per requested stage, in the same order. */
+  pipelineBoard(
+    tenantId: string,
+    columns: readonly BoardColumnQuery[],
+    filter: PipelineBoardFilter,
+  ): Promise<PipelineBoardColumnData[]>;
 }

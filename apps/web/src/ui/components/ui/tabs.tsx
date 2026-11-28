@@ -28,5 +28,11 @@ export function TabsTrigger({ className, ...props }: ComponentPropsWithoutRef<ty
 }
 
 export function TabsContent({ className, ...props }: ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn('focus-visible:outline-none', className)} {...props} />;
+  // A layout class (flex, grid) would beat the `hidden` attribute of the inactive tab: hide it explicitly.
+  return (
+    <TabsPrimitive.Content
+      className={cn('focus-visible:outline-none', className, 'data-[state=inactive]:hidden')}
+      {...props}
+    />
+  );
 }

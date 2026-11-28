@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { ConversationStatus, describeMessage, type TimelineItem } from '@/domain/conversation';
 import { channelSchema, isoDate } from './common.schema';
+import { conversationPipelineSchema, lossReasonSchema } from './pipeline.schema';
+import { STAGE_PRESETS } from '@/domain/pipeline';
 import { tagSchema } from './tag.schema';
 
 export const conversationSummarySchema = z.object({
@@ -15,6 +17,7 @@ export const conversationSummarySchema = z.object({
   assignee: z.object({ id: z.string(), name: z.string() }).nullable(),
   // Older API: no tags.
   tags: z.array(tagSchema).default([]),
+  pipeline: conversationPipelineSchema,
 });
 
 export const conversationCountsSchema = z.object({
@@ -61,7 +64,28 @@ const timelineItemSchema = z.discriminatedUnion('kind', [
     fromName: z.string().nullable(),
     at: isoDate,
   }),
+  z.object({
+    kind: z.literal('stage'),
+    toStage: z
+      .object({
+        name: z.string().nullable(),
+        preset: z.enum(STAGE_PRESETS).nullable().catch(null),
+        kind: z.enum(['OPEN', 'WON', 'LOST']),
+      })
+      .nullable(),
+    lossReason: lossReasonSchema,
+    actorName: z.string().nullable(),
+    at: isoDate,
+  }),
 ]);
+
+/** A timeline the API grew with a kind this build does not know yet keeps the rest (never breaks the chat). */
+const timelineSchema = z.array(z.unknown()).transform((items) =>
+  items.flatMap((item) => {
+    const parsed = timelineItemSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  }),
+);
 
 function toTimelineItem(item: z.infer<typeof timelineItemSchema>): TimelineItem {
   if (item.kind !== 'message') return item;
@@ -88,7 +112,7 @@ export const summaryResponseSchema = z.object({ summary: summaryViewSchema }).tr
 export const conversationDetailSchema = z
   .object({
     conversation: conversationSummarySchema.extend({ replyWindowEndsAt: isoDate.nullable() }),
-    timeline: z.array(timelineItemSchema),
+    timeline: timelineSchema,
     summary: summaryViewSchema.nullish(),
   })
   .transform(({ conversation: { replyWindowEndsAt, ...conversation }, timeline, summary }) => ({

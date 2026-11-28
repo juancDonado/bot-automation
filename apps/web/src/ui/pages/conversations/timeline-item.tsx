@@ -1,10 +1,23 @@
 import type { TFunction } from 'i18next';
-import { ArrowRightLeft, Bot, Hand, type LucideIcon, UserCheck, UserRound, Wrench } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  Bot,
+  CircleX,
+  Hand,
+  KanbanSquare,
+  type LucideIcon,
+  LogOut,
+  Trophy,
+  UserCheck,
+  UserRound,
+  Wrench,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TimelineItem } from '@/domain/conversation';
 import { ChatText } from '@/ui/components/chat-text';
 import { cn } from '@/ui/lib/cn';
 import { formatDateTime } from '@/ui/lib/format';
+import { stageName } from '@/ui/lib/stage-name';
 
 /** A centered pill between messages for something that happened (a tool run, a hand-off, an assignment). */
 function EventMark({ icon: Icon, text, at }: { icon: LucideIcon; text: string; at: Date }) {
@@ -59,6 +72,29 @@ function messageText(item: MessageItem, t: TFunction): string {
   return item.text ? `${label}: ${item.text}` : label;
 }
 
+type StageItem = Extract<TimelineItem, { kind: 'stage' }>;
+
+const STAGE_ICON = { OPEN: KanbanSquare, WON: Trophy, LOST: CircleX } as const;
+
+function stageMark(item: StageItem, t: TFunction): { icon: LucideIcon; text: string } {
+  const name = item.actorName ?? '';
+  if (item.toStage === null) return { icon: LogOut, text: t('conversations.timeline.stageRemoved', { name }) };
+  const stage = stageName(item.toStage, t);
+  if (item.toStage.kind === 'LOST' && item.lossReason && item.actorName !== null) {
+    return {
+      icon: STAGE_ICON.LOST,
+      text: t('conversations.timeline.stageLost', { name, reason: t(`pipeline.loss.reasons.${item.lossReason}`) }),
+    };
+  }
+  return {
+    icon: STAGE_ICON[item.toStage.kind],
+    text:
+      item.actorName === null
+        ? t('conversations.timeline.stageEntered', { stage })
+        : t('conversations.timeline.stageMoved', { stage, name }),
+  };
+}
+
 export function TimelineEntry({ item }: { item: TimelineItem }) {
   const { t } = useTranslation();
   if (item.kind === 'tool') return <EventMark icon={Wrench} text={toolMark(item, t)} at={item.at} />;
@@ -69,6 +105,7 @@ export function TimelineEntry({ item }: { item: TimelineItem }) {
     return <EventMark icon={UserRound} text={text} at={item.at} />;
   }
   if (item.kind === 'assignment') return <EventMark {...assignmentMark(item, t)} at={item.at} />;
+  if (item.kind === 'stage') return <EventMark {...stageMark(item, t)} at={item.at} />;
 
   const fromPerson = !item.fromCustomer && item.author !== null;
   const who = item.fromCustomer

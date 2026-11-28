@@ -33,6 +33,10 @@ import {
   SummaryFailedError,
   TagNameTakenError,
   TagNotFoundError,
+  PipelineStageLockedError,
+  PipelineStageNameTakenError,
+  PipelineStageNotEmptyError,
+  PipelineStageNotFoundError,
   TemplateNotAvailableError,
   TemplateParamsMissingError,
   TemplatesNotConfiguredError,
@@ -60,6 +64,7 @@ const NOT_FOUND = [
   SubscriptionNotFoundError,
   QuickReplyNotFoundError,
   TagNotFoundError,
+  PipelineStageNotFoundError,
 ];
 const CONFLICT = [
   EmailAlreadyInUseError,
@@ -68,6 +73,9 @@ const CONFLICT = [
   PlanNameTakenError,
   QuickReplyTitleTakenError,
   TagNameTakenError,
+  PipelineStageNameTakenError,
+  PipelineStageLockedError,
+  PipelineStageNotEmptyError,
   UserChangedConcurrentlyError,
   ConversationAssignedToOtherError,
   ReplyWindowClosedError,

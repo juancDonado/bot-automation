@@ -25,6 +25,8 @@ import { AiToolHandlerRegistryService } from '../../services/ai-tool-handler-reg
 import { ChannelAdapterRegistryService } from '../../services/channel-adapter-registry.service';
 import { ReplySenderService } from '../../services/reply-sender.service';
 import { ExecuteAIToolCallUseCase } from '../execute-ai-tool-call/execute-ai-tool-call.use-case';
+import { EnterPipelineOnLeadUseCase } from '../pipeline/pipeline.use-case';
+import { pipelineRepositoryMock } from '../../../testing/pipeline-fixtures';
 import { HandOffToHumanUseCase } from '../hand-off-to-human/hand-off-to-human.use-case';
 import { ResolveTenantContextUseCase } from '../resolve-tenant-context/resolve-tenant-context.use-case';
 import { LOOP_EXCEEDED_HANDOFF_REASON, ProcessInboundMessageUseCase } from './process-inbound-message.use-case';
@@ -156,7 +158,11 @@ describe('ProcessInboundMessageUseCase', () => {
     });
     useCase = new ProcessInboundMessageUseCase(
       new ResolveTenantContextUseCase(tenantRepository),
-      new ExecuteAIToolCallUseCase(toolRegistry, executionLog),
+      new ExecuteAIToolCallUseCase(
+        toolRegistry,
+        executionLog,
+        new EnterPipelineOnLeadUseCase(pipelineRepositoryMock()),
+      ),
       new HandOffToHumanUseCase(
         conversationRepository,
         handoffNotifier,

@@ -1,7 +1,7 @@
 import { Get, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { GetPortalMetricsUseCase } from '../../../application';
-import type { ChannelMetrics, DailyMessages, MetricsOutcomes, MetricsTotals } from '../../../domain';
+import type { ChannelMetrics, DailyMessages, MetricsOutcomes, MetricsTotals, PipelineMetrics } from '../../../domain';
 import { calendarDays, parseMetricsPeriod } from './metrics-period.util';
 import { parseInput } from './parse-input.util';
 import { PortalAccess, PortalController } from './portal-access.decorator';
@@ -19,6 +19,7 @@ interface MetricsView {
   readonly messagesPerDay: readonly DailyMessages[];
   readonly outcomes: MetricsOutcomes;
   readonly perChannel: readonly ChannelMetrics[];
+  readonly pipeline: PipelineMetrics;
 }
 
 /** Dashboard numbers of one tenant. `from`/`to` are inclusive local days in `tz`. */
@@ -42,6 +43,7 @@ export class MetricsController {
       ),
       outcomes: metrics.outcomes,
       perChannel: metrics.perChannel,
+      pipeline: metrics.pipeline,
     };
   }
 }

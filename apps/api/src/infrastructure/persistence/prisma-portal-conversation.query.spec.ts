@@ -25,6 +25,11 @@ function conversationRow(id: string, lastMessageAt = T0) {
     messages: [{ content: { type: 'TEXT', text: 'hola' } }],
     assignedUser: null as { id: string; name: string } | null,
     tagLinks: [] as { tag: { id: string; name: string; color: string } }[],
+    pipelineStageId: null as string | null,
+    dealValue: null as { toFixed: (digits: number) => string } | null,
+    stageChangedAt: null as Date | null,
+    lossReason: null as string | null,
+    lossNote: null as string | null,
   };
 }
 
@@ -34,6 +39,7 @@ function prismaMock() {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue(null),
       count: jest.fn().mockResolvedValue(0),
+      groupBy: jest.fn().mockResolvedValue([]),
     },
     message: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -43,6 +49,7 @@ function prismaMock() {
     aiToolExecutionLog: { findMany: jest.fn().mockResolvedValue([]) },
     conversationHandoff: { findMany: jest.fn().mockResolvedValue([]) },
     conversationAssignmentEvent: { findMany: jest.fn().mockResolvedValue([]) },
+    conversationStageEvent: { findMany: jest.fn().mockResolvedValue([]) },
     conversationSummary: { findFirst: jest.fn().mockResolvedValue(null) },
     $queryRaw: jest.fn().mockResolvedValue([{ leads: 0 }]),
   };
@@ -419,5 +426,114 @@ describe('PrismaPortalConversationQuery — contact profile', () => {
     const profile = await query.contactProfile('tenant_A', 'conv_1');
 
     expect(profile).toMatchObject({ leads: 0, latestLead: null });
+  });
+});
+
+describe('PrismaPortalConversationQuery — pipeline', () => {
+  let prisma: ReturnType<typeof prismaMock>;
+  let query: PrismaPortalConversationQuery;
+  const decimal = (value: string) => ({ toFixed: () => value });
+
+  beforeEach(() => {
+    prisma = prismaMock();
+    query = new PrismaPortalConversationQuery(prisma as unknown as PrismaService);
+  });
+
+  it('a summary says its stage and deal value, or null outside the pipeline', async () => {
+    prisma.conversation.findMany.mockResolvedValue([
+      { ...conversationRow('c1'), pipelineStageId: 'st_new', dealValue: decimal('1200.00'), stageChangedAt: T0 },
+      conversationRow('c2'),
+    ]);
+
+    const page = await query.list('tenant_A', { limit: 20 });
+
+    expect(page.items.map((item) => item.pipeline)).toEqual([
+      { stageId: 'st_new', dealValue: '1200.00', stageChangedAt: T0, lossReason: null, lossNote: null },
+      null,
+    ]);
+  });
+
+  it('shows stage moves in the timeline, by the bot or a person, and taken out of the pipeline', async () => {
+    prisma.conversation.findFirst.mockResolvedValue(conversationRow('conv_1'));
+    prisma.conversationStageEvent.findMany.mockResolvedValue([
+      { toStageName: null, toStagePreset: 'new', toStageKind: 'OPEN', actorName: null, createdAt: at(10) },
+      { toStageName: 'Cotización', toStagePreset: null, toStageKind: 'OPEN', actorName: 'Ana', createdAt: at(20) },
+      { toStageName: null, toStagePreset: null, toStageKind: null, actorName: 'Ana', createdAt: at(30) },
+    ]);
+
+    const detail = await query.detail('tenant_A', 'conv_1');
+
+    expect(detail?.timeline.filter((item) => item.kind === 'stage')).toEqual([
+      { kind: 'stage', toStage: { name: null, preset: 'new', kind: 'OPEN' }, actorName: null, at: at(10) },
+      { kind: 'stage', toStage: { name: 'Cotización', preset: null, kind: 'OPEN' }, actorName: 'Ana', at: at(20) },
+      { kind: 'stage', toStage: null, actorName: 'Ana', at: at(30) },
+    ]);
+  });
+
+  it('says why a deal was lost, in its summary and in its chat mark', async () => {
+    prisma.conversation.findFirst.mockResolvedValue({
+      ...conversationRow('conv_1'),
+      pipelineStageId: 'st_lost',
+      stageChangedAt: T0,
+      lossReason: 'PRICE',
+      lossNote: 'Muy caro',
+    });
+    prisma.conversationStageEvent.findMany.mockResolvedValue([
+      {
+        toStageName: null,
+        toStagePreset: 'lost',
+        toStageKind: 'LOST',
+        lossReason: 'PRICE',
+        actorName: 'Ana',
+        createdAt: at(10),
+      },
+    ]);
+
+    const detail = await query.detail('tenant_A', 'conv_1');
+
+    expect(detail?.summary.pipeline).toMatchObject({ lossReason: 'PRICE', lossNote: 'Muy caro' });
+    expect(detail?.timeline.find((item) => item.kind === 'stage')).toMatchObject({ lossReason: 'PRICE' });
+  });
+
+  it('builds one board column per stage with its count, total and newest cards', async () => {
+    prisma.conversation.groupBy.mockResolvedValue([
+      { pipelineStageId: 'st_new', _count: { _all: 3 }, _sum: { dealValue: decimal('500.00') } },
+    ]);
+    prisma.conversation.findMany.mockImplementation(({ where }: { where: { AND: { pipelineStageId?: string }[] } }) =>
+      Promise.resolve(
+        where.AND.some((part) => part.pipelineStageId === 'st_new')
+          ? [{ ...conversationRow('c1'), pipelineStageId: 'st_new', stageChangedAt: T0 }]
+          : [],
+      ),
+    );
+    const since = at(-3600);
+
+    const columns = await query.pipelineBoard(
+      'tenant_A',
+      [
+        { stageId: 'st_new', closedSince: null },
+        { stageId: 'st_won', closedSince: since },
+      ],
+      { tagId: 'tag_vip' },
+    );
+
+    expect(
+      columns.map(({ stageId, count, totalValue, conversations }) => [
+        stageId,
+        count,
+        totalValue,
+        conversations.length,
+      ]),
+    ).toEqual([
+      ['st_new', 3, '500.00', 1],
+      ['st_won', 0, '0.00', 0],
+    ]);
+    const [wonArgs] = prisma.conversation.findMany.mock.calls[1] as [{ where: { AND: unknown[] } }];
+    expect(wonArgs.where.AND).toEqual([
+      { tenantId: 'tenant_A' },
+      { tagLinks: { some: { tagId: 'tag_vip' } } },
+      { pipelineStageId: 'st_won' },
+      { stageChangedAt: { gte: since } },
+    ]);
   });
 });

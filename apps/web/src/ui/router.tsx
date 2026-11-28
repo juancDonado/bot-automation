@@ -15,8 +15,10 @@ import { ChangePasswordPage } from './pages/auth/change-password-page';
 import { LoginPage } from './pages/auth/login-page';
 import { BotPage } from './pages/bot/bot-page';
 import { type BotSearch, isBotTab } from './pages/bot/bot-tabs';
+import { type DashboardSearch, isDashboardTab } from './pages/dashboard/dashboard-tabs';
 import { ChannelsPage } from './pages/channels/channels-page';
 import { HoursPage } from './pages/hours/hours-page';
+import { PipelinePage } from './pages/pipeline/pipeline-page';
 import { CompaniesPage } from './pages/companies/companies-page';
 import { CompanyDetailPage } from './pages/companies/company-detail-page';
 import { ConversationsPage } from './pages/conversations/conversations-page';
@@ -146,6 +148,8 @@ const dashboardRoute = createRoute({
   getParentRoute: () => tenantRoute,
   path: 'dashboard',
   beforeLoad: requireAction('metrics.read'),
+  validateSearch: (search: Record<string, unknown>): DashboardSearch =>
+    isDashboardTab(search.tab) && search.tab !== 'service' ? { tab: search.tab } : {},
   component: DashboardPage,
 });
 
@@ -170,6 +174,14 @@ const channelsRoute = createRoute({
   path: 'channels',
   beforeLoad: requireAction('channels.manage'),
   component: ChannelsPage,
+});
+
+const pipelineRoute = createRoute({
+  getParentRoute: () => tenantRoute,
+  path: 'pipeline',
+  beforeLoad: requireAction('conversations.read'),
+  staticData: { fullWidth: true },
+  component: PipelinePage,
 });
 
 const hoursRoute = createRoute({
@@ -202,6 +214,7 @@ const routeTree = rootRoute.addChildren([
       dashboardRoute,
       conversationsRoute,
       conversationRoute,
+      pipelineRoute,
       channelsRoute,
       hoursRoute,
       botRoute,

@@ -50,7 +50,13 @@ const templateSchema = z
   })
   .strict();
 
-type ConversationView = Omit<ConversationSummary, 'lastMessageAt'> & { readonly lastMessageAt: string };
+type PipelineView = Omit<NonNullable<ConversationSummary['pipeline']>, 'stageChangedAt'> & {
+  readonly stageChangedAt: string | null;
+};
+type ConversationView = Omit<ConversationSummary, 'lastMessageAt' | 'pipeline'> & {
+  readonly lastMessageAt: string;
+  readonly pipeline: PipelineView | null;
+};
 type DetailConversationView = ConversationView & { readonly replyWindowEndsAt: string | null };
 type TimelineView = Omit<ConversationTimelineItem, 'at'> & { readonly at: string };
 type SummaryView = {
@@ -75,7 +81,13 @@ function toSummaryView(record: ConversationSummaryRecord): SummaryView {
 }
 
 function toConversationView(summary: ConversationSummary): ConversationView {
-  return { ...summary, lastMessageAt: summary.lastMessageAt.toISOString() };
+  return {
+    ...summary,
+    lastMessageAt: summary.lastMessageAt.toISOString(),
+    pipeline: summary.pipeline
+      ? { ...summary.pipeline, stageChangedAt: summary.pipeline.stageChangedAt?.toISOString() ?? null }
+      : null,
+  };
 }
 
 function toTimelineView(item: ConversationTimelineItem): TimelineView {

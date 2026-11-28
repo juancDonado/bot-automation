@@ -7,12 +7,34 @@ import type {
   MetricsOutcomes,
   MetricsPeriod,
   MetricsTotals,
+  PipelineMetricsData,
+  PipelineStageCount,
   PortalMetricsQueryPort,
 } from '../../domain';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** COUNT(*) comes back as bigint; percentiles as numeric/float. */
 const toNumber = (value: bigint | number | null | undefined): number => Number(value ?? 0);
+
+type StageGroup = {
+  pipelineStageId: string | null;
+  _count: { _all: number };
+  _sum: { dealValue: Prisma.Decimal | null };
+};
+
+function toStageCounts(groups: readonly StageGroup[]): PipelineStageCount[] {
+  return groups.flatMap((group) =>
+    group.pipelineStageId === null
+      ? []
+      : [
+          {
+            stageId: group.pipelineStageId,
+            count: group._count._all,
+            value: group._sum.dealValue?.toFixed(2) ?? '0.00',
+          },
+        ],
+  );
+}
 
 /**
  * Dashboard aggregations in SQL. Every statement filters by "tenantId" and
@@ -111,6 +133,38 @@ export class PrismaPortalMetricsQuery implements PortalMetricsQueryPort {
       lead: toNumber(row?.lead),
       resolvedByBot: toNumber(row?.bot),
       other: toNumber(row?.other),
+    };
+  }
+
+  async pipeline(
+    tenantId: string,
+    { from, to }: MetricsPeriod,
+    lostStageIds: readonly string[],
+  ): Promise<PipelineMetricsData> {
+    const inPipeline = { tenantId, pipelineStageId: { not: null } } satisfies Prisma.ConversationWhereInput;
+    const [current, entered, losses] = await Promise.all([
+      this.prisma.conversation.groupBy({
+        by: ['pipelineStageId'],
+        where: inPipeline,
+        _count: { _all: true },
+        _sum: { dealValue: true },
+      }),
+      this.prisma.conversation.groupBy({
+        by: ['pipelineStageId'],
+        where: { ...inPipeline, stageChangedAt: { gte: from, lt: to } },
+        _count: { _all: true },
+        _sum: { dealValue: true },
+      }),
+      this.prisma.conversation.groupBy({
+        by: ['lossReason'],
+        where: { tenantId, pipelineStageId: { in: [...lostStageIds] }, stageChangedAt: { gte: from, lt: to } },
+        _count: { _all: true },
+      }),
+    ]);
+    return {
+      current: toStageCounts(current),
+      enteredInPeriod: toStageCounts(entered),
+      lossReasons: losses.map((group) => ({ reason: group.lossReason, count: group._count._all })),
     };
   }
 

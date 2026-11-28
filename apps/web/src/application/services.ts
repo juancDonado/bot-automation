@@ -6,6 +6,7 @@ import type { BotPlaygroundPort } from './ports/bot-playground.port';
 import type { ChannelsPort } from './ports/channels.port';
 import type { ConversationsPort } from './ports/conversations.port';
 import type { MetricsPort } from './ports/metrics.port';
+import type { PipelinePort } from './ports/pipeline.port';
 import type { PlansPort } from './ports/plans.port';
 import type { QuickRepliesPort } from './ports/quick-replies.port';
 import type { SubscriptionsPort } from './ports/subscriptions.port';
@@ -26,6 +27,7 @@ export interface Services {
   readonly businessHours: BusinessHoursPort;
   readonly autoAssignment: AutoAssignmentPort;
   readonly tags: TagsPort;
+  readonly pipeline: PipelinePort;
   readonly channels: ChannelsPort;
   readonly subscriptions: SubscriptionsPort;
   readonly plans: PlansPort;

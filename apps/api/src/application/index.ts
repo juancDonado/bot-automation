@@ -41,6 +41,7 @@ export * from './use-cases/business-hours/manage-business-hours.use-case';
 export * from './use-cases/portal-auth/set-user-availability.use-case';
 export * from './use-cases/auto-assignment/manage-auto-assignment.use-case';
 export * from './use-cases/conversation-tags/conversation-tags.use-case';
+export * from './use-cases/pipeline/pipeline.use-case';
 export * from './use-cases/conversation-summary/summarize-conversation.use-case';
 export * from './use-cases/conversation-summary/request-conversation-summary.use-case';
 export * from './use-cases/bot-playground/test-bot.use-case';

@@ -86,6 +86,7 @@ model Tenant {
   botTestExchanges     BotTestExchange[]
   quickReplies         QuickReply[]
   conversationTags     ConversationTag[]
+  pipelineStages       PipelineStage[]
 
   @@map("tenants")
 }
@@ -213,6 +214,17 @@ model Conversation {
   assignedUserId         String?
   assignedUser           User?              @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
   assignedAt             DateTime?
+  /// Stage of the company's sales pipeline (CRM); null = not in the pipeline.
+  pipelineStageId        String?
+  pipelineStage          PipelineStage?     @relation(fields: [pipelineStageId], references: [id], onDelete: SetNull)
+  /// Value of the deal in the company's currency (COP), as a decimal; null = not set.
+  dealValue              Decimal?           @db.Decimal(14, 2)
+  /// When it entered its current stage (the board's "time in stage", won/lost windows).
+  stageChangedAt         DateTime?
+  /// Why the deal was lost (only while it sits in the LOST stage).
+  lossReason             LossReason?
+  /// Free text that goes with lossReason (≤ 500).
+  lossNote               String?
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
@@ -222,6 +234,7 @@ model Conversation {
   @@unique([tenantId, channel, externalConversationId])
   @@index([tenantId, status])
   @@index([tenantId, status, assignedUserId])
+  @@index([tenantId, pipelineStageId])
   @@map("conversations")
 }
 
@@ -468,4 +481,69 @@ model ConversationTagLink {
   @@id([conversationId, tagId])
   @@index([tagId])
   @@map("conversation_tag_links")
+}
+
+/// What a pipeline stage means: still being worked, or closed as won or lost.
+enum PipelineStageKind {
+  OPEN
+  WON
+  LOST
+}
+
+/// Why a deal was lost: a fixed list so the metrics can group them.
+enum LossReason {
+  PRICE
+  COMPETITOR
+  NO_RESPONSE
+  NOT_NOW
+  OTHER
+}
+
+/// A stage of a tenant's sales pipeline. Each tenant has its open stages (in
+/// position order) plus exactly one WON and one LOST stage, always last.
+/// The default stages are created the first time the tenant's pipeline is read.
+model PipelineStage {
+  id        String            @id @default(cuid())
+  tenantId  String
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Name the tenant gave it; null = a default stage still named by its preset (the portal translates it).
+  name      String?
+  /// Default stage it started as (new, contacted, proposal, won, lost); null = created by the tenant.
+  preset    String?
+  /// One of the portal's palette keys (gray, blue, green, yellow, orange, red, purple, pink).
+  color     String
+  kind      PipelineStageKind
+  /// Order among the OPEN stages (WON and LOST always go last).
+  position  Int               @default(0)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  conversations Conversation[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, preset])
+  @@index([tenantId])
+  @@map("pipeline_stages")
+}
+
+/// A conversation moved between pipeline stages (chat marks). Stage and actor
+/// are snapshots so the marks survive renames and user deletion.
+model ConversationStageEvent {
+  id             String             @id @default(cuid())
+  tenantId       String
+  conversationId String
+  /// Stage it moved to; all null = taken out of the pipeline.
+  toStageName    String?
+  toStagePreset  String?
+  toStageKind    PipelineStageKind?
+  /// Set when it moved to the LOST stage.
+  lossReason     LossReason?
+  lossNote       String?
+  /// Null actor = the bot (entered the pipeline when it registered a lead).
+  actorUserId    String?
+  actorName      String?
+  createdAt      DateTime           @default(now())
+
+  @@index([tenantId, conversationId])
+  @@map("conversation_stage_events")
 }

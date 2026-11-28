@@ -18,6 +18,17 @@ describe('MetricsController', () => {
         messagesPerDay: [{ day: '2026-11-02', inbound: 4, botReplies: 3 }],
         outcomes: { handedOff: 0, lead: 0, resolvedByBot: 0, other: 0 },
         perChannel: [],
+        pipeline: {
+          won: { count: 0, value: '0.00' },
+          lost: { count: 0, value: '0.00' },
+          previousWon: { count: 0, value: '0.00' },
+          previousLost: { count: 0, value: '0.00' },
+          conversionRate: null,
+          previousConversionRate: null,
+          open: { count: 0, value: '0.00' },
+          openStages: [],
+          lossReasons: [],
+        },
       }),
     );
     controller = new MetricsController({ execute } as unknown as GetPortalMetricsUseCase);
