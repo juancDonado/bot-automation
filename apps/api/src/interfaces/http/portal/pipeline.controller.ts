@@ -8,6 +8,8 @@ import {
 import {
   type ConversationPipelineState,
   type ConversationSummary,
+  LOSS_NOTE_MAX,
+  LOSS_REASONS,
   MAX_OPEN_STAGES,
   type PipelineBoard,
   type PipelineStage,
@@ -25,15 +27,23 @@ const orderSchema = z.object({ stageIds: z.array(ID).min(1).max(MAX_OPEN_STAGES)
 const removeQuerySchema = z.object({ moveTo: ID.optional() });
 const boardQuerySchema = z.object({ assigneeId: ID.optional(), tagId: ID.optional() });
 const pipelineChangeSchema = z
-  .object({ stageId: ID.nullable().optional(), dealValue: z.string().max(20).nullable().optional() })
+  .object({
+    stageId: ID.nullable().optional(),
+    dealValue: z.string().max(20).nullable().optional(),
+    lossReason: z.enum(LOSS_REASONS).nullable().optional(),
+    // Longer than the limit is refused by the domain rule with its own message; this only caps the body.
+    lossNote: z
+      .string()
+      .max(LOSS_NOTE_MAX * 2)
+      .nullable()
+      .optional(),
+  })
   .strict()
-  .refine((change) => change.stageId !== undefined || change.dealValue !== undefined, {
-    message: 'Send stageId, dealValue or both.',
+  .refine((change) => Object.values(change).some((value) => value !== undefined), {
+    message: 'Send stageId, dealValue, lossReason or lossNote.',
   });
 
-type PipelineStateView = {
-  readonly stageId: string | null;
-  readonly dealValue: string | null;
+type PipelineStateView = Omit<ConversationPipelineState, 'stageChangedAt'> & {
   readonly stageChangedAt: string | null;
 };
 type BoardCardView = Omit<ConversationSummary, 'lastMessageAt' | 'pipeline'> & {

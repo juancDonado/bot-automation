@@ -28,6 +28,8 @@ function conversationRow(id: string, lastMessageAt = T0) {
     pipelineStageId: null as string | null,
     dealValue: null as { toFixed: (digits: number) => string } | null,
     stageChangedAt: null as Date | null,
+    lossReason: null as string | null,
+    lossNote: null as string | null,
   };
 }
 
@@ -446,7 +448,7 @@ describe('PrismaPortalConversationQuery — pipeline', () => {
     const page = await query.list('tenant_A', { limit: 20 });
 
     expect(page.items.map((item) => item.pipeline)).toEqual([
-      { stageId: 'st_new', dealValue: '1200.00', stageChangedAt: T0 },
+      { stageId: 'st_new', dealValue: '1200.00', stageChangedAt: T0, lossReason: null, lossNote: null },
       null,
     ]);
   });
@@ -466,6 +468,31 @@ describe('PrismaPortalConversationQuery — pipeline', () => {
       { kind: 'stage', toStage: { name: 'Cotización', preset: null, kind: 'OPEN' }, actorName: 'Ana', at: at(20) },
       { kind: 'stage', toStage: null, actorName: 'Ana', at: at(30) },
     ]);
+  });
+
+  it('says why a deal was lost, in its summary and in its chat mark', async () => {
+    prisma.conversation.findFirst.mockResolvedValue({
+      ...conversationRow('conv_1'),
+      pipelineStageId: 'st_lost',
+      stageChangedAt: T0,
+      lossReason: 'PRICE',
+      lossNote: 'Muy caro',
+    });
+    prisma.conversationStageEvent.findMany.mockResolvedValue([
+      {
+        toStageName: null,
+        toStagePreset: 'lost',
+        toStageKind: 'LOST',
+        lossReason: 'PRICE',
+        actorName: 'Ana',
+        createdAt: at(10),
+      },
+    ]);
+
+    const detail = await query.detail('tenant_A', 'conv_1');
+
+    expect(detail?.summary.pipeline).toMatchObject({ lossReason: 'PRICE', lossNote: 'Muy caro' });
+    expect(detail?.timeline.find((item) => item.kind === 'stage')).toMatchObject({ lossReason: 'PRICE' });
   });
 
   it('builds one board column per stage with its count, total and newest cards', async () => {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { STAGE_PRESETS } from '@/domain/pipeline';
+import { LOSS_REASONS, STAGE_PRESETS } from '@/domain/pipeline';
 import { TAG_COLORS } from '@/domain/tag';
 import { isoDate } from './common.schema';
 
@@ -13,10 +13,15 @@ export const stageSchema = z.object({
   position: z.number(),
 });
 
+/** A reason this build does not know reads as "Otro"; an older API sends none. */
+export const lossReasonSchema = z.enum(LOSS_REASONS).catch('OTHER').nullable().default(null);
+
 const pipelineStateSchema = z.object({
   stageId: z.string(),
   dealValue: z.string().nullable(),
   stageChangedAt: isoDate.nullable(),
+  lossReason: lossReasonSchema,
+  lossNote: z.string().nullable().default(null),
 });
 
 /** Where a conversation stands; null outside the pipeline (and on an older API without it). */

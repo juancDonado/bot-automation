@@ -9,6 +9,18 @@ export const STAGE_PRESETS = ['new', 'contacted', 'proposal', 'won', 'lost'] as 
 export type StagePreset = (typeof STAGE_PRESETS)[number];
 
 export const STAGE_NAME_MAX = 30;
+
+/** Why a deal was lost (mirror of the API): fixed, so the metrics can group them. */
+export const LOSS_REASONS = ['PRICE', 'COMPETITOR', 'NO_RESPONSE', 'NOT_NOW', 'OTHER'] as const;
+export type LossReason = (typeof LOSS_REASONS)[number];
+export const LOSS_NOTE_MAX = 500;
+
+export interface Loss {
+  readonly reason: LossReason;
+  /** Null when there is nothing to add. */
+  readonly note: string | null;
+}
+
 export const MAX_OPEN_STAGES = 10;
 
 /** A stage of the company's sales pipeline. The API lists them in board order. */
@@ -33,6 +45,9 @@ export interface ConversationPipeline {
   /** Decimal string ("1200.00"); null = not set. */
   readonly dealValue: string | null;
   readonly stageChangedAt: Date | null;
+  /** Why it was lost; only in the LOST stage. */
+  readonly lossReason: LossReason | null;
+  readonly lossNote: string | null;
 }
 
 export interface PipelineChange {
@@ -40,6 +55,9 @@ export interface PipelineChange {
   readonly stageId?: string | null;
   /** Null clears it. */
   readonly dealValue?: string | null;
+  /** Required to move it to the LOST stage; alone, it corrects the reason of one already lost. */
+  readonly lossReason?: LossReason;
+  readonly lossNote?: string | null;
 }
 
 export interface BoardColumn {

@@ -1,5 +1,5 @@
 import type { Channel } from './channel';
-import type { ConversationPipeline, StageKind, StagePreset } from './pipeline';
+import type { ConversationPipeline, LossReason, StageKind, StagePreset } from './pipeline';
 import type { ConversationTag } from './tag';
 
 /** Same values as the backend's ConversationStatus. */
@@ -133,6 +133,8 @@ export type TimelineItem =
         readonly preset: StagePreset | null;
         readonly kind: StageKind;
       } | null;
+      /** Set when it moved to the LOST stage. */
+      readonly lossReason: LossReason | null;
       /** Null = the bot (it entered the pipeline with a lead). */
       readonly actorName: string | null;
       readonly at: Date;

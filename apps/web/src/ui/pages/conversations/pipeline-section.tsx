@@ -2,7 +2,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronDown, LogOut, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type ConversationPipeline, parseDealValue, type PipelineStage } from '@/domain/pipeline';
+import { type ConversationPipeline, type Loss, parseDealValue, type PipelineStage } from '@/domain/pipeline';
 import { FormAlert } from '@/ui/components/form-alert';
 import { Button } from '@/ui/components/ui/button';
 import { Input } from '@/ui/components/ui/input';
@@ -11,6 +11,7 @@ import { formatDealValue } from '@/ui/lib/format';
 import { apiErrorMessage } from '@/ui/lib/form-errors';
 import { stageName } from '@/ui/lib/stage-name';
 import { TAG_DOTS, TAG_TONES } from '@/ui/lib/tag-colors';
+import { LossReasonDialog } from '../pipeline/loss-reason-dialog';
 import { usePipelineStages, useUpdateConversationPipeline } from '../pipeline/use-pipeline';
 
 const ITEM =
@@ -35,8 +36,21 @@ export function PipelineRow({ tenantId, conversationId, pipeline, canEdit }: Pip
   const stages = usePipelineStages(tenantId).data ?? [];
   const update = useUpdateConversationPipeline(tenantId);
   const [editingValue, setEditingValue] = useState(false);
+  // Losing a deal asks why first: the move waits here ("edit" corrects the reason of one already lost).
+  const [askingLoss, setAskingLoss] = useState<{ stageId: string } | 'edit' | null>(null);
   const current = stages.find((stage) => stage.id === pipeline?.stageId) ?? null;
-  const move = (stageId: string | null) => update.mutate({ conversationId, change: { stageId } });
+  const move = (stageId: string | null) => {
+    if (stageId !== null && stages.find((stage) => stage.id === stageId)?.kind === 'LOST') {
+      setAskingLoss({ stageId });
+    } else update.mutate({ conversationId, change: { stageId } });
+  };
+  const saveLoss = (loss: Loss) => {
+    const target = askingLoss === 'edit' || askingLoss === null ? {} : { stageId: askingLoss.stageId };
+    update.mutate(
+      { conversationId, change: { ...target, lossReason: loss.reason, lossNote: loss.note } },
+      { onSuccess: () => setAskingLoss(null) },
+    );
+  };
 
   if (!pipeline && !canEdit) return null;
 
@@ -74,6 +88,35 @@ export function PipelineRow({ tenantId, conversationId, pipeline, canEdit }: Pip
           ) : null
         ) : null}
       </div>
+      {pipeline?.lossReason ? (
+        <p className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
+          <span>
+            {t(`pipeline.loss.reasons.${pipeline.lossReason}`)}
+            {pipeline.lossNote ? ` · ${pipeline.lossNote}` : ''}
+          </span>
+          {canEdit ? (
+            <button
+              type="button"
+              className="font-medium text-info hover:underline"
+              onClick={() => setAskingLoss('edit')}
+            >
+              {t('pipeline.loss.edit')}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {askingLoss ? (
+        <LossReasonDialog
+          initial={
+            askingLoss === 'edit' && pipeline?.lossReason
+              ? { reason: pipeline.lossReason, note: pipeline.lossNote }
+              : null
+          }
+          busy={update.isPending}
+          onConfirm={saveLoss}
+          onCancel={() => setAskingLoss(null)}
+        />
+      ) : null}
       {pipeline && editingValue ? (
         <DealValueForm
           initial={editableValue(pipeline.dealValue)}

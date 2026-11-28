@@ -20,6 +20,7 @@ import { useSession } from '@/ui/session';
 import { useTenantId } from '@/ui/tenant';
 import { useTags } from '../conversations/use-tags';
 import { BoardCard } from './board-card';
+import { LossReasonDialog } from './loss-reason-dialog';
 import { ManageStagesDialog } from './manage-stages-dialog';
 import { pipelineBoardKey, useUpdateConversationPipeline } from './use-pipeline';
 
@@ -46,7 +47,12 @@ export function PipelinePage() {
   const canMove = can(user, 'conversations.reply');
   const stages = board.data?.columns.map((column) => column.stage) ?? [];
 
-  const moveTo = (conversationId: string, stageId: string) => move.mutate({ conversationId, change: { stageId } });
+  // Moving a card to the lost stage asks why first: the move waits here.
+  const [losing, setLosing] = useState<{ conversationId: string; stageId: string } | null>(null);
+  const moveTo = (conversationId: string, stageId: string) => {
+    if (stages.find((stage) => stage.id === stageId)?.kind === 'LOST') setLosing({ conversationId, stageId });
+    else move.mutate({ conversationId, change: { stageId } });
+  };
 
   return (
     <div className="flex flex-col lg:h-full">
@@ -115,6 +121,21 @@ export function PipelinePage() {
         </div>
       )}
       {managing ? <ManageStagesDialog tenantId={tenantId} onClose={() => setManaging(false)} /> : null}
+      {losing ? (
+        <LossReasonDialog
+          busy={move.isPending}
+          onCancel={() => setLosing(null)}
+          onConfirm={(loss) =>
+            move.mutate(
+              {
+                conversationId: losing.conversationId,
+                change: { stageId: losing.stageId, lossReason: loss.reason, lossNote: loss.note },
+              },
+              { onSuccess: () => setLosing(null) },
+            )
+          }
+        />
+      ) : null}
     </div>
   );
 }

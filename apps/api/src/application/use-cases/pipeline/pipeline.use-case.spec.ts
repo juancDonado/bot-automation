@@ -128,7 +128,7 @@ describe('ManagePipelineStagesUseCase', () => {
 describe('UpdateConversationPipelineUseCase', () => {
   it('moves the conversation to a stage of the company', async () => {
     const pipeline = pipelineRepositoryMock();
-    const moved = { stageId: 'st_proposal', dealValue: null, stageChangedAt: NOW };
+    const moved = { stageId: 'st_proposal', dealValue: null, stageChangedAt: NOW, lossReason: null, lossNote: null };
     pipeline.moveConversation.mockResolvedValue(moved);
 
     await expect(
@@ -139,22 +139,41 @@ describe('UpdateConversationPipelineUseCase', () => {
       'conv_1',
       expect.objectContaining({ id: 'st_proposal' }),
       ANA,
+      null,
     );
   });
 
   it('takes it out of the pipeline with a null stage', async () => {
     const pipeline = pipelineRepositoryMock();
-    pipeline.conversationState.mockResolvedValue({ stageId: 'st_new', dealValue: '10.00', stageChangedAt: NOW });
-    pipeline.moveConversation.mockResolvedValue({ stageId: null, dealValue: '10.00', stageChangedAt: null });
+    pipeline.conversationState.mockResolvedValue({
+      stageId: 'st_new',
+      dealValue: '10.00',
+      stageChangedAt: NOW,
+      lossReason: null,
+      lossNote: null,
+    });
+    pipeline.moveConversation.mockResolvedValue({
+      stageId: null,
+      dealValue: '10.00',
+      stageChangedAt: null,
+      lossReason: null,
+      lossNote: null,
+    });
 
     await new UpdateConversationPipelineUseCase(pipeline).execute('tenant_1', 'conv_1', { stageId: null }, ANA);
 
-    expect(pipeline.moveConversation).toHaveBeenCalledWith('tenant_1', 'conv_1', null, ANA);
+    expect(pipeline.moveConversation).toHaveBeenCalledWith('tenant_1', 'conv_1', null, ANA, null);
   });
 
   it('leaves no mark when the stage does not change', async () => {
     const pipeline = pipelineRepositoryMock();
-    pipeline.conversationState.mockResolvedValue({ stageId: 'st_new', dealValue: null, stageChangedAt: NOW });
+    pipeline.conversationState.mockResolvedValue({
+      stageId: 'st_new',
+      dealValue: null,
+      stageChangedAt: NOW,
+      lossReason: null,
+      lossNote: null,
+    });
 
     await new UpdateConversationPipelineUseCase(pipeline).execute('tenant_1', 'conv_1', { stageId: 'st_new' }, ANA);
 
@@ -170,7 +189,13 @@ describe('UpdateConversationPipelineUseCase', () => {
     });
     expect(pipeline.setDealValue).toHaveBeenCalledWith('tenant_1', 'conv_1', '1200.00');
 
-    pipeline.conversationState.mockResolvedValue({ stageId: 'st_new', dealValue: '1200.00', stageChangedAt: NOW });
+    pipeline.conversationState.mockResolvedValue({
+      stageId: 'st_new',
+      dealValue: '1200.00',
+      stageChangedAt: NOW,
+      lossReason: null,
+      lossNote: null,
+    });
     await useCase.execute('tenant_1', 'conv_1', { dealValue: null }, ANA);
     expect(pipeline.setDealValue).toHaveBeenLastCalledWith('tenant_1', 'conv_1', null);
   });
@@ -195,6 +220,83 @@ describe('UpdateConversationPipelineUseCase', () => {
     await expect(useCase.execute('tenant_1', 'conv_x', { stageId: 'st_new' }, ANA)).rejects.toThrow(
       ConversationNotFoundError,
     );
+  });
+});
+
+describe('UpdateConversationPipelineUseCase — loss reason', () => {
+  const LOST_STATE = {
+    stageId: 'st_lost',
+    dealValue: null,
+    stageChangedAt: NOW,
+    lossReason: 'PRICE' as const,
+    lossNote: null,
+  };
+
+  it('moves a deal to the lost stage with its reason and note', async () => {
+    const pipeline = pipelineRepositoryMock();
+    pipeline.moveConversation.mockResolvedValue(LOST_STATE);
+
+    await new UpdateConversationPipelineUseCase(pipeline).execute(
+      'tenant_1',
+      'conv_1',
+      { stageId: 'st_lost', lossReason: 'COMPETITOR', lossNote: ' Eligió a otro ' },
+      ANA,
+    );
+
+    expect(pipeline.moveConversation).toHaveBeenCalledWith(
+      'tenant_1',
+      'conv_1',
+      expect.objectContaining({ id: 'st_lost' }),
+      ANA,
+      { reason: 'COMPETITOR', note: 'Eligió a otro' },
+    );
+  });
+
+  it('refuses to lose a deal without a reason', async () => {
+    const pipeline = pipelineRepositoryMock();
+
+    await expect(
+      new UpdateConversationPipelineUseCase(pipeline).execute('tenant_1', 'conv_1', { stageId: 'st_lost' }, ANA),
+    ).rejects.toMatchObject({ code: 'LOSS_REASON_REQUIRED' });
+    expect(pipeline.moveConversation).not.toHaveBeenCalled();
+  });
+
+  it('refuses a reason for a stage that is not the lost one', async () => {
+    const pipeline = pipelineRepositoryMock();
+
+    await expect(
+      new UpdateConversationPipelineUseCase(pipeline).execute(
+        'tenant_1',
+        'conv_1',
+        { stageId: 'st_won', lossReason: 'PRICE' },
+        ANA,
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  });
+
+  it('corrects the reason of a deal already lost, keeping its note', async () => {
+    const pipeline = pipelineRepositoryMock();
+    pipeline.conversationState.mockResolvedValue({ ...LOST_STATE, lossNote: 'Muy caro' });
+
+    const state = await new UpdateConversationPipelineUseCase(pipeline).execute(
+      'tenant_1',
+      'conv_1',
+      { lossReason: 'NOT_NOW' },
+      ANA,
+    );
+
+    expect(pipeline.setLoss).toHaveBeenCalledWith('tenant_1', 'conv_1', { reason: 'NOT_NOW', note: 'Muy caro' });
+    expect(pipeline.moveConversation).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ lossReason: 'NOT_NOW', lossNote: 'Muy caro' });
+  });
+
+  it('refuses a reason alone for a deal that is not lost', async () => {
+    const pipeline = pipelineRepositoryMock();
+
+    await expect(
+      new UpdateConversationPipelineUseCase(pipeline).execute('tenant_1', 'conv_1', { lossReason: 'PRICE' }, ANA),
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    expect(pipeline.setLoss).not.toHaveBeenCalled();
   });
 });
 

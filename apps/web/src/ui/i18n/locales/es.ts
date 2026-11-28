@@ -226,6 +226,7 @@ export const es = {
       stageEntered: 'Entró al embudo en {{stage}} con un lead',
       stageMoved: 'Movida a {{stage}} por {{name}}',
       stageRemoved: 'Sacada del embudo por {{name}}',
+      stageLost: 'Perdida por {{name}} · {{reason}}',
       media: {
         IMAGE: 'Imagen',
         AUDIO: 'Audio',
@@ -712,6 +713,23 @@ export const es = {
     daysAgo_other: 'hace {{count}} días',
   },
   pipeline: {
+    loss: {
+      title: 'Motivo de la pérdida',
+      description: '¿Por qué no se cerró la venta? Ayuda a entender qué mejorar.',
+      reasons: {
+        PRICE: 'Precio',
+        COMPETITOR: 'Eligió a la competencia',
+        NO_RESPONSE: 'Sin respuesta',
+        NOT_NOW: 'No era el momento',
+        OTHER: 'Otro',
+      },
+      reasonLabel: 'Motivo',
+      note: 'Nota (opcional)',
+      notePlaceholder: 'Ej.: le pareció caro el envío',
+      confirm: 'Marcar como perdido',
+      save: 'Guardar motivo',
+      edit: 'Cambiar motivo',
+    },
     title: 'Embudo',
     description: 'Las conversaciones que pueden terminar en venta, por etapa',
     presets: {
@@ -817,6 +835,7 @@ export const es = {
       PIPELINE_STAGE_LIMIT: 'El embudo puede tener hasta {{max}} etapas abiertas.',
       PIPELINE_STAGE_NOT_EMPTY: 'La etapa tiene {{count}} conversaciones: elige a qué etapa pasan.',
       PIPELINE_STAGE_LOCKED: 'Ganado, Perdido y la última etapa abierta no se pueden eliminar.',
+      LOSS_REASON_REQUIRED: 'Elige el motivo de la pérdida.',
       CHANNEL_REJECTED: 'El canal no aceptó el mensaje. Intenta de nuevo en unos minutos.',
     },
     /** Why one field of a 400 was refused. */

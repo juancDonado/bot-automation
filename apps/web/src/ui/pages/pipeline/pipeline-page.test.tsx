@@ -177,3 +177,76 @@ describe('pipeline', () => {
     await waitFor(() => expect(deletes).toEqual(['', 'st_proposal']));
   });
 });
+
+describe('pipeline — lost deals', () => {
+  it('asks why before moving a card to the lost stage', async () => {
+    signedInAs(AGENT);
+    boardIs();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/portal/tenants/tenant_1/conversations/conv_1/pipeline', async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({
+          pipeline: {
+            stageId: 'st_lost',
+            dealValue: null,
+            stageChangedAt: null,
+            lossReason: 'PRICE',
+            lossNote: 'Muy caro',
+          },
+        });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/pipeline');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Mover a Laura Gómez a otra etapa' }));
+    await app.user.click(screen.getByRole('menuitem', { name: 'Perdido' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Motivo de la pérdida' }));
+    // Nothing moves until there is a reason.
+    expect(dialog.getByRole('button', { name: 'Marcar como perdido' })).toBeDisabled();
+    expect(sent).toEqual([]);
+    await app.user.click(dialog.getByRole('radio', { name: 'Precio' }));
+    await app.user.type(dialog.getByLabelText('Nota (opcional)'), 'Muy caro');
+    await app.user.click(dialog.getByRole('button', { name: 'Marcar como perdido' }));
+
+    await waitFor(() => expect(sent).toEqual([{ stageId: 'st_lost', lossReason: 'PRICE', lossNote: 'Muy caro' }]));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('leaves the card where it was when the reason is cancelled', async () => {
+    signedInAs(AGENT);
+    boardIs();
+    let patched = false;
+    server.use(
+      http.patch('/portal/tenants/tenant_1/conversations/conv_1/pipeline', () => {
+        patched = true;
+        return HttpResponse.json({});
+      }),
+    );
+    const app = renderApp('/t/tenant_1/pipeline');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Mover a Laura Gómez a otra etapa' }));
+    await app.user.click(screen.getByRole('menuitem', { name: 'Perdido' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Motivo de la pérdida' }));
+    await app.user.click(dialog.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(patched).toBe(false);
+  });
+
+  it('shows why each lost deal was lost', async () => {
+    signedInAs(OWNER);
+    boardIs({
+      st_lost: [
+        {
+          ...LAURA,
+          pipeline: { ...LAURA.pipeline, stageId: 'st_lost', lossReason: 'COMPETITOR', lossNote: null },
+        },
+      ],
+    });
+    renderApp('/t/tenant_1/pipeline');
+
+    const perdido = within(await screen.findByRole('region', { name: 'Perdido' }));
+    expect(await perdido.findByText('Eligió a la competencia')).toBeInTheDocument();
+  });
+});

@@ -1008,3 +1008,79 @@ describe('pipeline in the details panel', () => {
     expect(screen.getByText('Sacada del embudo por Ana Torres')).toBeInTheDocument();
   });
 });
+
+describe('lost deals in the details panel', () => {
+  function detailIs(conversation: object, timeline: object[] = []) {
+    server.use(
+      http.get('/portal/tenants/tenant_1/conversations/conv_2', () =>
+        HttpResponse.json({ conversation: { replyWindowEndsAt: null, ...conversation }, timeline }),
+      ),
+    );
+  }
+  const IN_PROPOSAL = { stageId: 'st_proposal', dealValue: null, stageChangedAt: '2026-11-26T14:00:00.000Z' };
+
+  it('asks why before moving the conversation to the lost stage', async () => {
+    signedInAs(AGENT);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs({ ...PEDRO, pipeline: IN_PROPOSAL });
+    let sent: unknown = null;
+    server.use(
+      http.patch('/portal/tenants/tenant_1/conversations/conv_2/pipeline', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({
+          pipeline: { ...IN_PROPOSAL, stageId: 'st_lost', lossReason: 'NOT_NOW', lossNote: null },
+        });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Etapa: Cotización' }));
+    await app.user.click(screen.getByRole('menuitem', { name: 'Perdido' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Motivo de la pérdida' }));
+    await app.user.click(dialog.getByRole('radio', { name: 'No era el momento' }));
+    await app.user.click(dialog.getByRole('button', { name: 'Marcar como perdido' }));
+
+    await waitFor(() => expect(sent).toEqual({ stageId: 'st_lost', lossReason: 'NOT_NOW', lossNote: null }));
+  });
+
+  it('shows the reason of a lost deal and lets correct it', async () => {
+    signedInAs(AGENT);
+    conversationsAre('tenant_1', { first: { conversations: [PEDRO], nextCursor: null } });
+    detailIs(
+      {
+        ...PEDRO,
+        pipeline: { ...IN_PROPOSAL, stageId: 'st_lost', lossReason: 'PRICE', lossNote: 'Muy caro' },
+      },
+      [
+        {
+          kind: 'stage',
+          toStage: { name: null, preset: 'lost', kind: 'LOST' },
+          lossReason: 'PRICE',
+          actorName: 'Pedro Díaz',
+          at: '2026-11-26T15:00:00.000Z',
+        },
+      ],
+    );
+    let sent: unknown = null;
+    server.use(
+      http.patch('/portal/tenants/tenant_1/conversations/conv_2/pipeline', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({
+          pipeline: { ...IN_PROPOSAL, stageId: 'st_lost', lossReason: 'COMPETITOR', lossNote: 'Muy caro' },
+        });
+      }),
+    );
+    const app = renderApp('/t/tenant_1/conversations/conv_2');
+
+    expect(await screen.findByText('Perdida por Pedro Díaz · Precio')).toBeInTheDocument();
+    const details = within(await screen.findByRole('complementary', { name: 'Detalles de la conversación' }));
+    expect(await details.findByText('Precio · Muy caro')).toBeInTheDocument();
+    await app.user.click(details.getByRole('button', { name: 'Cambiar motivo' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Motivo de la pérdida' }));
+    expect(dialog.getByRole('radio', { name: 'Precio' })).toHaveAttribute('aria-checked', 'true');
+    await app.user.click(dialog.getByRole('radio', { name: 'Eligió a la competencia' }));
+    await app.user.click(dialog.getByRole('button', { name: 'Guardar motivo' }));
+
+    await waitFor(() => expect(sent).toEqual({ lossReason: 'COMPETITOR', lossNote: 'Muy caro' }));
+  });
+});

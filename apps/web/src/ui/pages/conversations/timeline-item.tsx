@@ -80,6 +80,12 @@ function stageMark(item: StageItem, t: TFunction): { icon: LucideIcon; text: str
   const name = item.actorName ?? '';
   if (item.toStage === null) return { icon: LogOut, text: t('conversations.timeline.stageRemoved', { name }) };
   const stage = stageName(item.toStage, t);
+  if (item.toStage.kind === 'LOST' && item.lossReason && item.actorName !== null) {
+    return {
+      icon: STAGE_ICON.LOST,
+      text: t('conversations.timeline.stageLost', { name, reason: t(`pipeline.loss.reasons.${item.lossReason}`) }),
+    };
+  }
   return {
     icon: STAGE_ICON[item.toStage.kind],
     text:

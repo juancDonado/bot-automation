@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ConversationStatus, describeMessage, type TimelineItem } from '@/domain/conversation';
 import { channelSchema, isoDate } from './common.schema';
-import { conversationPipelineSchema } from './pipeline.schema';
+import { conversationPipelineSchema, lossReasonSchema } from './pipeline.schema';
 import { STAGE_PRESETS } from '@/domain/pipeline';
 import { tagSchema } from './tag.schema';
 
@@ -73,6 +73,7 @@ const timelineItemSchema = z.discriminatedUnion('kind', [
         kind: z.enum(['OPEN', 'WON', 'LOST']),
       })
       .nullable(),
+    lossReason: lossReasonSchema,
     actorName: z.string().nullable(),
     at: isoDate,
   }),

@@ -71,6 +71,38 @@ export function cleanStageInput(input: PipelineStageInput): { readonly name: str
   return { name, color: input.color };
 }
 
+/** Why a deal was lost: a fixed list, so the metrics can group them; the note says the rest. */
+export const LOSS_REASONS = ['PRICE', 'COMPETITOR', 'NO_RESPONSE', 'NOT_NOW', 'OTHER'] as const;
+export type LossReason = (typeof LOSS_REASONS)[number];
+export const LOSS_NOTE_MAX = 500;
+
+export interface Loss {
+  readonly reason: LossReason;
+  /** Null when there is nothing to add. */
+  readonly note: string | null;
+}
+
+/**
+ * The loss that goes with a move to a stage of `kind`: required (DomainError `LOSS_REASON_REQUIRED`)
+ * when it is the LOST stage, refused (`INVALID_INPUT`) for any other stage, where it is null.
+ */
+export function cleanLoss(
+  kind: PipelineStageKind | null,
+  reason: LossReason | null | undefined,
+  note: string | null | undefined,
+): Loss | null {
+  const text = note?.trim() ? note.trim() : null;
+  if (kind !== 'LOST') {
+    if (reason || text) throw new DomainError('INVALID_INPUT', 'A loss reason only goes with the lost stage.');
+    return null;
+  }
+  if (!reason) throw new DomainError('LOSS_REASON_REQUIRED', 'Moving a deal to the lost stage needs a reason.');
+  if (text && text.length > LOSS_NOTE_MAX) {
+    throw new DomainError('INVALID_INPUT', `A loss note has at most ${LOSS_NOTE_MAX} characters.`);
+  }
+  return { reason, note: text };
+}
+
 /** Up to 12 digits and 2 decimals, not negative (Decimal(14, 2) in the database). */
 const DEAL_VALUE = /^\d{1,12}(\.\d{1,2})?$/;
 

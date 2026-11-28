@@ -7,7 +7,7 @@ import type { ChannelType } from '../messaging/message-channel.enum';
 import type { MessageContent } from '../messaging/message-content.type';
 import type { MessageDeliveryStatus } from '../messaging/message-delivery-status.enum';
 import type { MessageDirection } from '../messaging/message-direction.enum';
-import type { PipelineStageKind, StagePreset } from '../pipeline/pipeline-stage';
+import type { LossReason, PipelineStageKind, StagePreset } from '../pipeline/pipeline-stage';
 
 export const DEFAULT_CONVERSATION_PAGE_SIZE = 20;
 export const MAX_CONVERSATION_PAGE_SIZE = 50;
@@ -65,6 +65,9 @@ export interface ConversationSummary {
     /** Decimal string ("1200.00"); null = not set. */
     readonly dealValue: string | null;
     readonly stageChangedAt: Date | null;
+    /** Why it was lost (only in the LOST stage). */
+    readonly lossReason: LossReason | null;
+    readonly lossNote: string | null;
   } | null;
 }
 
@@ -101,6 +104,8 @@ export type ConversationTimelineItem =
         readonly preset: StagePreset | null;
         readonly kind: PipelineStageKind;
       } | null;
+      /** Set when it moved to the LOST stage. */
+      readonly lossReason: LossReason | null;
       /** Null = the bot (it entered the pipeline with a lead). */
       readonly actorName: string | null;
       readonly at: Date;

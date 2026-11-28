@@ -146,7 +146,14 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
       }),
       this.prisma.conversationStageEvent.findMany({
         where: { conversationId, tenantId },
-        select: { toStageName: true, toStagePreset: true, toStageKind: true, actorName: true, createdAt: true },
+        select: {
+          toStageName: true,
+          toStagePreset: true,
+          toStageKind: true,
+          lossReason: true,
+          actorName: true,
+          createdAt: true,
+        },
       }),
       this.prisma.message.findFirst({
         where: { conversationId, tenantId, direction: 'INBOUND' },
@@ -203,6 +210,7 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
               kind: event.toStageKind,
             }
           : null,
+        lossReason: event.lossReason,
         actorName: event.actorName,
         at: event.createdAt,
       })),
@@ -374,6 +382,8 @@ export class PrismaPortalConversationQuery implements PortalConversationQueryPor
             stageId: row.pipelineStageId,
             dealValue: row.dealValue?.toFixed(2) ?? null,
             stageChangedAt: row.stageChangedAt,
+            lossReason: row.lossReason,
+            lossNote: row.lossNote,
           }
         : null,
     };

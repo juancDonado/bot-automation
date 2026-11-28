@@ -76,7 +76,22 @@ describe('PipelineController', () => {
     );
   });
 
+  it('passes the loss reason and note along', async () => {
+    await controller.move('tenant_1', 'conv_1', { stageId: 'st_lost', lossReason: 'PRICE', lossNote: 'Caro' }, ANA);
+
+    expect(update.execute).toHaveBeenCalledWith(
+      'tenant_1',
+      'conv_1',
+      { stageId: 'st_lost', lossReason: 'PRICE', lossNote: 'Caro' },
+      { userId: 'user_1', name: 'Ana' },
+    );
+  });
+
   it.each([
+    [
+      'an unknown loss reason',
+      () => controller.move('tenant_1', 'conv_1', { stageId: 'st_lost', lossReason: 'BORED' }, ANA),
+    ],
     ['a stage without a name', () => controller.create('tenant_1', { color: 'green' })],
     ['a stage with an off-palette color', () => controller.create('tenant_1', { name: 'X', color: 'teal' })],
     ['an order that is not a list', () => controller.reorder('tenant_1', { stageIds: 'st_new' })],

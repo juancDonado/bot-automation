@@ -6,6 +6,7 @@ import {
   DEFAULT_STAGES,
   isStagePreset,
   isTagColor,
+  type Loss,
   type PipelineActor,
   type PipelineRepositoryPort,
   type PipelineStage,
@@ -14,7 +15,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 
 const STAGE_SELECT = { id: true, name: true, preset: true, color: true, kind: true, position: true } as const;
-const STATE_SELECT = { pipelineStageId: true, dealValue: true, stageChangedAt: true } as const;
+const STATE_SELECT = {
+  pipelineStageId: true,
+  dealValue: true,
+  stageChangedAt: true,
+  lossReason: true,
+  lossNote: true,
+} as const;
 
 type StageRow = Prisma.PipelineStageGetPayload<{ select: typeof STAGE_SELECT }>;
 type StateRow = Prisma.ConversationGetPayload<{ select: typeof STATE_SELECT }>;
@@ -35,6 +42,8 @@ function toState(row: StateRow): ConversationPipelineState {
     stageId: row.pipelineStageId,
     dealValue: row.dealValue?.toFixed(2) ?? null,
     stageChangedAt: row.stageChangedAt,
+    lossReason: row.lossReason,
+    lossNote: row.lossNote,
   };
 }
 
@@ -48,6 +57,7 @@ function stageEvent(
   conversationId: string,
   stage: PipelineStage | null,
   actor: PipelineActor,
+  loss: Loss | null = null,
 ): Prisma.ConversationStageEventCreateManyInput {
   return {
     tenantId,
@@ -55,6 +65,8 @@ function stageEvent(
     toStageName: stage?.name ?? null,
     toStagePreset: stage?.preset ?? null,
     toStageKind: stage?.kind ?? null,
+    lossReason: loss?.reason ?? null,
+    lossNote: loss?.note ?? null,
     actorUserId: actor?.userId ?? null,
     actorName: actor?.name ?? null,
   };
@@ -128,7 +140,8 @@ export class PrismaPipelineRepository implements PipelineRepositoryPort {
         });
         await tx.conversation.updateMany({
           where: { tenantId, pipelineStageId: stageId },
-          data: { pipelineStageId: moveTo.id, stageChangedAt: new Date() },
+          // Moved by a deletion: no loss reason, even into the lost stage.
+          data: { pipelineStageId: moveTo.id, stageChangedAt: new Date(), lossReason: null, lossNote: null },
         });
         await tx.conversationStageEvent.createMany({
           data: moved.map(({ id }) => stageEvent(tenantId, id, moveTo, actor)),
@@ -151,16 +164,29 @@ export class PrismaPipelineRepository implements PipelineRepositoryPort {
     conversationId: string,
     stage: PipelineStage | null,
     actor: PipelineActor,
+    loss: Loss | null,
   ): Promise<ConversationPipelineState> {
     const [row] = await this.prisma.$transaction([
       this.prisma.conversation.update({
         where: { id: conversationId, tenantId },
-        data: { pipelineStageId: stage?.id ?? null, stageChangedAt: stage ? new Date() : null },
+        data: {
+          pipelineStageId: stage?.id ?? null,
+          stageChangedAt: stage ? new Date() : null,
+          lossReason: loss?.reason ?? null,
+          lossNote: loss?.note ?? null,
+        },
         select: STATE_SELECT,
       }),
-      this.prisma.conversationStageEvent.create({ data: stageEvent(tenantId, conversationId, stage, actor) }),
+      this.prisma.conversationStageEvent.create({ data: stageEvent(tenantId, conversationId, stage, actor, loss) }),
     ]);
     return toState(row);
+  }
+
+  async setLoss(tenantId: string, conversationId: string, loss: Loss): Promise<void> {
+    await this.prisma.conversation.updateMany({
+      where: { id: conversationId, tenantId },
+      data: { lossReason: loss.reason, lossNote: loss.note },
+    });
   }
 
   async setDealValue(tenantId: string, conversationId: string, dealValue: string | null): Promise<void> {

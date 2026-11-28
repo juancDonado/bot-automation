@@ -223,6 +223,7 @@ export const en: Messages = {
       stageEntered: 'Entered the pipeline in {{stage}} with a lead',
       stageMoved: 'Moved to {{stage}} by {{name}}',
       stageRemoved: 'Taken out of the pipeline by {{name}}',
+      stageLost: 'Lost by {{name}} · {{reason}}',
       released: 'Handed back to the bot by {{name}}',
       media: {
         IMAGE: 'Image',
@@ -708,6 +709,23 @@ export const en: Messages = {
     daysAgo_other: '{{count}} days ago',
   },
   pipeline: {
+    loss: {
+      title: 'Why it was lost',
+      description: "Why didn't the sale close? It helps see what to improve.",
+      reasons: {
+        PRICE: 'Price',
+        COMPETITOR: 'Chose a competitor',
+        NO_RESPONSE: 'No answer',
+        NOT_NOW: 'Not the right time',
+        OTHER: 'Other',
+      },
+      reasonLabel: 'Reason',
+      note: 'Note (optional)',
+      notePlaceholder: 'E.g. found the shipping expensive',
+      confirm: 'Mark as lost',
+      save: 'Save reason',
+      edit: 'Change reason',
+    },
     title: 'Pipeline',
     description: 'Conversations that can turn into sales, by stage',
     presets: {
@@ -812,6 +830,7 @@ export const en: Messages = {
       PIPELINE_STAGE_LIMIT: 'The pipeline can have up to {{max}} open stages.',
       PIPELINE_STAGE_NOT_EMPTY: 'The stage has {{count}} conversations: choose where they go.',
       PIPELINE_STAGE_LOCKED: "Won, Lost and the last open stage can't be deleted.",
+      LOSS_REASON_REQUIRED: 'Choose why the deal was lost.',
       CHANNEL_REJECTED: "The channel didn't accept the message. Try again in a few minutes.",
     },
     field: {

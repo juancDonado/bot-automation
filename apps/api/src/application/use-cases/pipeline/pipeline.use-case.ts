@@ -3,10 +3,12 @@ import {
   type BoardColumnQuery,
   CLOSED_STAGE_WINDOW_DAYS,
   cleanDealValue,
+  cleanLoss,
   cleanStageInput,
   type Clock,
   type ConversationPipelineState,
   DomainError,
+  type LossReason,
   MAX_OPEN_STAGES,
   type PipelineActor,
   type PipelineBoard,
@@ -105,6 +107,9 @@ export interface ConversationPipelineChange {
   readonly stageId?: string | null;
   /** Absent = keep the value; null = clear it. */
   readonly dealValue?: string | null;
+  /** Required to move it to the LOST stage; alone, it corrects the reason of one already lost. */
+  readonly lossReason?: LossReason | null;
+  readonly lossNote?: string | null;
 }
 
 /** Any member who answers customers moves a conversation through the pipeline and sets its value. */
@@ -122,9 +127,23 @@ export class UpdateConversationPipelineUseCase {
     let state = await this.pipeline.conversationState(tenantId, conversationId);
     if (!state) throw new ConversationNotFoundError(tenantId, conversationId);
 
+    const touchesLoss = change.lossReason !== undefined || change.lossNote !== undefined;
     if (change.stageId !== undefined && change.stageId !== state.stageId) {
       const stage = change.stageId === null ? null : await findStage(this.pipeline, tenantId, change.stageId);
-      state = await this.pipeline.moveConversation(tenantId, conversationId, stage, actor);
+      const loss = cleanLoss(stage?.kind ?? null, change.lossReason, change.lossNote);
+      state = await this.pipeline.moveConversation(tenantId, conversationId, stage, actor, loss);
+    } else if (touchesLoss) {
+      // Already where it is: only a conversation in the LOST stage takes a (corrected) reason.
+      const stage = state.stageId === null ? null : await findStage(this.pipeline, tenantId, state.stageId);
+      const loss = cleanLoss(
+        stage?.kind ?? null,
+        change.lossReason === undefined ? state.lossReason : change.lossReason,
+        change.lossNote === undefined ? state.lossNote : change.lossNote,
+      );
+      if (loss) {
+        await this.pipeline.setLoss(tenantId, conversationId, loss);
+        state = { ...state, lossReason: loss.reason, lossNote: loss.note };
+      }
     }
     if (dealValue !== undefined && dealValue !== state.dealValue) {
       await this.pipeline.setDealValue(tenantId, conversationId, dealValue);

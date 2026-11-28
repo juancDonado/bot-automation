@@ -221,6 +221,10 @@ model Conversation {
   dealValue              Decimal?           @db.Decimal(14, 2)
   /// When it entered its current stage (the board's "time in stage", won/lost windows).
   stageChangedAt         DateTime?
+  /// Why the deal was lost (only while it sits in the LOST stage).
+  lossReason             LossReason?
+  /// Free text that goes with lossReason (≤ 500).
+  lossNote               String?
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
@@ -486,6 +490,15 @@ enum PipelineStageKind {
   LOST
 }
 
+/// Why a deal was lost: a fixed list so the metrics can group them.
+enum LossReason {
+  PRICE
+  COMPETITOR
+  NO_RESPONSE
+  NOT_NOW
+  OTHER
+}
+
 /// A stage of a tenant's sales pipeline. Each tenant has its open stages (in
 /// position order) plus exactly one WON and one LOST stage, always last.
 /// The default stages are created the first time the tenant's pipeline is read.
@@ -523,6 +536,9 @@ model ConversationStageEvent {
   toStageName    String?
   toStagePreset  String?
   toStageKind    PipelineStageKind?
+  /// Set when it moved to the LOST stage.
+  lossReason     LossReason?
+  lossNote       String?
   /// Null actor = the bot (entered the pipeline when it registered a lead).
   actorUserId    String?
   actorName      String?

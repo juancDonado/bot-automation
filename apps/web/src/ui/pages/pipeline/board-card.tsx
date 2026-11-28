@@ -77,6 +77,9 @@ export function BoardCard({
         <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {conversation.assignee ? <span>{conversation.assignee.name}</span> : null}
           {pipeline?.stageChangedAt ? <span>{formatRelative(pipeline.stageChangedAt, new Date())}</span> : null}
+          {pipeline?.lossReason ? (
+            <span className="font-medium text-foreground">{t(`pipeline.loss.reasons.${pipeline.lossReason}`)}</span>
+          ) : null}
         </span>
         {conversation.tags.length > 0 ? (
           <span className="mt-1.5 flex flex-wrap gap-1">
