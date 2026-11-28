@@ -44,6 +44,7 @@ export * from './use-cases/conversation-tags/conversation-tags.use-case';
 export * from './use-cases/pipeline/pipeline.use-case';
 export * from './use-cases/conversation-summary/summarize-conversation.use-case';
 export * from './use-cases/auto-tagging/auto-tag-conversation.use-case';
+export * from './use-cases/auto-tagging/request-auto-tagging.use-case';
 export * from './use-cases/conversation-summary/request-conversation-summary.use-case';
 export * from './use-cases/bot-playground/test-bot.use-case';
 export * from './use-cases/bot-playground/bot-test-chat.use-cases';

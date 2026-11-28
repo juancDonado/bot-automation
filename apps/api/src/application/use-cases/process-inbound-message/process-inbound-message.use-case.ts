@@ -11,6 +11,7 @@ import {
   MessageDeliveryStatus,
   type MessageRepositoryPort,
   type NormalizedMessage,
+  type TaggingQueuePort,
   isOpenAt,
   outOfHoursText,
   systemClock,
@@ -26,6 +27,7 @@ import {
   CONVERSATION_REPOSITORY_PORT,
   HANDOFF_NOTIFIER_PORT,
   MESSAGE_REPOSITORY_PORT,
+  TAGGING_QUEUE_PORT,
 } from '../../ports/injection-tokens';
 import { ExecuteAIToolCallUseCase } from '../execute-ai-tool-call/execute-ai-tool-call.use-case';
 import { ESCALATE_TO_HUMAN_TOOL, HandOffToHumanUseCase } from '../hand-off-to-human/hand-off-to-human.use-case';
@@ -63,6 +65,7 @@ export class ProcessInboundMessageUseCase {
     private readonly messageRepository: MessageRepositoryPort,
     private readonly aiEngineResolver: AiEngineResolver,
     @Inject(HANDOFF_NOTIFIER_PORT) private readonly handoffNotifier: HandoffNotifierPort,
+    @Inject(TAGGING_QUEUE_PORT) private readonly taggingQueue: TaggingQueuePort,
     @Optional() @Inject(CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
@@ -73,12 +76,20 @@ export class ProcessInboundMessageUseCase {
     return new BotTurnService(this.aiEngineResolver);
   }
 
+  /** Auto-tagging is only a helper: failing to schedule it never stops the bot from answering. */
+  private scheduleAutoTagging(tenantId: string, conversationId: string): void {
+    void this.taggingQueue.afterSilence({ tenantId, conversationId }).catch((error: unknown) => {
+      this.logger.warn(`Could not schedule auto-tagging of conversation ${conversationId}: ${String(error)}`);
+    });
+  }
+
   async execute(input: ProcessInboundMessageInput): Promise<ProcessInboundMessageResult> {
     const { message } = input;
 
     const tenantContext = await this.resolveTenantContext.execute(message.tenantId, message.channel);
     const conversation = await this.resolveConversation(message);
     await this.messageRepository.save(message);
+    this.scheduleAutoTagging(conversation.tenantId, conversation.id);
 
     if (conversation.isAwaitingHuman) {
       await this.handoffNotifier.notify({

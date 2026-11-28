@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { TaggingQueueModule } from '../queue/tagging-queue.module';
 import { ConfigService } from '@nestjs/config';
 import {
   CHANNEL_CONNECTION_TESTER_PORT,
@@ -27,6 +28,7 @@ import {
   SetUserAvailabilityUseCase,
   ManageAutoAssignmentUseCase,
   ManageConversationTagsUseCase,
+  RequestAutoTaggingUseCase,
   SetConversationTagsUseCase,
   ManagePipelineStagesUseCase,
   UpdateConversationPipelineUseCase,
@@ -86,6 +88,7 @@ const PORTAL_USE_CASES = [
   SetUserAvailabilityUseCase,
   ManageAutoAssignmentUseCase,
   ManageConversationTagsUseCase,
+  RequestAutoTaggingUseCase,
   SetConversationTagsUseCase,
   ManagePipelineStagesUseCase,
   UpdateConversationPipelineUseCase,
@@ -120,7 +123,7 @@ const PORTAL_USE_CASES = [
  * the bot's composition root does not grow with every portal screen.
  */
 @Module({
-  imports: [PersistenceModule, AuthModule, CoreModule, AiModule],
+  imports: [PersistenceModule, AuthModule, CoreModule, AiModule, TaggingQueueModule],
   providers: [
     ...PORTAL_USE_CASES,
     SubscriptionSummarizer,

@@ -33,6 +33,7 @@ function tagRepository(): jest.Mocked<ConversationTagRepositoryPort> {
     listForAutoTagging: jest.fn().mockResolvedValue([VIP]),
     autoTagState: jest.fn().mockResolvedValue(null),
     addBotTags: jest.fn().mockResolvedValue(undefined),
+    recentConversationIds: jest.fn().mockResolvedValue([]),
   };
 }
 

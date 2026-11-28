@@ -8,6 +8,12 @@ export const TAG_NAME_MAX = 30;
 export const MAX_TAGS_PER_TENANT = 30;
 /** Longest "when the bot applies it" text of a tag. */
 export const TAG_AI_DESCRIPTION_MAX = 200;
+/** Auto-tagging runs once a conversation has been quiet this long. */
+export const AUTO_TAG_SILENCE_MS = 10 * 60_000;
+/** Tagging the existing conversations covers those with activity in this many days… */
+export const AUTO_TAG_BACKFILL_DAYS = 90;
+/** …up to this many, newest first. */
+export const AUTO_TAG_BACKFILL_LIMIT = 500;
 
 /** A label of a company's own ("Venta", "Reclamo"): its owner defines them, any member applies them. */
 export interface ConversationTag {
@@ -16,6 +22,8 @@ export interface ConversationTag {
   readonly color: TagColor;
   /** When the bot applies it (auto-tagging); null = the bot never uses it. */
   readonly aiDescription: string | null;
+  /** How many conversations carry it (only when listing the company's tags). */
+  readonly conversationCount?: number;
 }
 
 /** A tag as a conversation carries it: who put it there. */

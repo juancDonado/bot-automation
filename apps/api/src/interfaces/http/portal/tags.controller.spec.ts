@@ -1,5 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import type { ManageConversationTagsUseCase, SetConversationTagsUseCase } from '../../../application';
+import type {
+  ManageConversationTagsUseCase,
+  RequestAutoTaggingUseCase,
+  SetConversationTagsUseCase,
+} from '../../../application';
 import { TagsController } from './tags.controller';
 
 const VENTA = { id: 'tag_venta', name: 'Venta', color: 'green' };
@@ -7,6 +11,7 @@ const VENTA = { id: 'tag_venta', name: 'Venta', color: 'green' };
 describe('TagsController', () => {
   let manage: { list: jest.Mock; create: jest.Mock; update: jest.Mock; remove: jest.Mock };
   let setTags: { execute: jest.Mock };
+  let autoTag: { execute: jest.Mock };
   let controller: TagsController;
 
   beforeEach(() => {
@@ -17,9 +22,11 @@ describe('TagsController', () => {
       remove: jest.fn().mockResolvedValue(undefined),
     };
     setTags = { execute: jest.fn().mockResolvedValue([VENTA]) };
+    autoTag = { execute: jest.fn().mockResolvedValue({ queued: 12 }) };
     controller = new TagsController(
       manage as unknown as ManageConversationTagsUseCase,
       setTags as unknown as SetConversationTagsUseCase,
+      autoTag as unknown as RequestAutoTaggingUseCase,
     );
   });
 
@@ -54,6 +61,11 @@ describe('TagsController', () => {
       color: 'green',
       aiDescription: null,
     });
+  });
+
+  it('queues the existing conversations of the company to be tagged by the bot', async () => {
+    await expect(controller.autoTagExisting('tenant_1')).resolves.toEqual({ queued: 12 });
+    expect(autoTag.execute).toHaveBeenCalledWith('tenant_1');
   });
 
   it('sets the tags of a conversation', async () => {

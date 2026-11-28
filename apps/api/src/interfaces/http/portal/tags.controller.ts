@@ -1,6 +1,10 @@
 import { Body, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
-import { ManageConversationTagsUseCase, SetConversationTagsUseCase } from '../../../application';
+import {
+  ManageConversationTagsUseCase,
+  RequestAutoTaggingUseCase,
+  SetConversationTagsUseCase,
+} from '../../../application';
 import {
   type AppliedTag,
   type ConversationTag,
@@ -37,7 +41,16 @@ export class TagsController {
   constructor(
     private readonly tags: ManageConversationTagsUseCase,
     private readonly setTags: SetConversationTagsUseCase,
+    private readonly autoTag: RequestAutoTaggingUseCase,
   ) {}
+
+  /** Queues the company's recent conversations for the bot to tag (`400 AUTO_TAG_NOT_READY` without descriptions). */
+  @Post('tags/auto-tag')
+  @HttpCode(200)
+  @PortalAccess('tags.manage')
+  autoTagExisting(@Param('tenantId') tenantId: string): Promise<{ queued: number }> {
+    return this.autoTag.execute(tenantId);
+  }
 
   @Get('tags')
   @PortalAccess('conversations.read')

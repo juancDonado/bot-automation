@@ -5,7 +5,7 @@ export type ConversationTagData = CleanTagInput;
 
 /** A company's tags and which conversations carry them. */
 export interface ConversationTagRepositoryPort {
-  /** The company's tags, by name. */
+  /** The company's tags, by name, each with how many conversations carry it. */
   list(tenantId: string): Promise<readonly ConversationTag[]>;
   /** The company's tags the bot may apply (those with a description), by name. */
   listForAutoTagging(tenantId: string): Promise<readonly ConversationTag[]>;
@@ -30,6 +30,8 @@ export interface ConversationTagRepositoryPort {
    * `at` as the last classification, together.
    */
   addBotTags(conversationId: string, tagIds: readonly string[], at: Date): Promise<void>;
+  /** Ids of the company's conversations with activity since `since`, newest first, up to `limit`. */
+  recentConversationIds(tenantId: string, since: Date, limit: number): Promise<readonly string[]>;
 }
 
 export interface AutoTagState {

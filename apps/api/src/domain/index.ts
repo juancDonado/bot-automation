@@ -26,6 +26,7 @@ export * from './conversation/assignment-event-type.enum';
 export * from './conversation/conversation-summary';
 export * from './ports/conversation-summary-repository.port';
 export * from './ports/summary-queue.port';
+export * from './ports/tagging-queue.port';
 
 // Orders
 export * from './orders/order-status.enum';

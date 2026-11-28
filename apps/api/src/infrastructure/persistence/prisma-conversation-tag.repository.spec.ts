@@ -17,7 +17,7 @@ function prismaMock(links: Link[] = []) {
     conversation: { update: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
-    conversation: { findUnique: jest.fn().mockResolvedValue(null) },
+    conversation: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
     conversationTag: {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue(null),
@@ -34,15 +34,32 @@ function repositoryWith(links: Link[] = []) {
 }
 
 describe('PrismaConversationTagRepository', () => {
-  it('lists tags with their description for the bot', async () => {
+  it('lists tags with their description for the bot and how many conversations carry each', async () => {
     const { prisma, repository } = repositoryWith();
     prisma.conversationTag.findMany.mockResolvedValue([
-      { id: 't1', name: 'Crédito', color: 'blue', aiDescription: 'Pregunta por cuotas' },
+      { id: 't1', name: 'Crédito', color: 'blue', aiDescription: 'Pregunta por cuotas', _count: { links: 7 } },
     ]);
 
     await expect(repository.list('tenant_A')).resolves.toEqual([
-      { id: 't1', name: 'Crédito', color: 'blue', aiDescription: 'Pregunta por cuotas' },
+      { id: 't1', name: 'Crédito', color: 'blue', aiDescription: 'Pregunta por cuotas', conversationCount: 7 },
     ]);
+    expect(prisma.conversationTag.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ select: expect.objectContaining({ _count: { select: { links: true } } }) }),
+    );
+  });
+
+  it('lists the conversations of the company with activity since a date, newest first, up to a limit', async () => {
+    const { prisma, repository } = repositoryWith();
+    const since = new Date('2026-08-30T12:00:00Z');
+    prisma.conversation.findMany.mockResolvedValue([{ id: 'c2' }, { id: 'c1' }]);
+
+    await expect(repository.recentConversationIds('tenant_A', since, 500)).resolves.toEqual(['c2', 'c1']);
+    expect(prisma.conversation.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 'tenant_A', lastMessageAt: { gte: since } },
+      orderBy: { lastMessageAt: 'desc' },
+      take: 500,
+      select: { id: true },
+    });
   });
 
   it('only the tags with a description are offered to the bot', async () => {

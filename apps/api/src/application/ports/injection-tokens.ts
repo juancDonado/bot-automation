@@ -15,6 +15,7 @@ export const CONVERSATION_ASSIGNMENT_EVENT_REPOSITORY_PORT = Symbol('CONVERSATIO
 export const CONVERSATION_SUMMARY_REPOSITORY_PORT = Symbol('CONVERSATION_SUMMARY_REPOSITORY_PORT');
 export const BOT_TEST_EXCHANGE_REPOSITORY_PORT = Symbol('BOT_TEST_EXCHANGE_REPOSITORY_PORT');
 export const SUMMARY_QUEUE_PORT = Symbol('SUMMARY_QUEUE_PORT');
+export const TAGGING_QUEUE_PORT = Symbol('TAGGING_QUEUE_PORT');
 
 /** Multi-providers: one entry per registered channel adapter / tool handler. */
 export const CHANNEL_ADAPTERS = Symbol('CHANNEL_ADAPTERS');

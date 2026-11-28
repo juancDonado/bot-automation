@@ -33,9 +33,9 @@ export class PrismaConversationTagRepository implements ConversationTagRepositor
     const rows = await this.prisma.conversationTag.findMany({
       where: { tenantId },
       orderBy: { name: 'asc' },
-      select: TAG_SELECT,
+      select: { ...TAG_SELECT, _count: { select: { links: true } } },
     });
-    return rows.map(toTag);
+    return rows.map((row) => ({ ...toTag(row), conversationCount: row._count.links }));
   }
 
   async listForAutoTagging(tenantId: string): Promise<readonly ConversationTag[]> {
@@ -96,6 +96,16 @@ export class PrismaConversationTagRepository implements ConversationTagRepositor
       }
       await tx.conversation.update({ where: { id: conversationId }, data: { autoTaggedAt: at } });
     });
+  }
+
+  async recentConversationIds(tenantId: string, since: Date, limit: number): Promise<readonly string[]> {
+    const rows = await this.prisma.conversation.findMany({
+      where: { tenantId, lastMessageAt: { gte: since } },
+      orderBy: { lastMessageAt: 'desc' },
+      take: limit,
+      select: { id: true },
+    });
+    return rows.map(({ id }) => id);
   }
 
   async setForConversation(conversationId: string, tagIds: readonly string[]): Promise<readonly string[]> {
