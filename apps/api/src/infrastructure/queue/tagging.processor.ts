@@ -12,10 +12,10 @@ export class TaggingProcessor extends WorkerHost {
   }
 
   async process(job: Job<TaggingJob>): Promise<void> {
-    const { tenantId, conversationId } = job.data;
+    const { tenantId, conversationId, force = false } = job.data;
     try {
       // NO_TAGS / NOTHING_NEW / NOT_FOUND: nothing to do, and retrying will not change it.
-      await this.autoTag.execute({ tenantId, conversationId });
+      await this.autoTag.execute({ tenantId, conversationId, force });
     } catch (error) {
       if (error instanceof AIEngineError && !error.retryable) throw new UnrecoverableError(error.message);
       throw error;

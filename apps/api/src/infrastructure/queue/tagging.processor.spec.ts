@@ -17,7 +17,15 @@ describe('TaggingProcessor', () => {
   it('classifies the conversation of the job', async () => {
     await processor.process(JOB);
 
-    expect(execute).toHaveBeenCalledWith({ tenantId: 'tenant_1', conversationId: 'conv_1' });
+    expect(execute).toHaveBeenCalledWith({ tenantId: 'tenant_1', conversationId: 'conv_1', force: false });
+  });
+
+  it('classifies again a conversation queued on demand', async () => {
+    await processor.process({
+      data: { tenantId: 'tenant_1', conversationId: 'conv_1', force: true },
+    } as Job<TaggingJob>);
+
+    expect(execute).toHaveBeenCalledWith({ tenantId: 'tenant_1', conversationId: 'conv_1', force: true });
   });
 
   it.each(['NO_TAGS', 'NOTHING_NEW', 'NOT_FOUND'])('finishes quietly when the outcome is %s', async (outcome) => {

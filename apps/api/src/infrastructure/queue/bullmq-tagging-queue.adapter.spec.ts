@@ -20,7 +20,13 @@ describe('BullMqTaggingQueue', () => {
 
     expect(queue.add).toHaveBeenCalledWith(AUTO_TAG_CONVERSATION_JOB, JOB, {
       delay: AUTO_TAG_SILENCE_MS,
-      deduplication: { id: 'autotag-conv_1', ttl: AUTO_TAG_SILENCE_MS, extend: true, replace: true },
+      deduplication: {
+        id: 'autotag-conv_1',
+        ttl: AUTO_TAG_SILENCE_MS,
+        extend: true,
+        replace: true,
+        keepLastIfActive: true,
+      },
       attempts: 3,
       backoff: { type: 'exponential', delay: 30_000 },
       removeOnComplete: true,
@@ -33,7 +39,7 @@ describe('BullMqTaggingQueue', () => {
 
     expect(queue.add).toHaveBeenCalledWith(AUTO_TAG_CONVERSATION_JOB, JOB, {
       delay: 0,
-      deduplication: { id: 'autotag-conv_1', replace: true },
+      deduplication: { id: 'autotag-conv_1', replace: true, keepLastIfActive: true },
       attempts: 3,
       backoff: { type: 'exponential', delay: 30_000 },
       removeOnComplete: true,

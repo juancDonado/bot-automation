@@ -31,7 +31,7 @@ export class RequestAutoTaggingUseCase {
     }
     const since = new Date(this.clock().getTime() - AUTO_TAG_BACKFILL_DAYS * DAY_MS);
     const ids = await this.tags.recentConversationIds(tenantId, since, AUTO_TAG_BACKFILL_LIMIT);
-    for (const conversationId of ids) await this.queue.now({ tenantId, conversationId });
+    for (const conversationId of ids) await this.queue.now({ tenantId, conversationId, force: true });
     return { queued: ids.length };
   }
 }

@@ -122,10 +122,10 @@ export class PrismaConversationTagRepository implements ConversationTagRepositor
           where: { conversationId, tagId: { in: leaving.map((link) => link.tagId) } },
         });
       }
-      const dismissed = leaving.filter((link) => link.source === 'BOT');
-      if (dismissed.length > 0) {
+      // Whoever put it, a tag a person takes off stays off: the bot never puts it back.
+      if (leaving.length > 0) {
         await tx.conversationTagDismissal.createMany({
-          data: dismissed.map(({ tagId }) => ({ conversationId, tagId })),
+          data: leaving.map(({ tagId }) => ({ conversationId, tagId })),
           skipDuplicates: true,
         });
       }

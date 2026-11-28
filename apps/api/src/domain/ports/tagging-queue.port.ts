@@ -2,6 +2,8 @@
 export interface TaggingJob {
   readonly tenantId: string;
   readonly conversationId: string;
+  /** Classify even if the customer wrote nothing since the last time (existing conversations, on demand). */
+  readonly force?: boolean;
 }
 
 export interface TaggingQueuePort {

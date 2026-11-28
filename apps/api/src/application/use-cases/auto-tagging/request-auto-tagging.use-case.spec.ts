@@ -35,7 +35,7 @@ describe('RequestAutoTaggingUseCase', () => {
       500,
     );
     expect(queue.now).toHaveBeenCalledTimes(3);
-    expect(queue.now).toHaveBeenCalledWith({ tenantId: 'tenant_1', conversationId: 'c2' });
+    expect(queue.now).toHaveBeenCalledWith({ tenantId: 'tenant_1', conversationId: 'c2', force: true });
   });
 
   it('refuses when no tag has a description for the bot', async () => {

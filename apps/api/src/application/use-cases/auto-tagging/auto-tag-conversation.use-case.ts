@@ -1,14 +1,12 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
-  type Clock,
   type ConversationDetail,
   type ConversationTag,
   type ConversationTagRepositoryPort,
   MessageDirection,
   type PortalConversationQueryPort,
-  systemClock,
 } from '../../../domain';
-import { CLOCK, CONVERSATION_TAG_REPOSITORY_PORT, PORTAL_CONVERSATION_QUERY_PORT } from '../../ports/injection-tokens';
+import { CONVERSATION_TAG_REPOSITORY_PORT, PORTAL_CONVERSATION_QUERY_PORT } from '../../ports/injection-tokens';
 import { AiEngineResolver } from '../../services/ai-engine-resolver.service';
 import { standInIncoming, transcriptTurns, type MessageItem } from '../conversation-summary/conversation-transcript';
 import { SUMMARY_CONTEXT_MESSAGES } from '../conversation-summary/summarize-conversation.use-case';
@@ -22,6 +20,8 @@ export const AUTO_TAG_PROMPT_FOOTER =
 export interface AutoTagConversationInput {
   readonly tenantId: string;
   readonly conversationId: string;
+  /** Classify even if the customer wrote nothing since the last time (new or edited tag descriptions). */
+  readonly force?: boolean;
 }
 
 /** TAGGED = classified (maybe with nothing to add); the rest = nothing was asked of the engine. */
@@ -39,7 +39,6 @@ export class AutoTagConversationUseCase {
     private readonly engines: AiEngineResolver,
     @Inject(PORTAL_CONVERSATION_QUERY_PORT) private readonly query: PortalConversationQueryPort,
     @Inject(CONVERSATION_TAG_REPOSITORY_PORT) private readonly tags: ConversationTagRepositoryPort,
-    @Optional() @Inject(CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
   async execute(input: AutoTagConversationInput): Promise<AutoTagOutcome> {
@@ -53,7 +52,8 @@ export class AutoTagConversationUseCase {
 
     const messages = detail.timeline.filter((item): item is MessageItem => item.kind === 'message');
     const lastCustomer = [...messages].reverse().find((item) => item.direction === MessageDirection.INBOUND);
-    if (!lastCustomer || (state.autoTaggedAt && lastCustomer.at <= state.autoTaggedAt)) return 'NOTHING_NEW';
+    if (!lastCustomer) return 'NOTHING_NEW';
+    if (!input.force && state.autoTaggedAt && lastCustomer.at <= state.autoTaggedAt) return 'NOTHING_NEW';
 
     const chosen = parseTagAnswer(
       await this.ask(input.tenantId, detail, messages, lastCustomer, candidates),
@@ -61,7 +61,9 @@ export class AutoTagConversationUseCase {
     );
     const carried = detail.summary.tags.map((tag) => tag.id);
     const toAdd = chosen.filter((id) => !carried.includes(id) && !state.dismissedTagIds.includes(id));
-    await this.tags.addBotTags(input.conversationId, toAdd, this.clock());
+    // Stamped with the last customer message it read, not with now: one that arrives during the AI call
+    // is still newer and gets classified on the next run.
+    await this.tags.addBotTags(input.conversationId, toAdd, lastCustomer.at);
     return 'TAGGED';
   }
 

@@ -18,9 +18,9 @@ export interface ConversationTagRepositoryPort {
   remove(tenantId: string, tagId: string): Promise<boolean>;
   /**
    * Replaces the tags of a conversation (the caller checked both belong to the company). Tags that
-   * stay keep who put them; new ones are the user's. A tag of the bot taken off is remembered so the
-   * bot never puts it back; a tag put back by hand is no longer remembered. Answers the ids of the
-   * tags it carries that the bot put.
+   * stay keep who put them; new ones are the user's. Any tag taken off is remembered so the bot never
+   * puts it back; a tag put back by hand is no longer remembered. Answers the ids of the tags it
+   * carries that the bot put.
    */
   setForConversation(conversationId: string, tagIds: readonly string[]): Promise<readonly string[]>;
   /** What auto-tagging needs to know of a conversation; null when it is gone. */

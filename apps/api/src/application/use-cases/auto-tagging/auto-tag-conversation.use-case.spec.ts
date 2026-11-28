@@ -90,16 +90,25 @@ describe('AutoTagConversationUseCase', () => {
       resolver as unknown as AiEngineResolver,
       query as unknown as PortalConversationQueryPort,
       tags as unknown as ConversationTagRepositoryPort,
-      () => NOW,
     );
   });
 
   const run = () => useCase.execute({ tenantId: 'tenant_1', conversationId: 'conv_1' });
 
-  it('adds the tags the engine chose, as the bot', async () => {
+  it('adds the tags the engine chose, as the bot, up to the last customer message it read', async () => {
     await expect(run()).resolves.toBe('TAGGED');
 
-    expect(tags.addBotTags).toHaveBeenCalledWith('conv_1', ['t_credito'], NOW);
+    // Not the end of the AI call: a message that arrives meanwhile must still be classified later.
+    expect(tags.addBotTags).toHaveBeenCalledWith('conv_1', ['t_credito'], minutesAgo(15));
+  });
+
+  it('classifies again on demand (existing conversations) even with nothing new from the customer', async () => {
+    tags.autoTagState.mockResolvedValue({ autoTaggedAt: minutesAgo(5), dismissedTagIds: [] });
+
+    await expect(useCase.execute({ tenantId: 'tenant_1', conversationId: 'conv_1', force: true })).resolves.toBe(
+      'TAGGED',
+    );
+    expect(engine.decide).toHaveBeenCalled();
   });
 
   it('asks the company engine with every tag and its description, and no tools', async () => {
@@ -156,14 +165,14 @@ describe('AutoTagConversationUseCase', () => {
     tags.autoTagState.mockResolvedValue({ autoTaggedAt: null, dismissedTagIds: ['t_reclamo'] });
 
     await expect(run()).resolves.toBe('TAGGED');
-    expect(tags.addBotTags).toHaveBeenCalledWith('conv_1', ['t_credito'], NOW);
+    expect(tags.addBotTags).toHaveBeenCalledWith('conv_1', ['t_credito'], minutesAgo(15));
   });
 
   it('still records the classification when nothing applies', async () => {
     engine.decide.mockResolvedValue({ type: 'MESSAGE', content: '{"tags":[]}' });
 
     await expect(run()).resolves.toBe('TAGGED');
-    expect(tags.addBotTags).toHaveBeenCalledWith('conv_1', [], NOW);
+    expect(tags.addBotTags).toHaveBeenCalledWith('conv_1', [], minutesAgo(15));
   });
 
   it('lets an engine failure through for the queue to retry', async () => {

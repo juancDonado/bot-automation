@@ -147,7 +147,6 @@ describe('PrismaConversationTagRepository', () => {
         data: [{ conversationId: 'conv_1', tagId: 'C', source: 'USER' }],
         skipDuplicates: true,
       });
-      expect(tx.conversationTagDismissal.createMany).not.toHaveBeenCalled();
       expect(byBot).toEqual(['A']);
     });
 
@@ -158,6 +157,20 @@ describe('PrismaConversationTagRepository', () => {
 
       expect(tx.conversationTagDismissal.createMany).toHaveBeenCalledWith({
         data: [{ conversationId: 'conv_1', tagId: 'A' }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('remembers any tag a person took off, also one a person put', async () => {
+      const { tx, repository } = repositoryWith([
+        { tagId: 'A', source: 'BOT' },
+        { tagId: 'B', source: 'USER' },
+      ]);
+
+      await repository.setForConversation('conv_1', ['A']);
+
+      expect(tx.conversationTagDismissal.createMany).toHaveBeenCalledWith({
+        data: [{ conversationId: 'conv_1', tagId: 'B' }],
         skipDuplicates: true,
       });
     });

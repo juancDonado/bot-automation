@@ -23,7 +23,14 @@ export class BullMqTaggingQueue implements TaggingQueuePort {
     // Debounce: every new message replaces the pending job and restarts the wait.
     await this.queue.add(AUTO_TAG_CONVERSATION_JOB, job, {
       delay: AUTO_TAG_SILENCE_MS,
-      deduplication: { id: dedupId(job), ttl: AUTO_TAG_SILENCE_MS, extend: true, replace: true },
+      // keepLastIfActive: a message that arrives while a classification runs is queued again after it.
+      deduplication: {
+        id: dedupId(job),
+        ttl: AUTO_TAG_SILENCE_MS,
+        extend: true,
+        replace: true,
+        keepLastIfActive: true,
+      },
       ...RETRIES,
     });
   }
@@ -31,7 +38,7 @@ export class BullMqTaggingQueue implements TaggingQueuePort {
   async now(job: TaggingJob): Promise<void> {
     await this.queue.add(AUTO_TAG_CONVERSATION_JOB, job, {
       delay: 0,
-      deduplication: { id: dedupId(job), replace: true },
+      deduplication: { id: dedupId(job), replace: true, keepLastIfActive: true },
       ...RETRIES,
     });
   }
